@@ -9,13 +9,18 @@ from __future__ import annotations
 
 import datetime as dt
 import uuid
+from contextlib import contextmanager
 from dataclasses import dataclass, field
 from decimal import Decimal
-from typing import Any
+from typing import Any, Iterator
 
 import psycopg
 from psycopg import sql
 from psycopg.rows import dict_row
+
+
+class InUse(RuntimeError):
+    """Another program is recording the same app."""
 
 
 @dataclass(frozen=True)
@@ -37,6 +42,15 @@ class PgDatabase:
 
     def app_dsn(self) -> str:
         return psycopg.conninfo.make_conninfo(self.admin_dsn, dbname=self.app_db)
+
+    @contextmanager
+    def alone(self) -> Iterator[None]:
+        """Recording resets the app again and again, so two recordings at once would spoil each other. The lock goes with its connection."""
+        with self._admin() as c:
+            if not c.execute("SELECT pg_try_advisory_lock(hashtext(%s))", (f"dupe:{self.app_db}",)).fetchone()[0]:
+                raise InUse("another recording of this app is still running, and two at once would spoil each other. Wait until it is done, "
+                            "then run this again.")
+            yield
 
     # -- snapshots ---------------------------------------------------------
     def _clone(self, source: str, target: str) -> None:
@@ -113,8 +127,9 @@ class PgDatabase:
                 order = sql.SQL(", ").join(sql.Identifier(col) for col in ts.key)
                 if ts.latest_version_of:
                     part = sql.SQL(", ").join(sql.Identifier(col) for col in ts.latest_version_of)
-                    q = sql.SQL("SELECT DISTINCT ON ({p}) {c} FROM {t} ORDER BY {p}, version DESC").format(
-                        p=part, c=cols, t=sql.Identifier(table))
+                    # a refused request can leave a deleted row with the version that the next row gets: the live one counts
+                    q = sql.SQL("SELECT DISTINCT ON ({p}) {c} FROM {t} AS t ORDER BY {p}, version DESC,"
+                                " to_jsonb(t) ->> 'deleted_at' DESC NULLS FIRST").format(p=part, c=cols, t=sql.Identifier(table))
                     rows = c.execute(q).fetchall()
                     rows.sort(key=lambda r: tuple(str(r[k]) for k in ts.key))
                 else:

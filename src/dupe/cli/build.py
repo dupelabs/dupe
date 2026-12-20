@@ -5,6 +5,7 @@ from __future__ import annotations
 import json
 import os
 import sys
+from contextlib import nullcontext
 from pathlib import Path
 from typing import TYPE_CHECKING
 
@@ -61,10 +62,12 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
     """Build a dupe of an app: record it, have an AI write it, test, repair, and examine it on an unseen store.
 
     Run it again to go on where it stopped. Exit codes: 0 done, 1 failed, 2 AI provider busy, 3 your coding agent's turn."""
+    from dupe.adapters.http_app import HttpAppDriver
     from dupe.app import AppFileError
     from dupe.build.exam import Result
     from dupe.build.loop import BuildError, Loop, check_local
     from dupe.build.sandbox import SandboxError, ask
+    from dupe.probe.postgres import InUse
 
     other_folder = f" --run {run.as_posix()}" if run else ""
     run = run or Path("builds") / name
@@ -75,7 +78,8 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
         if s.step == "record":
             if loop.to_record() and not wipe_remote:
                 check_local(loop.app)
-            loop.record(lambda *a: _record(name, *a))
+            with HttpAppDriver(loop.app).db.alone() if loop.to_record() else nullcontext():
+                loop.record(lambda *a: _record(name, *a))
         while s.step == "write":
             if model:
                 if _api_writer(loop, model, max_cost, unsafe_local) == "busy":
@@ -90,7 +94,7 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
             loop.hand_in(writer=model or "agent")
         if s.step == "exam":
             loop.examine()
-    except (AppFileError, BuildError, SandboxError, TimeoutError) as e:
+    except (AppFileError, BuildError, InUse, SandboxError, TimeoutError) as e:
         typer.echo(f"stopped: {e}", err=True)
         raise typer.Exit(FAILED) from None
     if s.step == "failed":

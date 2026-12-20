@@ -3,6 +3,7 @@
 import io
 import json
 import os
+from contextlib import contextmanager
 from pathlib import Path
 
 import pytest
@@ -19,6 +20,7 @@ from dupe.build.tools import TOOLS, Folder
 from dupe.cli import app as cli
 from dupe.conform.evaluate import load_replica_class
 from dupe.explore.smart import Recorder
+from dupe.probe.postgres import InUse
 from dupe.traces.record import append_jsonl
 
 
@@ -157,12 +159,28 @@ def test_stores_come_in_order(run):
 
 def test_the_command_hands_over_to_a_coding_agent_and_back(run, monkeypatch):
     monkeypatch.setattr("dupe.cli.build._record", lambda name, *a: play(*a))
+    busy = [True]
+
+    @contextmanager
+    def alone(db):
+        if busy[0]:
+            raise InUse("another recording is still running")
+        yield
+
+    monkeypatch.setattr("dupe.probe.postgres.PgDatabase.alone", alone)
     monkeypatch.setenv("DUPE_SHOP_URL", "http://localhost:1")
     monkeypatch.setenv("DUPE_SHOP_PG", "postgresql://u:p@localhost/x")
     monkeypatch.setenv("PYTHONPATH", os.pathsep.join([str(Path(__file__).parents[2] / "src")]))
 
     def build(*more):
         return CliRunner().invoke(cli, ["build", "shop", "--run", str(run), "--requests", "100", "--unsafe-local", *more])
+
+    others = run / "private" / "recordings" / "known_s1.part"  # what the other recording is writing
+    others.parent.mkdir(parents=True)
+    others.write_text("half")
+    blocked = build()
+    assert blocked.exit_code == 1 and "still running" in blocked.output and others.read_text() == "half"
+    busy[0] = False
 
     first = build()
     assert first.exit_code == 3 and "your coding agent's turn" in first.output and "build-tools" in first.output

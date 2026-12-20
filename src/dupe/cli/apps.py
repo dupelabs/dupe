@@ -69,12 +69,18 @@ def record(name: str, seed_id: str = "s1", budget: int = typer.Option(500, help=
     from dupe.adapters.http_app import HttpAppDriver, load_seed_file
     from dupe.app import load_app
     from dupe.explore.smart import Recorder
+    from dupe.probe.postgres import InUse
     from dupe.traces.record import append_jsonl
 
     if out.exists():
         raise typer.BadParameter(f"{out} exists already")
     spec = load_app(name)
     rec = Recorder(spec, load_seed_file(spec, seed_id), seed_id, lambda: HttpAppDriver(spec), rng_seed=rng, settle_s=1.0)
-    st = rec.run(budget, lambda t: append_jsonl(out, t), log=typer.echo)
+    try:
+        with HttpAppDriver(spec).db.alone():
+            st = rec.run(budget, lambda t: append_jsonl(out, t), log=typer.echo)
+    except InUse as e:
+        typer.echo(f"stopped: {e}", err=True)
+        raise typer.Exit(1) from None
     typer.echo(f"{st.requests} requests in {st.sequences} sequences ({st.seconds:.0f}s): {st.situations} situations, "
                f"{st.outcomes} different outcomes -> {out}")

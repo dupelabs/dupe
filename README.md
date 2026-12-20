@@ -132,13 +132,14 @@ The exam is a new store with other data, recorded from the real app, never shown
 *An answer is identical when every value matches, apart from generated times and random IDs. A strict test also compares the
 status, the error and the changed database rows.*
 
-**Second round, written by Codex (GPT-6.3 Astra)** with the new `dupe build` command, from new recordings and in one round each. A second
-exam on the same unseen stores also showed that the perfect scores above were too kind:
+**Second round, written by Codex (GPT-6.3 Astra)** with the new `dupe build` command, from new recordings. Medusa got a repair round; the other
+two did not need one. A second exam on the same unseen stores also showed that the perfect scores above were too kind:
 
 | Strict tests passed | Claude's dupe, first exam | Claude's dupe, second exam | Codex's dupe, first exam | Codex's dupe, second exam |
 |---|---|---|---|---|
 | listmonk | 188/188 | **158/182** | 188/188 | **182/182** |
 | Vikunja | 225/225 | **195/215** | 222/225 | **212/215** |
+| Medusa | 340/353 | **273/289** and **249/285** | 337/353 | **285/289** and **285/285** |
 
 - **This does not compare the two models.** Each learned from its own recordings, and Codex's were better: our recorder had meanwhile
   learned to send lists with two entries.
@@ -147,7 +148,13 @@ exam on the same unseen stores also showed that the perfect scores above were to
 - **Vikunja, Claude:** all 20 misses are one rule. After a task is moved to another project, the dupe gives its number out again; the
   real app does not.
 - **Vikunja, Codex:** all 3 misses are one rule. A deleted project inside an archived one cannot be restored, which its recordings never showed.
-- `dupe build` therefore now gives every dupe two exams. Medusa has not had its second one yet.
+- **Medusa, first exam:** it was recorded with the fault in our database reader described below. The 16 tests Codex's dupe misses there come from
+  two recordings. Recorded again with the reader fixed, both pass completely. Medusa therefore got two new exams.
+- **Medusa, Claude:** 50 of the 52 misses in the new exams are in the database rows, around the deleted rows that Medusa leaves behind; its
+  recordings showed those inconsistently. Of its full answers, 799 of 800 are right.
+- **Medusa, Codex:** 798 of 800 full answers are right. One of the two wrong ones names the wrong product in an error. The other cannot be
+  predicted: sent 15 times from the same start, real Medusa gave one error 10 times and another 5 times.
+- `dupe build` therefore now gives every dupe two exams.
 
 Run the exams yourself. They replay recordings, so no real app is needed:
 
