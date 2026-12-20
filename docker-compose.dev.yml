@@ -35,7 +35,31 @@ services:
       PYTHONPATH: /work/src
       PYTHONDONTWRITEBYTECODE: "1"
 
+  # The `dupe` command, for building dupes:  docker compose -f docker-compose.dev.yml run --rm dupe build listmonk
+  # It has network and your keys, so it never runs what the AI wrote: the judge does.
+  dupe:
+    extends: dev
+    depends_on: [judge]
+    environment:
+      DUPE_EXCHANGE: /exchange
+      PYTHONUNBUFFERED: "1"
+    volumes:
+      - exchange:/exchange
+    entrypoint: ["sh", "-c", "uv sync -q --extra dev && exec /opt/venv/bin/dupe \"$$@\"", "dupe"]
+    command: ["--help"]
+
+  # Runs what the AI wrote: no network, no key, read-only project.
+  judge:
+    extends: sealed
+    environment:
+      DUPE_EXCHANGE: /exchange
+    volumes:
+      - exchange:/exchange
+    # the first start waits until the other container has installed the packages
+    command: ["sh", "-c", "until python -c 'import dupe.cli' 2>/dev/null; do sleep 1; done; exec python -m dupe.cli judge-serve"]
+
 volumes:
+  exchange:
   build-cache:
   venv:
   uv-cache:

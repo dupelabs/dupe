@@ -12,7 +12,6 @@ from dupe.build.lint import lint
 from dupe.build.run import Build
 from dupe.build.workspace import create
 from dupe.explore.smart import Recorder
-from dupe.replica.runtime import Rejected, Replica, Reply
 from dupe.traces.record import append_jsonl
 
 APP = """

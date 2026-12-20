@@ -2,9 +2,10 @@
 
 from __future__ import annotations
 
+import hashlib
 import json
+import os
 import pickle
-import shutil
 import time
 from pathlib import Path
 from typing import Any
@@ -25,11 +26,14 @@ class Build:
 
     def tests(self, which: str) -> list[Test]:
         files = [Path(p) for p in self.config[which]]
-        cache = Path("/tmp") / f"dupe-tests-{self.run.name}-{which}.pickle"
-        if cache.is_file() and all(cache.stat().st_mtime > f.stat().st_mtime for f in files):
+        key = hashlib.sha256(repr([(str(f.resolve()), f.stat().st_mtime_ns, f.stat().st_size) for f in files]).encode()).hexdigest()[:16]
+        cache = Path("/tmp") / f"dupe-tests-{key}.pickle"  # named after the recordings: other builds have other tests
+        if cache.is_file():
             return pickle.loads(cache.read_bytes())
         tests = load_tests(files)
-        cache.write_bytes(pickle.dumps(tests))
+        new = cache.with_suffix(f".{os.getpid()}")
+        new.write_bytes(pickle.dumps(tests))
+        new.replace(cache)  # another process may be reading it
         return tests
 
     def problems(self, file: Path | None = None) -> list[str]:
@@ -38,37 +42,55 @@ class Build:
     def verdict(self, which: str, file: Path | None = None) -> Verdict:
         return judge(load_replica_class(file or self.file), self.tests(which))
 
-    def check(self, limit: int = 8) -> str:
-        """For the writer: known tests only."""
+    def known(self, limit: int = 8) -> tuple[str, bool]:
+        """The known tests: (the most important mistakes as text, whether there are none)."""
         bad = self.problems()
         if bad:
-            return "dupe.py is not allowed to run yet:\n" + "\n".join(f"- {b}" for b in bad[:20]) + "\n"
+            return "dupe.py is not allowed to run yet:\n" + "\n".join(f"- {b}" for b in bad[:20]) + "\n", False
         try:
-            return render(self.verdict("train"), limit)
+            v = self.verdict("train")
         except Exception as e:  # the file cannot even be loaded
-            return f"dupe.py cannot be loaded: {type(e).__name__}: {e}\n"
+            return f"dupe.py cannot be loaded: {type(e).__name__}: {e}\n", False
+        return render(v, limit), not v.mistakes
+
+    def check(self, limit: int = 8) -> str:
+        """For the writer: known tests only."""
+        return self.known(limit)[0]
 
     @property
     def best(self) -> Path | None:
         n = self.config["accepted"]
         return self.private / f"accepted_{n}.py" if n else None
 
-    def submit(self) -> dict[str, Any]:
-        """Decide whether the current file becomes the next accepted version. Writes the history; reveals no hidden test."""
+    def decide(self) -> dict[str, Any]:
+        """Whether the current file may become the next accepted version. Runs it, writes nothing and reveals no hidden test."""
         bad = self.problems()
         if bad:
             return {"accepted": False, "reasons": bad}
         t0 = time.time()
-        new, hidden = self.verdict("train"), self.verdict("check")
+        try:
+            new, hidden = self.verdict("train"), self.verdict("check")
+        except Exception as e:  # the file cannot even be loaded
+            return {"accepted": False, "reasons": [f"dupe.py cannot be loaded: {type(e).__name__}: {e}"]}
         old = self.verdict("train", self.best) if self.best else None
         hidden_old = self.verdict("check", self.best) if self.best else None
         reasons = gate(new, old, hidden, hidden_old, self.verdict("train"))
-        result = {"accepted": not reasons, "reasons": reasons, "known": new.counts(), "hidden": hidden.counts(),
-                  "hidden_rate": round(hidden.rate, 4), "known_rate": round(new.rate, 4), "seconds": round(time.time() - t0)}
-        if not reasons:
+        return {"accepted": not reasons, "reasons": reasons, "known": new.counts(), "hidden": hidden.counts(),
+                "hidden_rate": round(hidden.rate, 4), "known_rate": round(new.rate, 4), "seconds": round(time.time() - t0)}
+
+    def record(self, result: dict[str, Any], source: bytes) -> dict[str, Any]:
+        """Keep the decision in the history and, if it was accepted, the file it was about."""
+        if result["accepted"]:
             self.config["accepted"] += 1
-            shutil.copy(self.file, self.private / f"accepted_{self.config['accepted']}.py")
+            (self.private / f"accepted_{self.config['accepted']}.py").write_bytes(source)
             (self.private / "build.json").write_text(json.dumps(self.config, indent=1) + "\n")
         with (self.private / "history.jsonl").open("a") as f:
             f.write(json.dumps(result) + "\n")
         return result
+
+    def last_decision(self) -> dict[str, Any]:
+        return json.loads((self.private / "history.jsonl").read_text().splitlines()[-1])
+
+    def submit(self) -> dict[str, Any]:
+        """Decide and record in this process."""
+        return self.record(self.decide(), self.file.read_bytes())

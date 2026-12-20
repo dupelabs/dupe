@@ -2,8 +2,8 @@ from pathlib import Path
 
 from dupe.conform.mutate import to_dicts
 from dupe.conform.rescore import score_on_replica
-from dupe.envs.tasks_medusa import get_task, task_ids
 from dupe.envs.taskgen import generated_tasks
+from dupe.envs.tasks_medusa import get_task, task_ids
 
 V3 = Path(__file__).resolve().parents[2] / "src" / "dupe" / "replica" / "medusa_replica_v3.py"
 

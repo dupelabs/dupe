@@ -111,7 +111,7 @@ bash scripts/e2e_medusa.sh --fresh
 
 ### Dupes written by an AI
 
-The `dupe` builder records a real app, choosing the requests that teach the most. An AI model (Claude) gets those recordings,
+**First round, written by Claude.** The `dupe` builder records a real app, choosing the requests that teach the most. The AI gets those recordings,
 the starting data and the test results, and writes the dupe from an empty file. It was told to use nothing outside that folder, and its
 commands were checked afterwards. It has no access to the app, its source code or its documentation.
 
@@ -132,10 +132,28 @@ The exam is a new store with other data, recorded from the real app, never shown
 *An answer is identical when every value matches, apart from generated times and random IDs. A strict test also compares the
 status, the error and the changed database rows.*
 
+**Second round, written by Codex (GPT-6.3 Astra)** with the new `dupe build` command, from new recordings and in one round each. A second
+exam on the same unseen stores also showed that the perfect scores above were too kind:
+
+| Strict tests passed | Claude's dupe, first exam | Claude's dupe, second exam | Codex's dupe, first exam | Codex's dupe, second exam |
+|---|---|---|---|---|
+| listmonk | 188/188 | **158/182** | 188/188 | **182/182** |
+| Vikunja | 225/225 | **195/215** | 222/225 | **212/215** |
+
+- **This does not compare the two models.** Each learned from its own recordings, and Codex's were better: our recorder had meanwhile
+  learned to send lists with two entries.
+- **listmonk, Claude:** all 24 misses are one rule. Adding people to lists fails when the same person or list is named twice. Neither its
+  recordings nor its first exam had a list with two entries.
+- **Vikunja, Claude:** all 20 misses are one rule. After a task is moved to another project, the dupe gives its number out again; the
+  real app does not.
+- **Vikunja, Codex:** all 3 misses are one rule. A deleted project inside an archived one cannot be restored, which its recordings never showed.
+- `dupe build` therefore now gives every dupe two exams. Medusa has not had its second one yet.
+
 Run the exams yourself. They replay recordings, so no real app is needed:
 
 ```bash
 docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe exam vikunja   # or listmonk, medusa
+# the ones by Codex: add  --dupe apps/vikunja/dupe_codex.py
 ```
 
 - **A perfect score on familiar data means little.** Vikunja and Medusa first passed every hidden test on the stores they were
@@ -146,6 +164,32 @@ docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe ex
   aside because shortening the recording broke them; the dupe is right in the full recording.
 - **What this does not show.** The dupes cover the 16 to 18 kinds of request we recorded, not whole apps. All three apps are open
   source, so the model may know them from training.
+
+### Build one yourself
+
+One command records the app, lets an AI write the dupe, tests it, has it repaired and examines it on a store the AI never saw.
+With [Codex](https://developers.openai.com/codex/cli) as the writer it runs on your own Codex login, without an API key
+(on Windows, use Git Bash):
+
+```bash
+bash apps/listmonk/setup.sh                # a fresh listmonk test copy; wipes an earlier one
+DUPE="docker compose -f docker-compose.dev.yml run --rm dupe"
+$DUPE app-base listmonk
+for s in s1 s2 s3; do $DUPE seed-build listmonk $s; done
+bash scripts/build_with_codex.sh listmonk  # records for about 20 minutes, then Codex writes
+```
+
+If it stops, run the last line again and it goes on where it was. The result is in `builds/listmonk/`.
+
+- **Only use test copies.** Recording wipes the app's database again and again. Apps that are not on your machine are refused.
+- **Recordings go to the AI provider**, so fill the stores with made-up data.
+- **The writer sees only its own folder.** Codex runs without shell, web search and plugins. The code it writes is tested in a container
+  without network or keys.
+- **Other writers:** `$DUPE build listmonk --model claude-opus-5-5` (or a Gemini model) uses your API key and stops at a cost limit.
+  Any other coding agent can connect to `dupe build-tools`, an MCP server; switch off its shell and web access yourself.
+- **Building the stores again changes `apps/listmonk/seeds/`**, and the published exam needs the original files. Bring them back with
+  `git checkout apps/listmonk/seeds` when you are done.
+- **Your own app** needs a JSON API, a Postgres database and a hand-written `apps/<app>/app.toml`; start from listmonk's.
 
 ### The reference dupe
 
@@ -269,7 +313,8 @@ flowchart LR
 | `dupe conform` | Replay recorded real behaviour on a simulation and report differences |
 | `dupe conform-bodies` | Compare full responses with recorded real ones, value by value |
 | `dupe record` | Record the real app, choosing requests where most can be learned |
-| `dupe build-init`, `build-check`, `build-submit` | Prepare a writer's folder, test its dupe, decide whether it is accepted |
+| `dupe build` | Build a dupe from start to finish: record, write, test, repair, examine |
+| `dupe build-init`, `build-check`, `build-submit` | The same in single steps |
 | `dupe exam` | Score an AI-built dupe on a store its writer never saw |
 | `dupe shrink` | Reduce a failing sequence to a minimal example |
 | `dupe repair` | Run the model-driven repair loop |
@@ -290,9 +335,10 @@ src/dupe/
   conform/    comparison, shrinking, benchmarks
   synth/      repair loop
   explore/    recorder that picks the next request
-  build/      the dupe builder: writer's folder, tests, acceptance
+  build/      the dupe builder: the loop, the writer's folder and tools, tests, acceptance, exam
+  cli/        the `dupe` command
   envs/       tasks, Gymnasium environment, HTTP server
-apps/<app>/   medusa, listmonk, vikunja: setup, starting data, AI-built dupe (dupe.py) and its exam
+apps/<app>/   medusa, listmonk, vikunja: setup, starting data, AI-built dupes (dupe.py, dupe_codex.py) and their exams
 tests/        unit tests and recorded golden sequences
 ```
 

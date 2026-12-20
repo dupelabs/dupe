@@ -19,6 +19,9 @@ venv/
 # Reference apps (cloned separately)
 apps/*/store/
 
+# Dupes being built (`dupe build`)
+/builds/
+
 # Experiment outputs
 experiments/logs/
 experiments/checkpoints/

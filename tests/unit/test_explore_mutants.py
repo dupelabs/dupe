@@ -2,7 +2,7 @@ import random
 
 import pytest
 
-from dupe.adapters.medusa import SCOPE, SYMBOL
+from dupe.adapters.medusa import SCOPE
 from dupe.conform.compare import first_divergence
 from dupe.conform.mutants import KILL_EXAMPLES, MUTANTS
 from dupe.explore.online import CoveragePolicy, RandomPolicy, abstract_state, candidates, run_episode

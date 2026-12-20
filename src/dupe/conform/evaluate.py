@@ -11,8 +11,7 @@ from typing import Any, Callable
 
 from dupe.app import load_app
 from dupe.conform.compare import Divergence, first_divergence
-from dupe.contracts import Action
-from dupe.contracts import Trace
+from dupe.contracts import Action, Trace
 from dupe.traces.fixture import fixture_from_trace
 from dupe.traces.record import read_jsonl, run_sequence
 

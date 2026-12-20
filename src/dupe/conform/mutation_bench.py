@@ -13,7 +13,6 @@ from dataclasses import dataclass, field
 
 from dupe.adapters.medusa import SCOPE
 from dupe.conform.compare import first_divergence
-from dupe.conform.mutants import MUTANTS
 from dupe.explore.online import CoveragePolicy, RandomPolicy, run_episode
 from dupe.replica.medusa_replica_repaired import MedusaReplica
 from dupe.traces.fixture import fixture_from_trace

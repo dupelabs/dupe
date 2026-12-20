@@ -41,7 +41,7 @@ def test_full_episode_over_http(base_url, backend, expected):
     assert code == 200 and out["observation"]["last_response"]["status"] == 200
     code, out = post(f"{url}/episodes/{eid}/step", {"action": {"done": True}})
     assert out["terminated"] and out["reward"] == expected
-    logged = [json.loads(l) for l in (logdir / "trajectories.jsonl").read_text().splitlines()]
+    logged = [json.loads(line) for line in (logdir / "trajectories.jsonl").read_text().splitlines()]
     assert logged[-1]["backend"] == backend and len(logged[-1]["actions"]) == 2
 
 

@@ -30,7 +30,7 @@ def score_on_replica(task: str, actions: list[dict], replica: Path) -> tuple[flo
 
 def load(results: Path, per_task: int, seed: int) -> list[dict]:
     """Stored rows, each with its action sequence (stored, or regenerated deterministically from the seed)."""
-    rows = [json.loads(l) for l in results.read_text().splitlines() if l.strip()]
+    rows = [json.loads(line) for line in results.read_text().splitlines() if line.strip()]
     cache: dict[str, list] = {}
     for r in rows:
         if r.get("actions") is None:

@@ -27,6 +27,7 @@ def test_prompt_contains_source_counterexample_and_feedback():
 
 def test_deadline_stops_a_hanging_call():
     import time
+
     from dupe.synth.repair import _with_deadline
     t0 = time.time()
     with pytest.raises(TimeoutError):

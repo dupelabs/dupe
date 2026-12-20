@@ -168,7 +168,7 @@ def evaluate(results: Path, per_task: int, seed: int, tasks: list[str] | None = 
 
 def summarize(rows: list[Row], per_task: int, seed: int) -> str:
     n = len(rows)
-    lines = [f"# Mutated-trajectory benchmark (token-free): simulation verdict vs real app", "",
+    lines = ["# Mutated-trajectory benchmark (token-free): simulation verdict vs real app", "",
              f"{n} trajectories over {len({r.task for r in rows})} tasks: reference solutions, traps and up to "
              f"{per_task} seeded mutants per task (seed {seed}). Real-app pass rate: "
              f"{sum(r.rewards['real'] for r in rows) / max(n, 1):.0%}.", "",

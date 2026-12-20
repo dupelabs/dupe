@@ -1,6 +1,5 @@
 import json
 
-from dupe.adapters import medusa_golden as g
 from dupe.conform.trust_gap import _created_return_ids, _kappa, _wilson, replay
 from dupe.envs.tasks_medusa import TASKS
 

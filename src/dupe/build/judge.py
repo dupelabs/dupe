@@ -9,6 +9,7 @@ from __future__ import annotations
 import json
 import multiprocessing as mp
 import os
+import re
 from collections import Counter
 from dataclasses import dataclass, field
 from pathlib import Path
@@ -161,7 +162,6 @@ def right_in_the_recording(make: Callable[[], Any], test: Test, step: int) -> bo
 
 
 def _plain(v: Any) -> str:
-    import re
     return re.sub(r"<[^>]*>", "#", str(v))
 
 

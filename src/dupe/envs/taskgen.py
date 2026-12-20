@@ -17,7 +17,7 @@ from functools import lru_cache
 
 from dupe.adapters import medusa_golden as g
 from dupe.contracts import Action
-from dupe.envs.tasks_medusa import (Task, captured, item, order, pc, refunded, returned, stock_delta, untouched)
+from dupe.envs.tasks_medusa import Task, captured, item, order, refunded, returned, stock_delta, untouched
 
 QTY = {1: 3, 2: 2}  # seed s1: order 1 = 3 units, order 2 = 2 units, 10 each
 TOTAL = {1: 40, 2: 30}  # incl. 10 shipping
