@@ -214,6 +214,10 @@ tests passed, averaged over the apps.
 - **Small models stop too early.** Luna's first Medusa version passed 3% of the tests it could see, and it called that done. The builder
   now sends a version back while fewer than 95% of the known tests pass (three times at most, the same rule for every model). That took
   Luna from 37.2% to 64.1%, and Haiku's Medusa from 13% to an accepted dupe. Astra and Sol never needed it.
+- **Related work.** [ProgramBench Pro](https://arxiv.org/abs/2612.33947) (37 apps, agents explore the running app for up to eight hours, USD 38 to 580
+  per app) and [SWE-Recreation](https://arxiv.org/abs/2611.26311) (54 websites and Android apps, judged on screen) measure the same question at a
+  much larger scale. DupeBench is not a rival leaderboard: its writers never touch the running app, only recordings, and a dupe costs a few
+  dollars and minutes. What we care about is the next step, whether agents that practise on such a copy get better at the real app.
 - **Medusa separates the models**; listmonk does not. The three best models are within 2.5 points, so a harder round is needed to rank them.
 - **Limits.** One run per model, at high effort. The agent counts too: Codex and Claude Code add their own instructions. Writing times
   include waiting for the tests. On every exam store the real app was replayed once more: listmonk and Vikunja answered all 1,600 requests
