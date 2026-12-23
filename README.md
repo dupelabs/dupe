@@ -1,5 +1,5 @@
 <p align="center">
-  <img src="assets/dupelabs-banner.png" alt="Dupe Labs" width="100%">
+  <img src="assets/banner.png" alt="Dupe Labs: a mountain range at night above its reflection in green" width="100%">
 </p>
 
 <h1 align="center">Dupe</h1>
@@ -9,10 +9,10 @@
 </p>
 
 <p align="center">
-  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-ff6a13" alt="License: Apache 2.0"></a>
-  <img src="https://img.shields.io/badge/python-3.12%2B-05050f" alt="Python 3.12+">
-  <img src="https://img.shields.io/badge/interface-Gymnasium-05050f" alt="Gymnasium interface">
-  <img src="https://img.shields.io/badge/status-early%20development-8a8a94" alt="Status: early development">
+  <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-187a4f" alt="License: Apache 2.0"></a>
+  <img src="https://img.shields.io/badge/python-3.12%2B-16161a" alt="Python 3.12+">
+  <img src="https://img.shields.io/badge/interface-Gymnasium-16161a" alt="Gymnasium interface">
+  <img src="https://img.shields.io/badge/status-early%20development-5b5c62" alt="Status: early development">
 </p>
 
 <p align="center">
@@ -380,6 +380,7 @@ src/dupe/
   envs/       tasks, Gymnasium environment, HTTP server
 apps/<app>/   medusa, listmonk, vikunja: setup, starting data, AI-built dupes (dupe.py, dupe_codex.py) and their exams
 tests/        unit tests and recorded golden sequences
+site/         the Dupe Labs website (Astro, static)
 ```
 
 ## Limitations
