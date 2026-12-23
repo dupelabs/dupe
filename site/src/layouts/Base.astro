@@ -36,6 +36,8 @@ const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 
     <meta property="og:url" content={url} />
     <meta property="og:image" content={new URL('/og.png', Astro.site)} />
     <meta name="twitter:card" content="summary_large_image" />
+    {/* Vercel Web Analytics: counts visits without cookies. Vercel serves this file itself. What it keeps is on /privacy/. */}
+    {import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>}
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
