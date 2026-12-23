@@ -64,6 +64,8 @@ class Folder:
     def __init__(self, root: Path, run_tests: Callable[[], str]) -> None:
         self.root, self.run_tests = root.resolve(), run_tests
         self.dupe = self.root / "dupe.py"
+        self.last_test = ""  # the first line of the last test run
+        self.changed = False  # dupe.py changed since then
 
     def _at(self, path: str) -> Path:
         p = (self.root / path).resolve()
@@ -82,8 +84,15 @@ class Folder:
         return p.relative_to(self.root).as_posix()
 
     def use(self, tool: str, given: Any) -> str:
+        """Every answer but a test run ends with where the tests stood, so that a writer always knows how far it still is."""
         checked = check_input(tool, given)  # also refuses tools that do not exist
-        return getattr(self, "_do_" + tool)(**checked)
+        answer = getattr(self, "_do_" + tool)(**checked)
+        return answer if tool == "run_tests" else answer + "\n\n" + self.status()
+
+    def status(self) -> str:
+        if not self.last_test:
+            return "[tests: not run yet in this session]"
+        return f"[tests at the last run: {self.last_test}" + ("; dupe.py has changed since]" if self.changed else "]")
 
     def _do_list_files(self) -> str:
         return "\n".join(f"{p.stat().st_size:>8}  {self._name(p)}" for p in self._files(self.root))
@@ -127,6 +136,7 @@ class Folder:
 
     def _do_write_dupe(self, content: str) -> str:
         self.dupe.write_text(content, encoding="utf-8", newline="\n")
+        self.changed = True
         return f"written, {len(content.splitlines())} lines"
 
     def _do_edit_dupe(self, old_text: str, new_text: str) -> str:
@@ -135,7 +145,11 @@ class Folder:
         if n != 1:
             raise ToolError(f"old_text occurs {n} times in dupe.py; it must occur exactly once")
         self.dupe.write_text(text.replace(old_text, new_text), encoding="utf-8", newline="\n")
+        self.changed = True
         return "changed"
 
     def _do_run_tests(self) -> str:
-        return self.run_tests()
+        text = self.run_tests()
+        first = text.splitlines()[0] if text.strip() else "no result"
+        self.last_test, self.changed = first.split(". First mistakes")[0], False
+        return text

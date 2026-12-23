@@ -20,7 +20,8 @@ that your rules also hold for combinations and data you have not seen. Other sto
 - Look for the rule behind the examples. Never handle a single example, and never put a value of a store into the code.
 - Mark a rule you could not confirm with a comment GUESS.
 
-Keep going until all known tests pass, or until what is left cannot be explained by the observations. Then stop and reply in at most \
+Every tool answer ends with the result of your last test run. You are done when it shows that all known tests pass, or when what is \
+left cannot be explained by the observations; not before. Then stop and reply in at most \
 15 lines: what is still wrong and why, which rules are guesses, and what was missing or misleading in the folder."""
 
 TOOLS_ONLY = "Work only with the tools list_files, read_file, search_files, write_dupe, edit_dupe and run_tests. They open the folder described here."

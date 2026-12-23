@@ -90,7 +90,7 @@ def test_links_out_of_the_folder_are_not_followed(run):
     folder = Folder(run / "workspace", lambda: "")
     with pytest.raises(ToolError, match="inside the folder"):
         folder.use("read_file", {"path": "way_out/build.json"})
-    assert "build.json" not in folder.use("list_files", {}) and folder.use("search_files", {"pattern": '"accepted"'}) == "no match"
+    assert "build.json" not in folder.use("list_files", {}) and folder.use("search_files", {"pattern": '"accepted"'}).startswith("no match\n")
 
 
 def test_wrong_tool_calls_are_told_to_the_model(run):
@@ -259,3 +259,14 @@ def test_short_limits_are_waited_out_and_daily_ones_end_the_run(run):
     again = GeminiModel("Done.")
     assert Writer(Folder(b.file.parent, b.check), b.private / "writer.json", 5, "gemini-4-hydrogen", client=again).run().report == "Done."
     assert len(again.sent[0]["input"]) == 4
+
+
+def test_every_answer_says_where_the_tests_stood(tmp_path):
+    (tmp_path / "dupe.py").write_text("x = 1\n")
+    (tmp_path / "GUIDE.md").write_text("guide\n")
+    folder = Folder(tmp_path, lambda: "3 of 10 tests pass (30.0%). First mistakes by kind: crash 0\nmore")
+    assert folder.use("read_file", {"path": "GUIDE.md"}).endswith("[tests: not run yet in this session]")
+    assert folder.use("run_tests", {}).startswith("3 of 10") and "[tests" not in folder.use("run_tests", {})
+    assert folder.use("list_files", {}).endswith("[tests at the last run: 3 of 10 tests pass (30.0%)]")
+    folder.use("edit_dupe", {"old_text": "x = 1", "new_text": "x = 2"})
+    assert folder.use("read_file", {"path": "GUIDE.md"}).endswith("3 of 10 tests pass (30.0%); dupe.py has changed since]")
