@@ -1,0 +1,34 @@
+---
+import Art from './Art.astro';
+import { isoDate, showDate } from '../entries';
+interface Props { href: string; title: string; summary: string; kind: string; art: string; tone?: string; date?: Date; status?: string; big?: boolean; wide?: boolean }
+const { href, title, summary, kind, art, tone, date, status, big = false, wide = false } = Astro.props;
+---
+<article class:list={['card', { big, wide }]}>
+  <div class="pic"><Art kind={art} tone={tone} /></div>
+  <div class="body">
+    <h3><a href={href}>{title}</a></h3>
+    <p class="sum">{summary}</p>
+    <p class="meta"><b>{kind}</b>{date && <time datetime={isoDate(date)}>{showDate(date)}</time>}{status && <span>{status}</span>}</p>
+  </div>
+</article>
+<style>
+  .card { position: relative; display: flex; flex-direction: column; }
+  .pic { aspect-ratio: 400 / 260; }
+  .body { display: flex; flex-direction: column; flex: 1; padding-top: 18px; }
+  h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+  h3 a { text-decoration: none; }
+  h3 a::after { content: ''; position: absolute; inset: 0; }
+  .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; }
+  .card:focus-within { outline: 2px solid var(--ink); outline-offset: 6px; }
+  h3 a:focus-visible { outline: 0; }
+  .sum { margin: 10px 0 16px; font-size: 16px; line-height: 1.5; color: var(--soft); }
+  .meta { margin-top: auto; }
+  @media (min-width: 900px) {
+    .wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
+    .wide .pic { grid-column: span 2; aspect-ratio: 16 / 9; }
+    .big .body { padding-top: 24px; }
+    .big h3 { font-size: clamp(28px, 2.7vw, 38px); line-height: 1.1; max-width: 18ch; }
+    .big .sum { font-size: 18px; max-width: 56ch; }
+  }
+</style>

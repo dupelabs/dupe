@@ -1,0 +1,13 @@
+---
+import { type everything, isoDate, showDate } from '../entries';
+const { list } = Astro.props as { list: Awaited<ReturnType<typeof everything>> };
+---
+<ul class="rows">
+  {list.map((p) => (
+    <li data-kind={p.kind}>
+      <div><h3><a href={p.href}>{p.title}</a></h3><p>{p.summary}</p></div>
+      <span class="k">{p.kind}</span>
+      <time datetime={isoDate(p.date)}>{showDate(p.date)}</time>
+    </li>
+  ))}
+</ul>

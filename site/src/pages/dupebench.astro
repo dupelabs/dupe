@@ -1,0 +1,63 @@
+---
+import Doc from '../layouts/Doc.astro';
+import Results from '../components/Results.astro';
+import Points from '../components/Points.astro';
+import { DUPEBENCH } from '../entries';
+
+const rows = [
+  ['GPT-6.3 Astra|with Codex', '99.5%', '353/353', '435/437', '546/552'],
+  ['GPT-6.2 Sol|with Codex', '97.9%', '353/353', '431/437', '528/555'],
+  ['Claude Haiku 5.5|with Claude Code', '97.0%', '353/353', '427/437', '518/555'],
+  ['GPT-6 Luna|with Codex', '64.1%', '340/353', '404/437', '20/555'],
+  ['GPT-6 Luna, extra help|shown its test result at every step', '72.9%', '340/353', '427/436', '135/552'],
+];
+const first = [
+  ['GPT-6.3 Astra', '100%', '100%', '100%', '2,394/2,398'],
+  ['GPT-6.2 Sol', '100%', '100%', '100%', '2,391/2,400'],
+  ['Claude Haiku 5.5', '100%', '100%', '13%', '2,333/2,350'],
+  ['GPT-6 Luna', '81%', '7%', '3%', '1,772/1,973'],
+];
+const headings = [
+  ['results', 'Results'], ['how-it-is-scored', 'How it is scored'], ['what-we-learned', 'What we learned'],
+  ['what-this-does-not-show', 'What this does not show'], ['related-work', 'Related work'],
+].map(([slug, text]) => ({ depth: 2, slug, text }));
+---
+<Doc {...DUPEBENCH} headings={headings}>
+  <h2 id="results">Results</h2>
+  <Results label="DupeBench results" columns={['Model', 'Score', 'listmonk', 'Vikunja', 'Medusa']} rows={rows}>
+    <b>Table 1.</b> Strict tests passed in the private exams, 23 December 2026. Green means every test passed. The last row is a separate run: only Luna has been tried with that help, so it does not rank against the others.
+  </Results>
+  <p>The next table shows how each model began: the share of visible tests that passed when it first handed in its work. The last column counts single answers in the exams.</p>
+  <Results label="First versions and single answers" columns={['Model', 'First version, listmonk', 'First version, Vikunja', 'First version, Medusa', 'Full answers equal']} rows={first}>
+    <b>Table 2.</b> First versions, and answers that equal the real app's in every value.
+  </Results>
+
+  <h2 id="how-it-is-scored">How it is scored</h2>
+  <p>Every model gets the same recordings of three real apps: <a href="https://listmonk.app">listmonk</a> (newsletters), <a href="https://vikunja.io">Vikunja</a> (to-do lists) and <a href="https://medusajs.com">Medusa</a> (an online shop). It also gets the same six tools and the same rules. It writes a copy of each app, using the coding agent it normally comes with.</p>
+  <p>Each copy then takes two exams on a store that is not published, so no model can have seen it. A strict test passes only if the status, the error, the changed database rows and every value in the answer match the real app. Generated times and random IDs may differ.</p>
+  <p>The score is the share of strict tests passed, averaged over the three apps. "Full answers equal" counts single answers, up to the point where a sequence had to be stopped, which is why the totals differ.</p>
+  <p>A version that passes fewer than 95% of the visible tests is sent back, up to three attempts per round. That rule is the same for every model. Showing the test result at every step is newer, and so far only Luna has run with it.</p>
+
+  <h2 id="what-we-learned">What we learned</h2>
+  <Points>
+  <ul>
+    <li><strong>Medusa separates the models.</strong> listmonk does not: three of the four pass everything.</li>
+    <li><strong>The best three are close.</strong> They are within 2.5 points of each other. A harder round is needed to rank them.</li>
+    <li><strong>Small models stop too early.</strong> Sending unfinished work back took Luna from 37.2% to 64.1%, and showing it the test result at every step to 72.9%. We wrote about that in <a href="/research/small-models-quit/">Small models don't fail, they quit</a>.</li>
+  </ul>
+  </Points>
+
+  <h2 id="what-this-does-not-show">What this does not show</h2>
+  <Points limits>
+  <ul>
+    <li><strong>One run per model,</strong> at high effort. A second run would give somewhat different numbers.</li>
+    <li><strong>The agent counts too.</strong> Codex and Claude Code add their own instructions, so this compares pairs of model and agent.</li>
+    <li><strong>The real app is not always predictable.</strong> We replayed it against its own recordings. listmonk and Vikunja answered all 1,600 requests the same way. Medusa matched on 791 of 800, because it decides at random which of two errors it reports.</li>
+    <li><strong>You cannot run it yourself yet.</strong> The recordings and the exams are private, so for now it runs only on our machine. The exams of our <a href="/research/rebuilding-an-app-from-recordings/#check-it-yourself">published copies</a> are open.</li>
+  </ul>
+  </Points>
+
+  <h2 id="related-work">Related work</h2>
+  <p>Two larger benchmarks ask a similar question. <a href="https://arxiv.org/abs/2612.33947">ProgramBench Pro</a> covers 37 apps and lets agents explore the running app for up to eight hours. <a href="https://arxiv.org/abs/2611.26311">SWE-Recreation</a> covers 54 websites and Android apps and judges the result on screen.</p>
+  <p>DupeBench is not a rival leaderboard. Its writers never touch the running app, only recordings of it. What we care about is the step after: whether agents that practise on such a copy get better at the real app.</p>
+</Doc>

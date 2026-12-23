@@ -1,0 +1,11 @@
+---
+// Two to four numbers that carry the page.
+const { items } = Astro.props as { items: [string, string][] };
+---
+<dl class="wide facts" style={`--n:${items.length}`}>{items.map(([v, t]) => <div><dt>{v}</dt><dd>{t}</dd></div>)}</dl>
+<style>
+  dl { display: grid; grid-template-columns: repeat(var(--n), minmax(0, 1fr)); gap: 24px 28px; }
+  dt { font: clamp(34px, 3vw, 40px)/1.05 var(--serif); letter-spacing: -0.02em; }
+  dd { margin: 10px 0 0; max-width: 28ch; font-size: 16px; line-height: 1.45; color: var(--soft); }
+  @media (max-width: 680px) { dl { grid-template-columns: 1fr; } dd { margin-top: 4px; max-width: none; } }
+</style>

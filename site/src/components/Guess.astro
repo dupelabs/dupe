@@ -1,0 +1,35 @@
+---
+import fake from '../data/fake.json';
+---
+<div class="guess wide" data-guess>
+  <div class="sheets">
+    {(['a', 'b'] as const).map((k) => (
+      <div>
+        <p class="name">Answer {k.toUpperCase()} <span data-tag={k}></span></p>
+        <pre tabindex="0"><code>{fake[k]}</code></pre>
+      </div>
+    ))}
+  </div>
+  <div class="ask">
+    <button type="button" data-pick="a">A is the copy</button>
+    <button type="button" data-pick="b">B is the copy</button>
+    <p role="status"></p>
+  </div>
+  <noscript><p>A is the copy, B is the real shop.</p></noscript>
+</div>
+<script>
+  const box = document.querySelector('[data-guess]')!;
+  for (const b of box.querySelectorAll<HTMLButtonElement>('[data-pick]')) b.addEventListener('click', () => {
+    box.querySelector('[data-tag=a]')!.textContent = 'is the copy';
+    box.querySelector('[data-tag=b]')!.textContent = 'is the real shop';
+    box.querySelector('[role=status]')!.textContent = b.dataset.pick === 'a' ? 'Right. A is the copy.' : 'No, B is the real shop. A is the copy.';
+  });
+</script>
+<style>
+  .sheets { display: grid; grid-template-columns: 1fr 1fr; gap: 24px; }
+  .name { margin-bottom: 10px; font-weight: 500; }
+  .name span { color: var(--soft); font-weight: 400; }
+  pre { font-size: 12.5px; }
+  .ask { display: flex; flex-wrap: wrap; align-items: center; gap: 12px 16px; margin-top: 20px; }
+  @media (max-width: 760px) { .sheets { grid-template-columns: 1fr; } }
+</style>

@@ -1,0 +1,43 @@
+---
+title: Why not just use staging?
+summary: It is the first question people ask us, and a good one. Staging behaves like the real app, but an agent needs a thousand of them.
+date: 2026-12-23
+kind: Blog
+art: many
+tone: stone
+---
+import Results from '../../components/Results.astro';
+
+
+## Staging is right, and slow
+
+A staging copy of your app behaves correctly, because it is your app. For a person who tests a few things, it is the best choice.
+
+An agent in training is a different visitor. It tries the same task thousands of times, and every attempt has to begin from the same state. On our laptop the real shop needed 258 ms to reset and handled 5.8 steps per second. Our copy resets in 0.12 ms and handles about 1,900. Staging is also usually shared, so one agent's mess becomes everyone's.
+
+## Mocks are fast, and unchecked
+
+The usual answer is a mock: a small program that replies the way the app would. It is fast, and it can run a thousand times side by side. But who checks that it is right?
+
+We wrote one ourselves, carefully, after watching the real shop. Then we sent both the same random requests. It was wrong in 12 different ways, and not one of 20 test sequences matched to the end.
+
+The worst mistake took two steps. Pay for an order, then cancel it. The real shop refunds the customer automatically; ours did not. An agent that practises there learns to refund by hand, and in the real shop the customer is refunded twice.
+
+## So we measure
+
+We think the answer is a copy that is as fast as a mock and checked like a product. We send the same requests to both, look for every difference, repair the copy and publish what is left.
+
+<Results
+  label="Staging, a mock and a checked copy compared"
+  columns={["","Staging","A mock","A checked copy"]}
+  rows={[
+    ["Behaves like the real app","Yes, it is the app","Nobody knows","Measured, and the misses are published"],
+    ["Steps per second","5.8","Fast","About 1,900"],
+    ["Starting again","258 ms","Instant","0.12 ms"],
+    ["A thousand at once","Hard","Easy","Easy"],
+  ]}
+>
+  Speeds are for the Medusa shop on our laptop. We did not time a mock.
+</Results>
+
+If your agent already practises on a mock, try this with yours: send both the same hundred requests and compare every value. We would like to hear what you find.

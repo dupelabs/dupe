@@ -1,0 +1,30 @@
+---
+title: One of these answers is fake
+summary: The same order, the same refund, the same question. One answer comes from a real online shop and one from our copy of it. Can you tell which?
+date: 2026-12-23
+kind: Blog
+art: prints
+tone: mist
+---
+import Facts from '../../components/Facts.astro';
+import Guess from '../../components/Guess.astro';
+
+## Take a guess
+
+Somebody paid 40 euros and got 10 back. We asked two systems about that payment. One is Medusa, a real open-source shop. The other is our copy of it, running in memory on a laptop.
+
+<Guess />
+
+## Why it is hard
+
+Every amount and every name is the same. What differs are the times and the IDs of the capture and the refund, and those would differ between two runs of the real shop as well.
+
+That is the standard we want. If a person can spot the copy, an agent can too, and it may learn something about the copy instead of the shop.
+
+## One pair proves little
+
+<Facts items={[["264 of 267","unseen answers matched in every single value"],["3","did not, all for the same reason"]]} />
+
+So we did not stop at one. We compared 267 answers from recordings the copy had never seen. In 264 of them, 98.9%, every single value matched.
+
+The other three had one cause: a return that had been only partly received. We fixed it, which means those recordings no longer count as unseen, and the fair number remains 98.9%.

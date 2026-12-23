@@ -1,0 +1,38 @@
+---
+// One rule, twice: what the real shop did (apps/medusa/exam3.jsonl.gz, sequence smart-s5-4, step 7)
+// and the lines an AI wrote for it (apps/medusa/dupe_codex.py, cancel). Both are quoted, not made up.
+const code = `amount = money((pc["captured_amount"] or 0) - (pc["refunded_amount"] or 0))
+if amount:
+    self.transaction(oid, self._get("payment", payment_collection_id=cid), amount, True)`;
+---
+<figure class="learned">
+  <section>
+    <h3>What the real shop did</h3>
+    <p class="req">POST /admin/orders/{'{o2}'}/cancel</p>
+    <dl>
+      <div><dt>The order</dt><dd>pending → canceled</dd></div>
+      <div><dt>Money refunded</dt><dd>0 → 168.95</dd></div>
+    </dl>
+    <p class="say">We only asked it to cancel. It also gave the customer the money back.</p>
+  </section>
+  <section class="copy">
+    <h3>What the AI wrote</h3>
+    <pre tabindex="0"><code>{code}</code></pre>
+    <p class="say">If money was paid and not yet returned, refund it. Nobody told the AI this rule.</p>
+  </section>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  section { padding: 24px; background: var(--stone); border-radius: 10px 10px 0 0; }
+  .copy { background: var(--mist); border-radius: 0 0 10px 10px; }
+  h3 { font-size: 25px; line-height: 1.2; }
+  .req, dd, pre { font: 15px/1.65 var(--mono); }
+  .req { margin-top: 14px; overflow-wrap: anywhere; }
+  dl { margin: 8px 0 0; }
+  dl div { display: grid; grid-template-columns: 150px 1fr; gap: 0 16px; }
+  dt { font-size: 16px; line-height: 1.65; color: var(--soft); }
+  dd { margin: 0; font-weight: 400; }
+  pre { margin-top: 14px; padding: 0; background: none; font-size: 13px; }
+  .say { margin-top: 16px; max-width: 60ch; font-size: 17px; line-height: 1.5; }
+  @media (max-width: 600px) { section { padding: 20px 18px 22px; } dl div { grid-template-columns: 1fr; margin-top: 8px; } pre { font-size: 12.5px; } }
+</style>

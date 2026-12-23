@@ -1,0 +1,12 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { posts } from '../../entries';
+const list = await posts('blog');
+---
+<Base title="Blog | Dupe Labs" description="Shorter pieces from Dupe Labs about agents, copies of software, and the mistakes we make along the way.">
+  <div class="wrap">
+    <header class="page-head"><h1>Blog</h1><p>Shorter pieces about agents, copies of software, and the mistakes we make along the way.</p></header>
+    <div class="grid">{list.map((p) => <Card {...p} />)}</div>
+  </div>
+</Base>

@@ -1,0 +1,38 @@
+---
+title: Practice
+summary: Does an agent that practises on a copy get better at the real app? The experiment that decides whether any of this matters.
+kind: Experiment
+status: In progress, no result yet
+order: 3
+art: sea
+tone: ink
+---
+import Points from '../../components/Points.astro';
+
+
+## The question
+
+We can show that a copy answers like the real app. That is not the goal. The goal is an agent that works better in the real app because it practised on the copy, and nobody should believe that until it has been measured.
+
+## The plan
+
+<Points>
+
+- **Practise on a copy.** A small open model runs an online shop: refunds, returns, changed orders.
+- **Decide on the real app.** The test uses tasks the model has not met, in the real shop.
+
+</Points>
+
+A small open model works as the operator of an online shop. It gets a task in plain English, such as refunding a damaged item, and solves it by sending requests to the shop's admin API. It is told which requests exist. It is never told whether it is working on a copy or on the real shop.
+
+It practises on a copy of Medusa that an AI wrote from recordings. We also have an older copy that we wrote by hand, which is wrong on 14 of our 176 tasks. Comparing the two should show whether faithfulness matters, or only practice.
+
+## What would count as success
+
+Four whole kinds of task are kept out of practice, such as an order with two returns or a refund made too early. They need rules the practice tasks also need, in combinations the model has not met. The hand-written tasks are kept for the test as well.
+
+The deciding test is on the real app.
+
+## Where it stands
+
+The environment and the split between practice and test tasks are built. There is no result yet. We will publish it here, whichever way it goes.

@@ -1,0 +1,12 @@
+---
+// A list whose items start with bold words, laid out as titled blocks. `limits` puts them on one shaded panel.
+const { limits = false } = Astro.props as { limits?: boolean };
+---
+<div class:list={['wide', 'points', { limits }]}><slot /></div>
+<style>
+  .points :global(ul) { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin: 0; padding: 0; list-style: none; }
+  .points :global(li) { margin: 0; font-size: 17px; line-height: 1.55; }
+  .points :global(li > strong:first-child) { display: block; margin-bottom: 5px; font: 22px/1.25 var(--serif); }
+  .limits { padding: 24px 24px 28px; border-radius: 10px; background: var(--stone); }
+  @media (max-width: 760px) { .points :global(ul) { grid-template-columns: 1fr; gap: 24px; } .limits { padding: 22px 18px 24px; } }
+</style>

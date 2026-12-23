@@ -1,0 +1,46 @@
+---
+import Base from './Base.astro';
+import Art from '../components/Art.astro';
+import { isoDate, showDate } from '../entries';
+
+interface Props {
+  title: string; summary: string; kind: string; art: string; tone?: string; date?: Date; status?: string;
+  headings: { depth: number; slug: string; text: string }[];
+}
+const parts = Astro.props.headings.filter((h) => h.depth === 2), long = parts.length > 4; // short posts need no contents list
+const { title, summary, date, kind, status, art, tone } = Astro.props;
+---
+<Base title={`${title} | Dupe Labs`} description={summary} article>
+  <article class="wrap">
+    <header class="doc-head">
+      <div>
+        <p class="meta"><b>{kind}</b>{date && <time datetime={isoDate(date)}>{showDate(date)}</time>}{status && <span>{status}</span>}</p>
+        <h1>{title}</h1>
+        <p class="lede">{summary}</p>
+      </div>
+      <div class="pic"><Art kind={art} tone={tone} sizes="(max-width: 780px) 100vw, 740px" /></div>
+    </header>
+    <div class="doc">
+      {long && <nav class="toc" aria-label="Contents">
+        <p>Contents</p>
+        <ol>{parts.map((h) => <li><a href={`#${h.slug}`}>{h.text}</a></li>)}</ol>
+      </nav>}
+      <div class="prose"><slot /></div>
+    </div>
+  </article>
+</Base>
+<script>
+  // A copy icon on every block of code; it turns into a tick when the text is copied.
+  const icon = (d: string) => `<svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${d}</svg>`;
+  const COPY = icon('<rect x="9" y="9" width="12" height="12" rx="2.5"/><path d="M5.5 15H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h8a2 2 0 0 1 2 2v.5"/>'), DONE = icon('<path d="M4.5 12.5l5 5 10-11"/>');
+  for (const pre of document.querySelectorAll<HTMLElement>('.prose > pre')) {
+    const box = document.createElement('div'), b = document.createElement('button'), text = pre.innerText.trimEnd();
+    const set = (svg: string, label: string) => { b.innerHTML = svg; b.title = label; b.setAttribute('aria-label', label); };
+    box.className = 'code'; b.type = 'button'; set(COPY, 'Copy code');
+    pre.replaceWith(box); box.append(pre, b);
+    b.onclick = async () => {
+      try { await navigator.clipboard.writeText(text); set(DONE, 'Copied'); } catch { getSelection()?.selectAllChildren(pre); b.title = 'Press Ctrl+C to copy'; }
+      setTimeout(() => set(COPY, 'Copy code'), 1800);
+    };
+  }
+</script>

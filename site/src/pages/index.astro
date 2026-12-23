@@ -1,0 +1,111 @@
+---
+import Base from '../layouts/Base.astro';
+import Card from '../components/Card.astro';
+import { Image } from 'astro:assets';
+import lake from '../assets/art/lake.png';
+import Film from '../components/Film.astro';
+import Rows from '../components/Rows.astro';
+import Art from '../components/Art.astro';
+import { AREAS, everything, posts, projects } from '../entries';
+const [lead] = await posts('research');
+const blog = await posts('blog');
+const news = (await everything()).filter((p) => p.href !== lead.href).slice(0, 6);
+const work = await projects();
+---
+<Base title="Dupe Labs: safe, faithful places for AI agents to practise" description="Dupe Labs is an AI research lab. We make faithful copies of real software, so AI agents can practise without breaking anything.">
+  <section class="hero wrap">
+    <h1>Safe places for AI agents to practise</h1>
+    <div>
+      <p>Dupe Labs is an AI research lab. We study how agents can learn to use real software without breaking it: how to copy that software faithfully, how to prove the copy is right, and what agents learn from it.</p>
+      <p class="links"><a class="btn" href="/research/">Read the research</a><a href="/about/">About the lab</a></p>
+    </div>
+  </section>
+  <Image class="lake" src={lake} alt="Engraving of a mountain range in black ink above its reflection in green" widths={[900, 1600, 2400]} sizes="100vw" quality={82} loading="eager" fetchpriority="high" />
+
+  <section class="part wrap">
+    <div class="part-head"><h2>News</h2><a href="/news/">All news</a></div>
+    <Card {...lead} big wide />
+    <div class="after"><Rows list={news} /></div>
+  </section>
+
+  <section class="part wrap">
+    <div class="part-head"><div><h2>What we study</h2><p>Three questions, each depending on the one before.</p></div><a href="/research/">All research</a></div>
+    <ul class="areas">
+      {AREAS.map((a) => <li><div class="pic"><Art kind={a.art} tone={a.tone} /></div><h3><a href={`/research/#${a.id}`}>{a.name}</a></h3><p>{a.text}</p></li>)}
+    </ul>
+  </section>
+
+  <section class="part dark">
+    <div class="wrap">
+      <div class="show">
+        <div>
+          <h2>Watch an AI rebuild an app</h2>
+          <p>It reads how the real app answered, writes a copy, tests itself and repairs its mistakes. Then it takes an exam.</p>
+          <p><a href="/projects/dupe/">About Dupe, the tool behind it</a></p>
+        </div>
+        <Film />
+      </div>
+      <dl>
+        <div><dt class="num">798 of 800</dt><dd>answers equal to the real online shop, on a store the AI had never seen. <a href="/research/rebuilding-an-app-from-recordings/#the-exam-is-a-store-it-has-never-seen">How we tested</a></dd></div>
+        <div><dt class="num">3 apps</dt><dd>copied so far: a shop, a newsletter tool and a to-do app, 16 to 18 kinds of request in each. <a href="/news/three-copies/">Which apps</a></dd></div>
+        <div><dt class="num">3 to 17 min</dt><dd>for an AI to write one copy, after the real app has been recorded. <a href="/research/rebuilding-an-app-from-recordings/#what-a-copy-costs">Time per app</a></dd></div>
+      </dl>
+    </div>
+  </section>
+
+  <section class="part wrap">
+    <div class="part-head"><h2>Projects</h2><a href="/projects/">All projects</a></div>
+    <div class="grid">{work.map((p) => <Card {...p} />)}</div>
+  </section>
+
+  <section class="part wrap">
+    <div class="part-head"><div><h2>From the blog</h2><p>Shorter pieces about what we run into along the way.</p></div><a href="/blog/">All posts</a></div>
+    <div class="grid">{blog.slice(0, 3).map((p) => <Card {...p} />)}</div>
+  </section>
+
+  <section class="part wrap">
+    <div class="check">
+      <div class="say">
+        <h2>Check our work</h2>
+        <p>The copies and their exams are open. Run one on your own machine, without installing the real app, and see what the copy still gets wrong.</p>
+        <p class="links"><a class="btn light" href="/research/rebuilding-an-app-from-recordings/#check-it-yourself">Run an exam</a><a href="/about/">How we work</a></p>
+      </div>
+      <Art kind="moons" tone="ink" sizes="(max-width: 900px) 100vw, 60vw" />
+    </div>
+  </section>
+</Base>
+<style>
+  .hero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: end; padding-block: clamp(28px, 4vw, 60px) clamp(28px, 2.6vw, 40px); }
+  .hero h1 { font-size: clamp(46px, 6.4vw, 90px); line-height: 0.98; letter-spacing: -0.035em; max-width: 11ch; }
+  .hero h1 { grid-column: span 2; }
+  .hero p { max-width: 48ch; font-size: 19px; line-height: 1.5; }
+  .hero .links, .check .links { margin-top: 28px; }
+  :global(.lake) { width: 100%; height: clamp(260px, min(36vw, 100svh - 440px), 620px); object-fit: cover; object-position: 50% 45%; }
+  .after { margin-top: 56px; }
+  .areas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 28px; }
+  .areas li { position: relative; }
+  .areas .pic { aspect-ratio: 400 / 260; }
+  .areas h3 { margin-top: 20px; font-size: 30px; letter-spacing: -0.015em; }
+  .areas a { text-decoration: none; }
+  .areas a::after { content: ''; position: absolute; inset: 0; }
+  .areas li:hover a { text-decoration: underline; text-decoration-thickness: 1px; }
+  .areas p { margin-top: 8px; max-width: 40ch; color: var(--soft); }
+  .dark { background: var(--ink); color: var(--paper); padding-block: clamp(56px, 7vw, 104px); }
+  .dark :global(figcaption), .dark dd { color: #b5b6ba; }
+  .dark :global(:focus-visible) { outline-color: var(--paper); }
+  .show { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; }
+  .show :global(.film) { grid-column: span 2; }
+  .show p { margin-top: 18px; max-width: 40ch; }
+  .dark dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 28px; margin: clamp(48px, 6vw, 80px) 0 0; }
+  .dark dt { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.15; letter-spacing: -0.05em; }
+  .dark dd { margin: 10px 0 0; font-size: 16px; line-height: 1.5; max-width: 42ch; }
+  .dark dd a { color: var(--paper); }
+  .check { display: grid; grid-template-columns: calc((100% - 56px) / 3 + 28px) minmax(0, 1fr); align-items: center; overflow: hidden; border-radius: 12px; background: var(--ink); color: var(--paper); }
+  .say { padding: clamp(28px, 3vw, 40px); }
+  .say h2 { font-size: clamp(38px, 3.8vw, 54px); }
+  .say p { margin-top: 18px; max-width: 42ch; color: #cfd0d2; }
+  .say a:not(.btn) { color: var(--paper); }
+  .check :focus-visible { outline-color: var(--paper); }
+  @media (max-width: 900px) { .hero, .show, .check { grid-template-columns: 1fr; } .hero h1, .show :global(.film) { grid-column: auto; } }
+  @media (max-width: 760px) { .areas { grid-template-columns: 1fr; } .dark dl { grid-template-columns: 1fr; } }
+</style>

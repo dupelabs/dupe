@@ -1,0 +1,29 @@
+---
+import Base from '../../layouts/Base.astro';
+import Card from '../../components/Card.astro';
+import { AREAS, posts, projects } from '../../entries';
+const list = await posts('research');
+const practice = (await projects()).find((p) => p.href === '/projects/practice/');
+---
+<Base title="Research | Dupe Labs" description="How to copy real software faithfully, how to prove a copy is right, and what AI agents learn from practising on one.">
+  <div class="wrap">
+    <header class="page-head"><h1>Research</h1><p>How to copy real software faithfully, how to prove a copy is right, and what agents learn from it. Every post says what it does not show.</p></header>
+    {AREAS.map((a) => (
+      <section class="area" id={a.id}>
+        <div class="about"><h2>{a.name}</h2><p>{a.text}</p></div>
+        <div class="cards">
+          {list.filter((p) => p.area === a.id).map((p) => <Card {...p} />)}
+          {a.id === 'learning' && practice && <Card {...practice} />}
+        </div>
+      </section>
+    ))}
+  </div>
+</Base>
+<style>
+  .area { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; padding-block: 0 clamp(72px, 9vw, 136px); }
+  .about p { margin-top: 14px; max-width: 34ch; color: var(--soft); }
+  .area .cards { grid-column: span 2; }
+  .cards { display: grid; grid-template-columns: 1fr 1fr; gap: 48px 28px; }
+  @media (max-width: 900px) { .area { grid-template-columns: 1fr; } .area .cards { grid-column: auto; } }
+  @media (max-width: 640px) { .cards { grid-template-columns: 1fr; } }
+</style>

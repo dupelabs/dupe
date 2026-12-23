@@ -1,0 +1,32 @@
+---
+import Base from '../../layouts/Base.astro';
+import Rows from '../../components/Rows.astro';
+import { everything } from '../../entries';
+const list = await everything();
+const kinds = [...new Set(list.map((p) => p.kind))];
+---
+<Base title="News | Dupe Labs" description="Everything Dupe Labs has published: research, benchmarks, releases and blog posts.">
+  <div class="wrap">
+    <header class="page-head"><h1>News</h1><p>Everything we have published: research, benchmarks, releases and blog posts.</p></header>
+    <div class="filter" role="group" aria-label="Show" hidden>
+      <button type="button" aria-pressed="true" data-show="">All</button>
+      {kinds.map((k) => <button type="button" aria-pressed="false" data-show={k}>{k}</button>)}
+    </div>
+    <Rows list={list} />
+  </div>
+</Base>
+<script>
+  const box = document.querySelector<HTMLElement>('.filter')!, buttons = [...box.querySelectorAll('button')];
+  box.hidden = false;
+  for (const b of buttons) b.addEventListener('click', () => {
+    for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
+    for (const li of document.querySelectorAll<HTMLElement>('.rows li')) li.hidden = !!b.dataset.show && li.dataset.kind !== b.dataset.show;
+  });
+</script>
+<style>
+  .filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
+  .filter[hidden] { display: none; }
+  .filter button { min-height: 44px; padding: 8px 18px; background: var(--stone); color: var(--ink); font-weight: 400; font-size: 16px; }
+  .filter button:hover { background: var(--line); }
+  .filter button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+</style>

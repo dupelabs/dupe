@@ -1,0 +1,194 @@
+{
+ "capture": {
+  "app": "Medusa 2.24.1",
+  "path": "/admin/payments/pay_01MA71TAT4TPQNCTTPSYW0XPT3/capture",
+  "method": "POST",
+  "status": [
+   200,
+   200
+  ],
+  "lines": [
+   [
+    "{",
+    "{",
+    "same"
+   ],
+   [
+    "  \"payment\": {",
+    "  \"payment\": {",
+    "same"
+   ],
+   [
+    "    \"id\": \"pay_01MA71TAT4TPQNCTTPSYW0XPT3\",",
+    "    \"id\": \"pay_01MA71TAT4TPQNCTTPSYW0XPT3\",",
+    "same"
+   ],
+   [
+    "    \"currency_code\": \"eur\",",
+    "    \"currency_code\": \"eur\",",
+    "same"
+   ],
+   [
+    "    \"amount\": 12.45,",
+    "    \"amount\": 12.45,",
+    "same"
+   ],
+   [
+    "    \"captured_at\": \"2026-12-20T15:18:39.741Z\",",
+    "    \"captured_at\": \"2026-12-19T12:11:30.745Z\",",
+    "renamed"
+   ],
+   [
+    "    \"payment_collection_id\": \"pay_col_01MA71TAF7BFA03804E4BXPQGT\",",
+    "    \"payment_collection_id\": \"pay_col_01MA71TAF7BFA03804E4BXPQGT\",",
+    "same"
+   ],
+   [
+    "    \"payment_session_id\": \"payses_01MA71TAHREZ7J6PMWJCY7R1NZ\",",
+    "    \"payment_session_id\": \"payses_01MA71TAHREZ7J6PMWJCY7R1NZ\",",
+    "same"
+   ],
+   [
+    "    \"captures\": [",
+    "    \"captures\": [",
+    "same"
+   ],
+   [
+    "      {",
+    "      {",
+    "same"
+   ],
+   [
+    "        \"id\": \"capt_01MAA0H4VE1DZCPNS8RNTHAJ2E\",",
+    "        \"id\": \"capt_01MA73DR1GVP272N2T2DX1TM06\",",
+    "renamed"
+   ],
+   [
+    "        \"amount\": 12.45",
+    "        \"amount\": 12.45",
+    "same"
+   ],
+   [
+    "      }",
+    "      }",
+    "same"
+   ],
+   [
+    "    ],",
+    "    ],",
+    "same"
+   ],
+   [
+    "    \"refunds\": []",
+    "    \"refunds\": []",
+    "same"
+   ],
+   [
+    "  }",
+    "  }",
+    "same"
+   ],
+   [
+    "}",
+    "}",
+    "same"
+   ]
+  ]
+ },
+ "restore": {
+  "app": "Vikunja 2.9.1",
+  "path": "/api/v1/projects/5",
+  "method": "GET",
+  "status": [
+   404,
+   404
+  ],
+  "lines": [
+   [
+    "{",
+    "{",
+    "same"
+   ],
+   [
+    "  \"code\": 3018,",
+    "  \"code\": 3018,",
+    "same"
+   ],
+   [
+    "  \"message\": \"This project is in the trash. Restore it first.\",",
+    "  \"message\": \"This project is in the trash. Restore it first.\",",
+    "same"
+   ],
+   [
+    "  \"details\": {",
+    "  \"details\": {",
+    "same"
+   ],
+   [
+    "    \"id\": 5,",
+    "    \"id\": 5,",
+    "same"
+   ],
+   [
+    "    \"deleted_at\": \"2026-12-19T11:42:57Z\",",
+    "    \"deleted_at\": \"2026-12-19T12:00:57.318Z\",",
+    "renamed"
+   ],
+   [
+    "    \"deleted_by\": {",
+    "    \"deleted_by\": {",
+    "same"
+   ],
+   [
+    "      \"id\": 1,",
+    "      \"id\": 1,",
+    "same"
+   ],
+   [
+    "      \"name\": \"\",",
+    "      \"name\": \"\",",
+    "same"
+   ],
+   [
+    "      \"username\": \"dupeadmin\",",
+    "      \"username\": \"dupeadmin\",",
+    "same"
+   ],
+   [
+    "      \"created\": \"2026-12-19T10:27:36Z\",",
+    "      \"created\": \"2026-12-19T10:27:36Z\",",
+    "same"
+   ],
+   [
+    "      \"updated\": \"2026-12-19T10:27:36Z\"",
+    "      \"updated\": \"2026-12-19T10:27:36Z\"",
+    "same"
+   ],
+   [
+    "    },",
+    "    },",
+    "same"
+   ],
+   [
+    "    \"can_restore\": false,",
+    "    \"can_restore\": true,",
+    "differs"
+   ],
+   [
+    "    \"can_restore_root\": false",
+    "    \"can_restore_root\": false",
+    "same"
+   ],
+   [
+    "  }",
+    "  }",
+    "same"
+   ],
+   [
+    "}",
+    "}",
+    "same"
+   ]
+  ]
+ }
+}

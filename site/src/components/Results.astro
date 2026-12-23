@@ -1,0 +1,61 @@
+---
+// A table that always fits: columns on a wide screen, one block per row on a phone. "a/b" and "12.3%" get a bar.
+// The first cell of a row may be "name|detail".
+interface Props { label: string; columns: string[]; rows: string[][]; bars?: boolean }
+const { label, columns, rows, bars = true } = Astro.props;
+const share = (c: string) => {
+  const f = c.match(/^([\d,]+)\/([\d,]+)$/), n = (s: string) => +s.replaceAll(',', '');
+  return !bars ? null : f ? n(f[1]) / n(f[2]) : /^[\d.]+%$/.test(c) ? parseFloat(c) / 100 : null;
+};
+---
+<figure class="results">
+  <table role="table" aria-label={label}>
+    <thead role="rowgroup"><tr role="row">{columns.map((c) => <th scope="col" role="columnheader">{c}</th>)}</tr></thead>
+    <tbody role="rowgroup">
+      {rows.map(([head, ...cells]) => (
+        <tr role="row">
+          <th scope="row" role="rowheader">{head.split('|')[0]}{head.includes('|') && <small>{head.split('|')[1]}</small>}</th>
+          {cells.map((c, i) => {
+            const s = share(c);
+            return (
+              <td role="cell" class:list={{ all: s === 1, words: !/\d/.test(c) }}>
+                <span class="l" aria-hidden="true">{columns[i + 1]}</span>
+                <span class="v">{c}</span>
+                {s !== null && <span class="bar" aria-hidden="true"><i style={`width:${(s * 100).toFixed(1)}%`} /></span>}
+              </td>
+            );
+          })}
+        </tr>
+      ))}
+    </tbody>
+  </table>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  table { width: 100%; border-collapse: separate; border-spacing: 0; table-layout: fixed; }
+  th, td { padding: 16px 14px; border: 0; text-align: left; vertical-align: top; }
+  tbody tr:nth-child(odd) > * { background: var(--stone); }
+  tbody tr > :first-child { border-radius: 10px 0 0 10px; }
+  tbody tr > :last-child { border-radius: 0 10px 10px 0; }
+  thead th { padding-block: 0 12px; vertical-align: bottom; font: 400 15px/1.35 var(--sans); color: var(--soft); }
+  tbody th { font: 500 17px/1.35 var(--sans); }
+  small { display: block; font-size: 15px; font-weight: 400; color: var(--soft); }
+  .v { font: 16px/1.4 var(--mono); letter-spacing: -0.02em; }
+  .words .v { font: 16px/1.4 var(--sans); letter-spacing: 0; color: var(--soft); }
+  .all .v { color: var(--match-text); font-weight: 600; }
+  .bar { display: block; height: 5px; margin-top: 9px; border-radius: 3px; overflow: hidden; background: #d3d3cd; }
+  .bar i { display: block; height: 100%; background: var(--ink); }
+  .all .bar i { background: var(--match); }
+  .l { display: none; }
+  @media (max-width: 680px) {
+    thead { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+    table, tbody { display: block; }
+    tr { display: block; margin-top: 10px; padding: 16px 18px; border-radius: 10px; background: var(--stone); }
+    th, td { padding: 0; }
+    tbody tr:nth-child(odd) > * { background: none; }
+    tbody th { display: block; font-size: 19px; margin-bottom: 8px; }
+    td { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 0 16px; padding-block: 6px; }
+    .l { display: block; font-size: 15px; color: var(--soft); }
+    .bar { grid-column: 1 / -1; margin-top: 5px; }
+  }
+</style>

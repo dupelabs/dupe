@@ -1,0 +1,21 @@
+---
+// An engraved plate (scripts/art.mjs) on a tinted ground. Black ink is the original, green its copy, red a mistake.
+import type { ImageMetadata } from 'astro';
+import { Image } from 'astro:assets';
+interface Props { kind: string; tone?: string; sizes?: string; eager?: boolean }
+const { kind, tone = 'stone', sizes = '(max-width: 640px) 100vw, (max-width: 1000px) 50vw, 640px', eager = false } = Astro.props;
+const all = import.meta.glob<{ default: ImageMetadata }>('../assets/art/*.png', { eager: true });
+const plate = all[`../assets/art/${kind}.png`];
+if (!plate) throw new Error(`There is no plate called "${kind}" in src/assets/art`);
+---
+<div class:list={['art', tone]}>
+  <Image src={plate.default} alt="" widths={[480, 800, 1200]} sizes={sizes} quality={82} loading={eager ? 'eager' : 'lazy'} />
+</div>
+<style>
+  .art { overflow: hidden; height: 100%; background: var(--stone); }
+  .mist { background: var(--mist); }
+  .ink { background: var(--ink); }
+  img { width: 100%; height: 100%; object-fit: cover; transition: transform 0.6s cubic-bezier(0.2, 0.7, 0.2, 1); }
+  :global(.card:hover) img, :global(.areas li:hover) img { transform: scale(1.035); }
+  @media (prefers-reduced-motion: reduce) { img { transition: none; } }
+</style>

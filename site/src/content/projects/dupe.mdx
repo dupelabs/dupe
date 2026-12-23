@@ -1,0 +1,78 @@
+---
+title: Dupe
+summary: An open-source tool that records a real app, has an AI write a copy of it, and measures how close the copy is.
+kind: Tool
+status: Open source, early development
+order: 1
+art: leaf
+tone: mist
+---
+import Learned from '../../components/Learned.astro';
+import Facts from '../../components/Facts.astro';
+import Points from '../../components/Points.astro';
+import Film from '../../components/Film.astro';
+import Results from '../../components/Results.astro';
+
+## What it is for
+
+An agent needs to practise thousands of times. The real app is too slow for that, and mistakes in it are permanent. Dupe gives the agent a copy that runs in memory, starts again in an instant and answers like the original.
+
+<Film />
+
+## How it works
+
+Dupe records how the real app answers, has an AI write a copy from the recordings, and examines the copy on data its writer has never seen.
+
+<Learned>The online shop Medusa and its copy by Codex, both quoted from our public files. The recording is from an exam on an unseen store; the AI had learned the rule from recordings of other stores.</Learned>
+
+One command does all four. The [research post](/research/rebuilding-an-app-from-recordings/) explains each step and the results.
+
+## Speed
+
+<Facts items={[["330×","as many steps per second as the real shop"],["0.12 ms","to start again from a clean shop, instead of 258 ms"]]} />
+
+We ran the same 26 tasks on the real shop and on our reference copy of it:
+
+<Results
+  label="Speed of the real app and the reference copy"
+  columns={["","Real app","Reference copy","Ratio"]}
+  rows={[
+    ["Steps per second, full tasks","5.8","1,900","about 330×"],
+    ["One request, median","85 ms","0.38 ms","about 225×"],
+    ["One reset, median","258 ms","0.12 ms","about 2,250×"],
+  ]}
+>
+  Measured on one laptop with Medusa 2.24.1. The real app ran in development mode and was called over HTTP, while the copy ran inside the calling program, which favours the copy. The reference copy was written by hand and repaired against the real app.
+</Results>
+
+## Try it
+
+You need Docker and git, but not the real app. This opens a Python prompt:
+
+```
+git clone https://github.com/dupelabs/dupe && cd dupe
+docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev python
+```
+
+There, start a task:
+
+```
+import json
+from dupe.envs import DupeEnv
+
+env = DupeEnv("refund_damaged_item")
+obs, info = env.reset(seed=0)
+print(json.loads(obs)["task"])
+```
+
+There are 176 such tasks, and each is rewarded for the final state of the shop, not for a model's opinion of the work. The full guide is in the [code repository on GitHub](https://github.com/dupelabs/dupe).
+
+## Limits
+
+<Points limits>
+
+- **Three apps.** Each covers 16 to 18 kinds of request. Tasks with rewards exist for Medusa only.
+- **No search options.** Filters and paging, for example, are not modelled.
+- **Some setup for your own app.** It needs a JSON API, a Postgres database and a description file written by hand.
+
+</Points>

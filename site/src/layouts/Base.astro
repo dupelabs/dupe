@@ -1,0 +1,74 @@
+---
+import '@fontsource-variable/source-serif-4/opsz.css';
+import '@fontsource/ibm-plex-sans/latin-400.css';
+import '@fontsource/ibm-plex-sans/latin-500.css';
+import '@fontsource/ibm-plex-sans/latin-600.css';
+import '@fontsource/ibm-plex-mono/latin-400.css';
+import '../styles/global.css';
+import Logo from '../components/Logo.astro';
+import { Image } from 'astro:assets';
+import night from '../assets/art/night.png';
+import { AREAS, REPO, projects } from '../entries';
+
+interface Props { title: string; description: string; article?: boolean }
+const { title, description, article = false } = Astro.props;
+const path = Astro.url.pathname;
+const url = new URL(path, Astro.site);
+const work = await projects();
+const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 'News'], ['/blog/', 'Blog'], ['/about/', 'About']];
+---
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1" />
+    <title>{title}</title>
+    <meta name="description" content={description} />
+    <link rel="canonical" href={url} />
+    <link rel="icon" href="/favicon.svg" type="image/svg+xml" />
+    <link rel="apple-touch-icon" href="/apple-touch-icon.png" />
+    <link rel="alternate" type="application/rss+xml" title="Dupe Labs" href="/feed.xml" />
+    <meta name="theme-color" content="#f6f6f3" />
+    <meta property="og:type" content={article ? 'article' : 'website'} />
+    <meta property="og:site_name" content="Dupe Labs" />
+    <meta property="og:title" content={title} />
+    <meta property="og:description" content={description} />
+    <meta property="og:url" content={url} />
+    <meta property="og:image" content={new URL('/og.png', Astro.site)} />
+    <meta name="twitter:card" content="summary_large_image" />
+  </head>
+  <body>
+    <a class="skip" href="#main">Skip to content</a>
+    <header class="site-head">
+      <div class="wrap">
+        <a class="brand" href="/"><Logo /></a>
+        <nav aria-label="Main">
+          {nav.map(([href, name]) => <a href={href} aria-current={path.startsWith(href) ? 'page' : undefined}>{name}</a>)}
+        </nav>
+        <details class="menu">
+          <summary>Menu</summary>
+          <div>
+            {nav.map(([href, name]) => <a href={href}>{name}</a>)}
+          </div>
+        </details>
+      </div>
+    </header>
+    <main id="main"><slot /></main>
+    <footer class="site-foot">
+      <div class="wrap">
+        <div class="top">
+          <div class="who">
+            <a class="brand" href="/"><Logo dark height={40} /></a>
+            <p>An AI research lab. We study how agents can learn to use real software without breaking it.</p>
+          </div>
+          <div><h2>Research</h2><ul>{AREAS.map((a) => <li><a href={`/research/#${a.id}`}>{a.name}</a></li>)}<li><a href="/research/">All research</a></li></ul></div>
+          <div><h2>Projects</h2><ul>{work.map((p) => <li><a href={p.href}>{p.title}</a></li>)}<li><a href="/projects/">All projects</a></li></ul></div>
+          <div><h2>Lab</h2><ul><li><a href="/about/">About</a></li><li><a href="/news/">News</a></li><li><a href="/blog/">Blog</a></li><li><a href="/about/#contact">Contact</a></li></ul></div>
+          <div><h2>Follow</h2><ul><li><a href={REPO}>GitHub</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
+        </div>
+        <div class="legal"><p>© 2026 Dupe Labs</p><p><a href="/privacy/">Privacy</a></p></div>
+      </div>
+      <Image class="night" src={night} alt="" widths={[900, 1600, 2400]} sizes="100vw" quality={80} />
+    </footer>
+  </body>
+</html>

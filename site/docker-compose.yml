@@ -1,0 +1,22 @@
+# Windows Smart App Control blocks Astro's native compiler on the dev machine, so the site is built here.
+#   docker compose up dev            http://localhost:4321, reloads on changes
+#   docker compose run --rm build    writes dist/
+services:
+  build: &site
+    image: node:22-bookworm-slim
+    working_dir: /site
+    volumes:
+      - .:/site
+      - node_modules:/site/node_modules   # Linux packages, kept out of the Windows folder
+    environment:
+      ASTRO_TELEMETRY_DISABLED: "1"
+    command: sh -c "npm install --no-fund --no-audit --loglevel=error && npm run build"
+  dev:
+    <<: *site
+    environment:
+      ASTRO_TELEMETRY_DISABLED: "1"
+      CHOKIDAR_USEPOLLING: "1"   # changes in a Windows folder are not announced to the container
+    ports: ["127.0.0.1:4321:4321"]
+    command: sh -c "npm install --no-fund --no-audit --loglevel=error && npm run dev -- --host 0.0.0.0 --force"
+volumes:
+  node_modules:

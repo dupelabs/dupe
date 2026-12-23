@@ -1,0 +1,47 @@
+---
+// Counts compared as bars. value is "passed/total"; the last bar of a group is the later result and is green.
+interface Props { label: string; groups: { name: string; bars: [string, string][] }[]; steps?: boolean }
+const { label, groups, steps = false } = Astro.props;
+const n = (s: string) => +s.replaceAll(',', '');
+const parts = (v: string) => { const [a, b] = v.split('/'); return { a, b, share: n(a) / n(b) }; };
+const pct = (s: number) => (s === 1 ? '100%' : `${Math.min(99, Math.round(s * 100))}%`);
+---
+<figure class="bars" aria-label={label}>
+  <div class="groups">
+    {groups.map((g) => (
+      <div class="group">
+        {g.name && <h3>{g.name}</h3>}
+        <dl>
+          {g.bars.map(([name, value], i) => { const p = parts(value); return (
+            <div class:list={['line', { now: steps || i === g.bars.length - 1 }]}>
+              <dt>{name}</dt>
+              <dd><span class="track" aria-hidden="true"><i style={`width:${(p.share * 100).toFixed(1)}%`} /></span><b>{pct(p.share)}</b><span class="count">{p.a} of {p.b}</span></dd>
+            </div>
+          ); })}
+        </dl>
+      </div>
+    ))}
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  .groups { display: grid; gap: 30px; padding: 26px 28px 28px; border-radius: 10px; background: var(--stone); }
+  .group { display: grid; gap: 12px; }
+  h3 { font-size: 23px; line-height: 1.2; }
+  dl { display: grid; gap: 8px; margin: 0; }
+  .line { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 18px; align-items: center; font-size: 16px; line-height: 1.35; }
+  dd { display: grid; grid-template-columns: minmax(0, 1fr) 52px 124px; gap: 14px; align-items: center; margin: 0; }
+  .track { height: 20px; border-radius: 0 4px 4px 0; background: #dcdcd6; }
+  .track i { display: block; min-width: 2px; height: 100%; border-radius: 0 4px 4px 0; background: #8c8d8b; }
+  .now .track i { background: var(--match); }
+  b { font-weight: 600; text-align: right; }
+  .count { font-size: 15px; color: var(--soft); white-space: nowrap; }
+  @media (max-width: 680px) {
+    .groups { padding: 20px 18px; }
+    dl { gap: 14px; }
+    .line { grid-template-columns: 1fr; }
+    dd { grid-template-columns: auto 1fr; gap: 4px 10px; }
+    .track { grid-column: 1 / -1; height: 14px; }
+    b { text-align: left; }
+  }
+</style>

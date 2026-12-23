@@ -1,0 +1,82 @@
+---
+title: Small models don't fail, they quit
+summary: A small model scored 37.2% at copying three apps. We sent its unfinished work back, and it reached 64.1%. Showing it the test result at every step took it to 72.9%.
+date: 2026-12-23
+kind: Research
+area: copies
+art: moons
+tone: ink
+---
+import Bars from '../../components/Bars.astro';
+import Facts from '../../components/Facts.astro';
+import Points from '../../components/Points.astro';
+
+<Facts items={[["37.2%","Luna's score when we accepted its work as handed in"],["64.1%","its score when unfinished work was sent back"],["72.9%","its score when it could also see its test result at every step"]]} />
+
+## It stopped at 3% and called that done
+
+In [DupeBench](/dupebench/), a model writes a copy of a real app from recordings. It can run the tests as often as it likes, and it was told to keep going until all of them pass, or until the rest cannot be explained.
+
+GPT-6 Luna, the smallest OpenAI model we tried, handed in a first copy of Medusa that passed 3% of the tests it could see. For Vikunja it was 7%. Nothing had crashed and no limit had been reached. The model had decided it was finished.
+
+We wanted to know whether it could not do the work, or had only stopped early.
+
+## Sending the work back
+
+We added one rule to the builder, the same for every model. If a version passes fewer than 95% of the tests the writer can see, it goes back with the count and a request to continue, up to three attempts per round.
+
+<Bars label="Luna's exam results before and after sending work back" groups={[
+  { name: "listmonk", bars: [["Accepted as handed in","296/353"],["Sent back","340/353"]] },
+  { name: "Vikunja", bars: [["Accepted as handed in","101/437"],["Sent back","404/437"]] },
+  { name: "Medusa", bars: [["Accepted as handed in","26/555"],["Sent back","20/555"]] },
+]}>
+  <b>Figure 1.</b> GPT-6 Luna: strict tests passed in two private exams per app. The score, 37.2% before and 64.1% after, is the average of the three pass rates.
+</Bars>
+
+Almost all of the gain is Vikunja, from 101 to 404 of 437. Same model, same recordings, same tools: it could do that work, and had stopped before doing it.
+
+Claude Haiku 5.5 showed the same pattern once. Its first Medusa copy passed 13% of the visible tests. Sent back, it ended with 518 of 555 in the exams. GPT-6.3 Astra and GPT-6.2 Sol passed every visible test before they first handed in, so the rule never applied to them.
+
+## Telling it where it stands
+
+Sending work back repairs the damage afterwards. We then tried to prevent it. Every answer the model gets from a tool now ends with the result of its last test run, whether it has just read a file or changed a line:
+
+```
+[tests at the last run: 3 of 10 tests pass (30.0%); dupe.py has changed since]
+```
+
+The instructions now also define "done" by that line. The two changes were made together, so we cannot say which one matters.
+
+<Bars label="Luna's first versions with and without the test result shown" groups={[
+  { name: "listmonk", bars: [["Without the line","525/651"],["With the line","601/651"]] },
+  { name: "Vikunja", bars: [["Without the line","75/1,069"],["With the line","1,044/1,068"]] },
+  { name: "Medusa", bars: [["Without the line","43/1,390"],["With the line","34/1,390"]] },
+]}>
+  <b>Figure 2.</b> Luna's first versions, scored on the tests it can see. One Vikunja test fewer counts in the second run, because shortening the recording had broken it.
+</Bars>
+
+<Bars label="Luna's exams with and without the test result shown" groups={[
+  { name: "listmonk", bars: [["Without the line","340/353"],["With the line","340/353"]] },
+  { name: "Vikunja", bars: [["Without the line","404/437"],["With the line","427/436"]] },
+  { name: "Medusa", bars: [["Without the line","20/555"],["With the line","135/552"]] },
+]}>
+  <b>Figure 3.</b> The exams. Unfinished work was sent back in both runs. The score rose from 64.1% to 72.9%. Four tests that failed only because a recording had been shortened do not count in the second run.
+</Bars>
+
+On Vikunja the first version went from 7% to 98%, and for the first time Luna's Vikunja copy did not have to be sent back. On listmonk the start was better and the exam result the same. On Medusa the first version was as poor as before, so the line did not stop the model from handing in too early there. Sent back, it got further this time: 135 of 552 in the exams, up from 20 of 555.
+
+## Where it does fail
+
+The title is too neat for Medusa. Even in the better run, the version that took the exams passed only 539 of the 2,109 tests Luna could see. Its last attempt passed 631 but was rejected, because it broke nine tests that had passed before. GPT-6.3 Astra passed 546 of 552 in the same exams. Medusa is the largest of the three apps, and more attempts did not get Luna through it.
+
+So a low score from a small model can mean two things. On Vikunja it meant "stopped". On Medusa it means, as far as we can tell, "stuck". Only by sending the work back could we tell them apart.
+
+## What this does not show
+
+<Points limits>
+
+- **One run per setting.** Each run writes a new copy from nothing, so part of every difference is chance.
+- **Few models and one kind of task.** Four models, three apps, and only Luna was run in all three ways.
+- **The agent counts too.** Luna ran inside Codex, which adds its own instructions about when to stop.
+
+</Points>

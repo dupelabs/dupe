@@ -1,0 +1,48 @@
+---
+// The original and its copy: one request, two answers, line by line. On a phone, lines that agree are shown once.
+import pairs from '../data/pairs.json';
+const { name } = Astro.props as { name: keyof typeof pairs };
+const p = pairs[name];
+const MARK: Record<string, [string, string]> = { same: ['=', 'same'], renamed: ['≈', 'generated value, same meaning'], differs: ['≠', 'differs'] };
+const rows = [[`status ${p.status[0]}`, `status ${p.status[1]}`, 'same'], ...p.lines];
+const indent = (l: string) => l.length - l.trimStart().length;
+---
+<figure class="pair">
+  <p class="req"><b>{p.method}</b> {p.path}</p>
+  <div role="table" aria-label={`Answers of ${p.app} and its copy, line by line`}>
+    <div class="row head" role="row"><span role="columnheader">{p.app}</span><span role="columnheader"><span class="sr">Comparison</span></span><span role="columnheader">The copy</span></div>
+    {rows.map(([a, b, kind]) => (
+      <div class={`row ${kind}`} role="row">
+        <span class="t" role="cell" style={`--in:${indent(a)}`}>{a.trim()}</span>
+        <span class="m" role="cell" title={MARK[kind][1]}>{MARK[kind][0]}</span>
+        <span class="t copy" role="cell" style={`--in:${indent(b)}`}>{b.trim()}</span>
+      </div>
+    ))}
+  </div>
+  <figcaption><slot /></figcaption>
+</figure>
+<style>
+  .req { margin-bottom: 14px; font: 15px/1.5 var(--mono); overflow-wrap: anywhere; }
+  [role='table'] { overflow: hidden; border-radius: 10px; background: var(--stone); padding-bottom: 14px; }
+  .row { display: grid; grid-template-columns: minmax(0, 1fr) 40px minmax(0, 1fr); }
+  .head { font-weight: 600; font-size: 16px; }
+  .head > span { padding: 14px 16px 8px; }
+  .t { padding: 1px 16px; padding-left: calc(16px + var(--in) * 0.95ch + 2ch); text-indent: -2ch; font: 13px/1.65 var(--mono); overflow-wrap: anywhere; }
+  .m { text-align: center; font: 13px/1.75 var(--mono); color: var(--match-text); background: var(--mist); }
+  .differs { background: #f3e2de; }
+  .differs .t { font-weight: 600; }
+  .differs .m { background: var(--differ); color: #fff; }
+  .sr { position: absolute; clip-path: inset(50%); width: 1px; height: 1px; overflow: hidden; }
+  @media (max-width: 680px) {
+    .row { grid-template-columns: 30px minmax(0, 1fr); }
+    .head { grid-template-columns: 1fr; }
+    .head > span { padding: 10px 12px; }
+    .head > span:last-child { display: none; }
+    .m { grid-column: 1; grid-row: 1 / span 2; }
+    .t { grid-column: 2; padding-inline: 10px; padding-left: calc(10px + var(--in) * 0.7ch + 2ch); font-size: 12.5px; }
+    .same .copy { display: none; }
+    .renamed .copy, .differs .copy { color: var(--match-text); }
+    .differs .copy { color: #96392f; }
+    .copy::before { content: 'copy: '; font-weight: 400; }
+  }
+</style>

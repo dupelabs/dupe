@@ -1,0 +1,34 @@
+---
+title: "Introducing dupe build: from a real app to an examined copy"
+summary: One command records an app, has an AI write a copy, tests and repairs it, and examines it on a store the AI never saw.
+date: 2026-12-20
+kind: Release
+art: leaf
+tone: mist
+---
+import Points from '../../components/Points.astro';
+
+
+## What is new
+
+Until now, making a copy took a series of separate steps. `dupe build` runs them all: record, write, test, repair, examine. If it is interrupted, the same command goes on where it stopped.
+
+## Choose who writes
+
+The copy can be written by Codex on your own login, or by a Claude or Gemini model through an API key. With an API key, each round stops at a cost limit that you set.
+
+## What keeps it honest
+
+<Points>
+
+- **The writer sees only its own folder.** It works through six tools and has no shell or web access.
+- **Its code runs apart.** Whatever the AI writes is tested in a container without network access or keys.
+- **Every copy takes two exams** on a store the writer never saw. One exam had proved too kind.
+
+</Points>
+
+## Before you use it
+
+Recording wipes the app's database again and again, so use it only on a test copy. The recordings go to the AI provider you choose, so fill the app with made-up data. The app needs a JSON API and a Postgres database.
+
+Setup instructions are on the [Dupe project page](/projects/dupe/#try-it).

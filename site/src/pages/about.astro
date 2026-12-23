@@ -1,0 +1,48 @@
+---
+import Base from '../layouts/Base.astro';
+import { AREAS, REPO } from '../entries';
+---
+<Base title="About | Dupe Labs" description="Dupe Labs is an AI research lab. We work on places where AI agents can learn to use real software, and on proving those places can be trusted.">
+  <div class="wrap">
+    <header class="page-head"><h1>About the lab</h1><p>Dupe Labs is an AI research lab. We work on places where agents can learn to use real software, and on proving that those places can be trusted.</p></header>
+
+    <section class="row">
+      <h2>Why this matters</h2>
+      <div>
+        <p>AI agents now issue refunds, change orders and update accounts. They need to practise thousands of times before they touch a live system, and most of the places they practise in are never checked against the real one.</p>
+        <p>A small error is enough. In one open-source shop, cancelling a paid order refunds the customer automatically. An agent that practised without that rule learns to refund by hand as well, and in the real shop the customer is refunded twice.</p>
+      </div>
+    </section>
+
+    <section class="row">
+      <h2>What we study</h2>
+      <dl>{AREAS.map((a) => <div><dt><a href={`/research/#${a.id}`}>{a.name}</a></dt><dd>{a.text}</dd></div>)}</dl>
+    </section>
+
+    <section class="row">
+      <h2>How we work</h2>
+      <dl>
+        <div><dt>The real system is the judge</dt><dd>We do not ask a model whether a copy is good. We send the copy and the original the same requests and compare every value.</dd></div>
+        <div><dt>Exams are taken on unseen data</dt><dd>A score on familiar data means little. The numbers we quote come from data the writer of the copy never saw.</dd></div>
+        <div><dt>Mistakes are part of the result</dt><dd>We publish what is still wrong and what a result does not show. That includes the main open question: we have not yet shown that practice on a copy makes an agent better at the real app.</dd></div>
+        <div><dt>Open by default</dt><dd>Our tool, the copies and their exams are open source, so others can check our results. DupeBench's exams stay private, because publishing them would give the answers away.</dd></div>
+      </dl>
+    </section>
+
+    <section class="row" id="contact">
+      <h2>Contact</h2>
+      <div><p>Found a mistake in our results, or have an app we should try next? For now, the best way to reach us is to <a href={`${REPO}/issues`}>open an issue on GitHub</a>.</p></div>
+    </section>
+  </div>
+</Base>
+<style>
+  .row { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 24px 28px; padding-block: clamp(28px, 4vw, 56px); }
+  .row > :last-child { grid-column: span 2; }
+  .row p { max-width: 62ch; font-size: 19px; }
+  .row p + p { margin-top: 18px; }
+  dl { display: grid; grid-template-columns: 1fr 1fr; gap: 36px 28px; margin: 0; }
+  dt { font: 24px/1.25 var(--serif); }
+  dd { margin: 8px 0 0; max-width: 44ch; color: var(--soft); }
+  @media (max-width: 860px) { .row { grid-template-columns: 1fr; } .row > :last-child { grid-column: auto; } }
+  @media (max-width: 600px) { dl { grid-template-columns: 1fr; } }
+</style>

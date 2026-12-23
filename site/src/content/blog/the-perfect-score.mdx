@@ -1,0 +1,36 @@
+---
+title: The perfect score that hid our mistakes
+summary: Our copy agreed with the real shop on 1,440 out of 1,440 runs. Then we compared the answers value by value, and rules turned out to be wrong.
+date: 2026-12-23
+kind: Blog
+art: rings
+tone: stone
+---
+import Points from '../../components/Points.astro';
+
+
+## 1,440 out of 1,440
+
+We had a copy of an online shop and 1,440 runs of an agent's work, some correct and some wrong on purpose. For each run we asked the real shop and the copy the same thing: did the agent complete the task?
+
+They agreed every time. It looked finished.
+
+## Then we read the answers
+
+A verdict is one bit, pass or fail. The answer to a single order request is 10 to 17 KB. So we compared all of it: every amount, every status, every text.
+
+The verdicts had been hiding wrong rules. For example:
+
+<Points>
+
+- **Refunds above what is owed.** The shop books the extra as a credit in a new version of the order. The copy only had an approximation that gave the right verdict.
+- **Partly received returns.** The shop has a status of its own for them. The copy did not.
+- **Changes to an order.** In the shop, an open change belongs to one particular return. The copy did not keep track of which.
+
+</Points>
+
+None of these had ever changed a verdict in our tests. An agent reading those answers would still have seen a shop that does not exist.
+
+## What we do now
+
+We compare every value, and we examine each copy on a store its writer has never seen. Perfect scores make us suspicious, so there is a second exam as well. That has already paid off: one copy with a perfect first exam [missed 24 tests in the second](/research/rebuilding-an-app-from-recordings/#a-perfect-score-can-be-too-kind).

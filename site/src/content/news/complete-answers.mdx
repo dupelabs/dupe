@@ -1,0 +1,28 @@
+---
+title: Our reference shop now gives complete answers
+summary: The copy used to reply with little more than IDs. It now returns the same full objects as the real shop, and 98.9% matched on unseen recordings.
+date: 2026-12-18
+kind: Release
+art: rings
+tone: stone
+---
+import Facts from '../../components/Facts.astro';
+
+
+<Facts items={[["264 of 267","unseen answers matched in every value"],["10 to 17 KB","for a single order, instead of little more than IDs"],["330×","as fast as the real shop on our laptop"]]} />
+
+## What changed
+
+Our reference copy of Medusa, the one we wrote by hand and repaired against the real shop, used to answer with little more than IDs. An agent could tell at a glance that it was not in a real shop.
+
+It now returns complete objects for orders, payments, returns and stock locations, 10 to 17 KB for a single order.
+
+## How close it is
+
+We froze the code and then recorded new sequences from the real shop. Of 267 answers, 264 matched in every value. The three misses had one cause, a return received only in part, which we have since fixed.
+
+## The price
+
+Complete answers take longer to build. The copy went from about 5,100 steps per second to about 1,900, which is still roughly 330 times as fast as the real shop on our laptop.
+
+Comparing whole answers also uncovered mistakes that our earlier score had hidden. That story is in [The perfect score that hid our mistakes](/blog/the-perfect-score/).
