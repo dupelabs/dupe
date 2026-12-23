@@ -3,7 +3,7 @@ import Base from '../../layouts/Base.astro';
 import Card from '../../components/Card.astro';
 import { projects } from '../../entries';
 ---
-<Base title="Projects | Dupe Labs" description="The tool, the benchmark and the experiment Dupe Labs is working on.">
+<Base title="Projects: simulated apps for AI agents | Dupe Labs" description="An open-source tool that builds simulated apps for AI agents, a benchmark for the models that write them, and an experiment on what agents learn.">
   <div class="wrap">
     <header class="page-head"><h1>Projects</h1><p>What we build and run. All of it asks one question: can agents learn on a copy what they need in the real app?</p></header>
     <div class="grid">{(await projects()).map((p) => <Card {...p} />)}</div>

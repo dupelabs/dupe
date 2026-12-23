@@ -1,3 +1,4 @@
+import { readFileSync, readdirSync } from 'node:fs';
 import { defineConfig } from 'astro/config';
 import mdx from '@astrojs/mdx';
 import sitemap from '@astrojs/sitemap';
@@ -21,8 +22,13 @@ const freshPictures = {
   },
 };
 
+// The sitemap gives each post its own date; pages without one get none, rather than a made-up one.
+const dates = Object.fromEntries(['research', 'blog', 'news'].flatMap((s) => readdirSync(new URL(`./src/content/${s}/`, import.meta.url)).map((f) => [
+  `/${s}/${f.replace(/\.mdx$/, '')}/`, readFileSync(new URL(`./src/content/${s}/${f}`, import.meta.url), 'utf8').match(/^(?:updated|date): (\S+)/m)?.[1]])));
+const withDate = (page) => ({ ...page, lastmod: dates[new URL(page.url).pathname] });
+
 export default defineConfig({
   site: 'https://dupelabs.dev',
-  integrations: [mdx(), sitemap(), freshPictures],
+  integrations: [mdx(), sitemap({ serialize: withDate }), freshPictures],
   markdown: { syntaxHighlight: false },
 });

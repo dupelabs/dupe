@@ -12,7 +12,7 @@ const blog = await posts('blog');
 const news = (await everything()).filter((p) => p.href !== lead.href).slice(0, 6);
 const work = await projects();
 ---
-<Base title="Dupe Labs: safe, faithful places for AI agents to practise" description="Dupe Labs is an AI research lab. We make faithful copies of real software, so AI agents can practise without breaking anything.">
+<Base title="Dupe Labs: realistic environments for training AI agents" description="Dupe Labs is an AI research lab. We build simulated environments: faithful copies of real software where AI agents can practise without breaking anything.">
   <section class="hero wrap">
     <h1>Safe places for AI agents to practise</h1>
     <div>

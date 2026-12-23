@@ -11,6 +11,7 @@ export const DUPEBENCH = {
   href: '/dupebench/',
   title: 'DupeBench: which model rebuilds an app best?',
   summary: 'Four models, the same recordings of three apps, and exams on a store that is not published. Scores run from 64.1% to 99.5%.',
+  searchTitle: 'DupeBench: an AI coding benchmark for rebuilding apps',
   date: new Date('2026-12-23'),
   kind: 'Benchmark',
   area: 'measurement',
