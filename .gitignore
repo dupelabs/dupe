@@ -37,3 +37,6 @@ Thumbs.db
 
 # Run logs
 experiments/*.log
+
+# Private exam stores of DupeBench: publishing them would give the answers away
+apps/*/seeds/x*

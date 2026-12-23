@@ -22,4 +22,5 @@ How it is judged
     run.py           the known tests for the writer, and the decision whether a version is accepted
     exam.py          the score on a store that no writer saw
     sandbox.py       all of this in a container without network or keys
+    dupebench.py     the same recordings and private exams for many models
 """

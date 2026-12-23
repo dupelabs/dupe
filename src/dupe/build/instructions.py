@@ -36,6 +36,11 @@ def refused(reasons: list[str]) -> str:
             + "\nFind the cause in dupe.py and repair it. Run the tests first and before you stop.")
 
 
+def unfinished(passed: int, tests: int) -> str:
+    return (f"This version of dupe.py was kept, but it is far from finished: only {passed} of {tests} known tests pass. Run the tests, fix the "
+            "causes of the most common mistakes, and keep going until all known tests pass or what is left cannot be explained by the observations.")
+
+
 def for_agent(task: str) -> str:
     """Everything in one text, for an agent that may start without any memory of earlier rounds."""
     return f"{RULES}\n\n{TOOLS_ONLY}\n\n# Your task now\n{task}\nIf dupe.py already holds rules, go on from there instead of starting over.\n"

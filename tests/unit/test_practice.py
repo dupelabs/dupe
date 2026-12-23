@@ -1,0 +1,37 @@
+"""The practice agent, played by a stand-in model: the right steps earn the reward, nonsense does not end the episode early."""
+
+import json
+
+from dupe.envs.tasks_medusa import get_task
+from dupe.practice.agent import action_of, make_env, run_episode
+from dupe.practice.split import practice_tasks, test_tasks
+
+
+def scripted(task_id):
+    steps = [json.dumps({"method": a.method, "path": a.path, "body": a.body, "bind": a.bind}) for a in get_task(task_id).solution]
+    replies = iter([f"Sure.\n```json\n{s}\n```" for s in steps] + ['<think>all good</think>{"done": true}'])
+    return lambda messages: next(replies)
+
+
+def test_the_right_steps_pass_on_the_dupe_and_answers_are_short():
+    ep = run_episode(make_env("refund_damaged_item", "dupe"), scripted("refund_damaged_item"), seed=3)
+    assert ep.reward == 1.0 and ep.finished and ep.bad_replies == 0
+    assert all(len(m["content"]) <= 2_500 for m in ep.messages if m["role"] == "user")
+
+
+def test_a_model_that_only_chats_runs_out_of_steps():
+    ep = run_episode(make_env("refund_damaged_item", "dupe", max_steps=4), lambda messages: "I would capture the payment.")
+    assert (ep.reward, ep.steps, ep.bad_replies, ep.finished) == (0.0, 4, 4, False)
+
+
+def test_the_hand_written_copy_rewards_a_wrong_solution_the_dupe_refuses():
+    trap = get_task("cancel_paid_order")
+    replies = [json.dumps({"method": a.method, "path": a.path, "body": a.body}) for a in trap.solution] + ['{"done": true}']
+    rewards = {b: run_episode(make_env("cancel_paid_order", b), lambda m, it=iter(list(replies)): next(it)).reward for b in ("dupe", "handwritten")}
+    assert rewards["dupe"] == 1.0 and rewards["handwritten"] == 0.0
+
+
+def test_practice_and_test_tasks_do_not_overlap():
+    p, t = set(practice_tasks()), set(test_tasks())
+    assert not p & t and len(p) > 100 and len(t) > 50
+    assert action_of('x {"a": {"b": 1}} y') == '{"a": {"b": 1}}' and action_of("no json") is None

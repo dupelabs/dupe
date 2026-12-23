@@ -63,6 +63,42 @@ def tasks_export(out: Path = typer.Option(Path("tasks/medusa_s1.json"))) -> None
     typer.echo(f"{len(TASKS)} tasks -> {out}")
 
 
+@app.command("practice-run")
+def practice_run(model: str = typer.Option(..., help="The model's name on the server."),
+                 url: str = typer.Option(..., help="An OpenAI-compatible server, e.g. http://localhost:8000/v1"),
+                 tasks: str = typer.Option("practice", help="practice, test, or task IDs separated by commas."),
+                 backend: str = typer.Option("dupe", help="dupe (written by an AI), handwritten, or real."),
+                 tries: int = typer.Option(1, help="Episodes per task, each with other IDs."),
+                 workers: int = typer.Option(8, help="Episodes at the same time; always 1 on the real app."),
+                 temperature: float = 0.7, no_thinking: bool = typer.Option(True, help="Ask Qwen-style models not to think first."),
+                 out: Path = typer.Option(..., help="JSONL file; episodes already in it are skipped.")) -> None:
+    """Let a model do tasks and write down every episode with its reward."""
+    import os
+    from concurrent.futures import ThreadPoolExecutor
+
+    from dupe.practice.agent import make_env, openai_chat, run_episode, to_json
+    from dupe.practice.split import practice_tasks, test_tasks
+
+    ids = {"practice": practice_tasks, "test": test_tasks}.get(tasks, lambda: tasks.split(","))()
+    done = {(e["task"], e["seed"]) for e in map(json.loads, out.read_text().splitlines())} if out.is_file() else set()
+    todo = [(t, seed) for t in ids for seed in range(tries) if (t, seed) not in done]
+    chat = openai_chat(url, model, os.environ.get("OPENAI_API_KEY", "none"), temperature,
+                       extra={"chat_template_kwargs": {"enable_thinking": False}} if no_thinking else None)
+    out.parent.mkdir(parents=True, exist_ok=True)
+
+    def one(job: tuple[str, int]) -> str:
+        return to_json(run_episode(make_env(job[0], backend), chat, seed=job[1]))
+
+    wins = n = 0
+    with ThreadPoolExecutor(1 if backend == "real" else workers) as pool, out.open("a", encoding="utf-8") as f:
+        for line in pool.map(one, todo):
+            f.write(line + "\n")
+            f.flush()
+            n, wins = n + 1, wins + json.loads(line)["reward"]
+            typer.echo(f"{n}/{len(todo)} done, {wins:.0f} passed")
+    typer.echo(f"{len(todo)} new episodes in {out}; {len(done)} were there already")
+
+
 @app.command("serve-env")
 def serve_env(port: int = 8765,
               trajectories: Path = typer.Option(Path("experiments/trust_gap"), help="Where finished episodes are logged.")) -> None:

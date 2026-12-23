@@ -54,12 +54,12 @@ class DupeEnv(gym.Env):
     metadata = {"render_modes": []}
 
     def __init__(self, task_id: str, backend: str = "replica", replica: Path | None = None, seed_id: str = "s1",
-                 max_steps: int = 20) -> None:
+                 max_steps: int = 20, obs_chars: int = MAX_TEXT) -> None:
         try:
             task = get_task(task_id)
         except KeyError:
             raise ValueError(f"unknown task {task_id!r}") from None
-        self.task, self.seed_id, self.max_steps, self.backend = task, seed_id, max_steps, backend
+        self.task, self.seed_id, self.max_steps, self.backend, self.obs_chars = task, seed_id, max_steps, backend, obs_chars
         if backend == "real":
             from dupe.adapters.medusa import MedusaDriver
             self.driver = MedusaDriver()
@@ -77,13 +77,13 @@ class DupeEnv(gym.Env):
         self.crashes = 0  # simulation exceptions in the current episode (each returned to the agent as a 500)
 
     def _obs(self, last: dict[str, Any] | None) -> str:
-        """Always valid JSON within MAX_TEXT: large response bodies (real orders are big) are shrunk from the deepest
+        """Always valid JSON within obs_chars: large response bodies (real orders are big) are shrunk from the deepest
         level up, keeping ids, statuses and messages, instead of being cut mid-string."""
         for depth in (None, 6, 4, 3, 2, 1):
             shown = last if depth is None or not isinstance(last, dict) else {**last, "body": _shrink(last.get("body"), depth)}
             text = json.dumps({"task": self.task.goal, "step": self._steps, "max_steps": self.max_steps,
                                "last_response": shown, **({"body_shrunk": True} if depth else {})}, default=str)
-            if len(text) <= MAX_TEXT:
+            if len(text) <= self.obs_chars:
                 return text
         return json.dumps({"task": self.task.goal, "step": self._steps, "max_steps": self.max_steps,
                            "last_response": {k: last.get(k) for k in ("status", "error_type")} if isinstance(last, dict) else None,

@@ -80,6 +80,7 @@ def test_kept_back_recordings_start_a_repair_and_a_bad_exam_is_told(run, monkeyp
     loop.record(play)
     answers = {"check": {"text": "", "clean": False}}  # as if the recordings kept back showed mistakes
     loop.judge = lambda action: answers.get(action) or perform(run, action)
+    monkeypatch.setattr("dupe.build.loop.FINISHED", 0)  # NO_LIMIT is far from finished, which is not the point here
     write(run, NO_LIMIT)
     loop.hand_in()
     assert (loop.state.round, loop.state.attempt, loop.state.step) == (2, 1, "write") and "new recordings" in loop.prompt.read_text()
@@ -91,6 +92,29 @@ def test_kept_back_recordings_start_a_repair_and_a_bad_exam_is_told(run, monkeyp
     assert loop.state.step == "exam"  # the first version is still a dupe
     loop.examine()
     assert all(r["tests_passed"] < r["tests"] and "refund" in r["mistakes"] for r in loop.state.results)
+
+
+def test_a_writer_that_stops_far_too_early_is_sent_back_but_keeps_its_version(run):
+    loop = start(run)
+    loop.record(play)
+    write(run, NO_LIMIT)
+    loop.hand_in()
+    assert (loop.state.round, loop.state.attempt) == (1, 2) and "far from finished" in loop.prompt.read_text() and Build(run).config["accepted"] == 1
+    for _ in range(2):  # it stops again without a change: refused, and after the last attempt the kept version takes the exam
+        loop.hand_in()
+    assert loop.state.round == 2 and Build(run).best.read_text() == NO_LIMIT  # on to the repair round with the kept version
+
+
+def test_a_writer_that_finishes_when_sent_back_goes_on_as_usual(run):
+    said = []
+    loop = start(run, said)
+    loop.record(play)
+    write(run, NO_LIMIT)
+    loop.hand_in()
+    write(run, GOOD)
+    loop.hand_in()
+    assert Build(run).config["accepted"] == 2 and Build(run).best.read_text() == GOOD
+    assert loop.state.step == "exam" and "no repair is needed" in said[-1]
 
 
 def test_a_build_that_stopped_right_after_accepting_goes_on(run):

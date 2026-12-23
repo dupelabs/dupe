@@ -27,10 +27,12 @@ from dupe.build.workspace import EMPTY, create
 
 ROUNDS = 2  # the first version, and one repair with recordings that were kept back
 ATTEMPTS = 3  # hand-ins per round
+FINISHED = 0.95  # share of the known tests below which an accepted version is sent back to be finished (some writers stop far too early)
 EXAM_REQUESTS = 400
 EXAMS = {"exam1": 4, "exam2": 5}  # recording -> the recorder's random seed
 # what is recorded per store: (share of the requests, the recorder's random seed)
 KINDS = {"known": (1.0, 1), "hidden": (0.3, 2), "later": (0.5, 3)}
+PRIVATE = "x"  # stores with such names are DupeBench's exams: used only when asked for by name
 HERE = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
 Judge = Callable[[str], dict[str, Any]]  # see sandbox.ask
@@ -51,6 +53,8 @@ class State:
     attempt: int = 1
     tasks: list[str] = field(default_factory=list)  # what the writer was told, the last one being its task now
     results: list[dict[str, Any]] = field(default_factory=list)  # one per exam
+    kept: int = 0  # the last round in which a version was accepted
+    decisions: int = -1  # how many hand-ins had been judged when the writer got its task now; -1: a build from before this was kept
 
 
 def stores_of(app: AppSpec) -> list[str]:
@@ -90,8 +94,9 @@ class Loop:
                                  "Use another folder (--run) for a different build.")
             return loop
         ready = stores_of(load_app(app_name))
-        exam = exam or next((s for s in reversed(ready) if s not in learn), "")
-        learn = learn or [s for s in ready if s != exam]
+        usual = [s for s in ready if not s.startswith(PRIVATE)]
+        exam = exam or next((s for s in reversed(usual) if s not in learn), "")
+        learn = learn or [s for s in usual if s != exam]
         missing = [s for s in (*learn, exam) if s not in ready]
         if missing and missing != [""]:
             raise BuildError(f"store {missing[0]} is not ready; build it with `dupe seed-build {app_name} {missing[0]}`")
@@ -153,6 +158,7 @@ class Loop:
 
     def _task(self, task: str) -> None:
         self.state.tasks.append(task)
+        self.state.decisions = Build(self.run).decisions()
         self.prompt.write_text(instructions.for_agent(task), encoding="utf-8")
         self._go("write")
 
@@ -163,7 +169,8 @@ class Loop:
     def hand_in(self, **note: Any) -> None:
         """The writer is done with its task: judge dupe.py and decide what comes next."""
         s, b = self.state, Build(self.run)
-        if b.config["accepted"] < s.round:  # else this round's version was accepted and the build stopped right after
+        judged = b.decisions() > s.decisions if s.decisions >= 0 else b.config["accepted"] >= s.round
+        if not judged:  # else it was, and the build stopped right after
             source = b.file.read_bytes()
             empty = source.decode("utf-8", "replace").split() == EMPTY.format(app=s.app).split()
             b.record({"accepted": False, "reasons": ["nothing was written: dupe.py is still the empty starter file"]} if empty else self.judge("decide"), source)
@@ -174,9 +181,19 @@ class Loop:
             if s.attempt < ATTEMPTS:
                 s.attempt += 1
                 return self._task(instructions.refused(verdict["reasons"]))
+            if s.kept == s.round:  # sent back to finish, and did not get further: the kept version goes on
+                return self._next_round()
             return self._go("exam" if b.best else "failed")
+        s.kept = s.round
         known, hidden = verdict["known"], verdict["hidden"]
         self.log(f"accepted: {known['passed']} of {known['tests']} known tests, {hidden['passed']} of {hidden['tests']} hidden tests")
+        if known["passed"] < FINISHED * known["tests"] and s.attempt < ATTEMPTS:
+            s.attempt += 1
+            return self._task(instructions.unfinished(known["passed"], known["tests"]))
+        self._next_round()
+
+    def _next_round(self) -> None:
+        s = self.state
         if s.round == ROUNDS:
             return self._go("exam")
         s.round, s.attempt = s.round + 1, 1

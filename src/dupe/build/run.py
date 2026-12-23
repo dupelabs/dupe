@@ -88,6 +88,11 @@ class Build:
             f.write(json.dumps(result) + "\n")
         return result
 
+    def decisions(self) -> int:
+        """How many hand-ins were judged so far."""
+        history = self.private / "history.jsonl"
+        return len(history.read_text().splitlines()) if history.is_file() else 0
+
     def last_decision(self) -> dict[str, Any]:
         return json.loads((self.private / "history.jsonl").read_text().splitlines()[-1])
 

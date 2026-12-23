@@ -54,7 +54,7 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
           exam_store: str = typer.Option("", "--exam", help="Store for the exam, which no writer sees; default: the last one."),
           requests: int = typer.Option(750, help="Requests to record on each store to learn from. More are recorded for the tests."),
           model: str = typer.Option("", help="Write through an API: claude-... (ANTHROPIC_API_KEY) or gemini-... (GEMINI_API_KEY). "
-                                             "Default: your own coding agent writes, e.g. with scripts/build_with_codex.sh."),
+                                             "Default: your own coding agent writes, e.g. with scripts/build_with_agent.sh."),
           max_cost: float = typer.Option(10.0, help="With --model: stop each round at about this many dollars."),
           written: bool = typer.Option(False, help="Your coding agent is done with its task: judge its work."),
           wipe_remote: bool = typer.Option(False, help="Record an app that is not on this machine. Its database is wiped again and again."),
@@ -86,7 +86,7 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
                     raise typer.Exit(BUSY)  # unfinished work is not judged
             elif not written:
                 typer.echo(f"round {s.round}, attempt {s.attempt}: your coding agent's turn. Its task is in {loop.prompt.as_posix()}.\n"
-                           f"With Codex:  bash scripts/build_with_codex.sh {name}{other_folder}\n"
+                           f"With Codex or Claude Code:  bash scripts/build_with_agent.sh codex|claude {name}{other_folder}\n"
                            "Other agents: give them the task and this MCP server, then run this command again with --written:\n"
                            f"  docker compose -f docker-compose.dev.yml run --rm -T dupe build-tools {run.as_posix()}")
                 raise typer.Exit(WRITERS_TURN)
@@ -157,6 +157,27 @@ def build_submit(run: Path) -> None:
     from dupe.build.run import Build
 
     typer.echo(json.dumps(Build(run).submit(), indent=1))
+
+
+@app.command("dupebench-prepare")
+def dupebench_prepare(name: str, app_name: str) -> None:
+    """Set up one app of DupeBench for a model: the common recordings and the private exams."""
+    from dupe.build.dupebench import prepare
+    from dupe.build.loop import BuildError
+
+    try:
+        typer.echo(f"ready: {prepare(name, app_name).as_posix()}")
+    except (BuildError, FileNotFoundError) as e:
+        typer.echo(f"stopped: {e}", err=True)
+        raise typer.Exit(FAILED) from None
+
+
+@app.command("dupebench-table")
+def dupebench_table() -> None:
+    """Compare all models that took DupeBench on this machine."""
+    from dupe.build.dupebench import table
+
+    typer.echo(table())
 
 
 @app.command("judge-serve", hidden=True)
