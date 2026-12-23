@@ -183,20 +183,47 @@ bash apps/listmonk/setup.sh                # a fresh listmonk test copy; wipes a
 DUPE="docker compose -f docker-compose.dev.yml run --rm dupe"
 $DUPE app-base listmonk
 for s in s1 s2 s3; do $DUPE seed-build listmonk $s; done
-bash scripts/build_with_codex.sh listmonk  # records for about 20 minutes, then Codex writes
+bash scripts/build_with_agent.sh codex listmonk  # records for about 20 minutes, then Codex writes; or: claude listmonk
 ```
 
-If it stops, run the last line again and it goes on where it was. The result is in `builds/listmonk/`.
+If it stops, run the last line again and it goes on where it was. The result is in `builds/listmonk/`. Codex and Claude Code run on your own login; Claude Code is started without its built-in tools, settings or memory.
 
 - **Only use test copies.** Recording wipes the app's database again and again. Apps that are not on your machine are refused.
 - **Recordings go to the AI provider**, so fill the stores with made-up data.
-- **The writer sees only its own folder.** Codex runs without shell, web search and plugins. The code it writes is tested in a container
+- **The writer sees only its own folder.** The agent runs without shell, web search and plugins. The code it writes is tested in a container
   without network or keys.
 - **Other writers:** `$DUPE build listmonk --model claude-opus-5-5` (or a Gemini model) uses your API key and stops at a cost limit.
   Any other coding agent can connect to `dupe build-tools`, an MCP server; switch off its shell and web access yourself.
 - **Building the stores again changes `apps/listmonk/seeds/`**, and the published exam needs the original files. Bring them back with
   `git checkout apps/listmonk/seeds` when you are done.
 - **Your own app** needs a JSON API, a Postgres database and a hand-written `apps/<app>/app.toml`; start from listmonk's.
+
+### DupeBench: which model rebuilds an app best?
+
+Every model gets the same recordings of the three apps, the same six tools and the same rules. It writes each dupe with its own coding
+agent and is examined on two recordings of a store that is not published, so no model can have seen it. The score is the share of strict
+tests passed, averaged over the apps.
+
+| Model (agent) | Score | listmonk | Vikunja | Medusa | Full answers equal | First version handed in, known tests passed |
+|---|---|---|---|---|---|---|
+| GPT-6.3 Astra (Codex) | **99.5%** | 353/353 | 435/437 | 546/552 | 2,394/2,398 | 100%, 100%, 100% |
+| GPT-6.2 Sol (Codex) | **97.9%** | 353/353 | 431/437 | 528/555 | 2,391/2,400 | 100%, 100%, 100% |
+| Claude Haiku 5.5 (Claude Code) | **97.0%** | 353/353 | 427/437 | 518/555 | 2,333/2,350 | 100%, 100%, 13% |
+| GPT-6 Luna (Codex) | **64.1%** | 340/353 | 404/437 | 20/555 | 1,772/1,973 | 81%, 7%, 3% |
+
+- **Small models stop too early.** Luna's first Medusa version passed 3% of the tests it could see, and it called that done. The builder
+  now sends a version back while fewer than 95% of the known tests pass (three times at most, the same rule for every model). That took
+  Luna from 37.2% to 64.1%, and Haiku's Medusa from 13% to an accepted dupe. Astra and Sol never needed it.
+- **Medusa separates the models**; listmonk does not. The three best models are within 2.5 points, so a harder round is needed to rank them.
+- **Limits.** One run per model, at high effort. The agent counts too: Codex and Claude Code add their own instructions. Writing times
+  include waiting for the tests. On every exam store the real app was replayed once more: listmonk and Vikunja answered all 1,600 requests
+  the same way, Medusa 791 of 800 (it decides at random which of two errors it reports).
+
+Run a model yourself; the recordings and private exams are not in the repository, so for now this works on our machine only:
+
+```bash
+bash scripts/dupebench.sh codex gpt-6.2-sol          # or: claude claude-haiku-5-5
+```
 
 ### The reference dupe
 
@@ -323,6 +350,8 @@ flowchart LR
 | `dupe build` | Build a dupe from start to finish: record, write, test, repair, examine |
 | `dupe build-init`, `build-check`, `build-submit` | The same in single steps |
 | `dupe exam` | Score an AI-built dupe on a store its writer never saw |
+| `dupe dupebench-prepare`, `dupebench-table` | Set up DupeBench for a model, and compare all models |
+| `dupe practice-run` | Let a model behind any OpenAI-compatible server do agent tasks on a dupe or the real app |
 | `dupe shrink` | Reduce a failing sequence to a minimal example |
 | `dupe repair` | Run the model-driven repair loop |
 | `dupe mutate-bench` | Generate trajectories and grade them on the real app |
@@ -374,8 +403,9 @@ tests/        unit tests and recorded golden sequences
 - [x] Dupes written by an AI from recordings
 - [ ] Choosing an app's requests and starting data automatically
 - [ ] Tasks and rewards for the AI-built dupes
-- [ ] DupeBench: a public fidelity benchmark for simulations
-- [ ] Evidence that training on a dupe transfers to the real app
+- [x] DupeBench: the same recordings and private exams for every model (first results)
+- [ ] A harder DupeBench round, with exams others can run
+- [ ] Evidence that training on a dupe transfers to the real app (in progress: a small model practises on the AI-built Medusa dupe)
 
 ## Contributing
 
