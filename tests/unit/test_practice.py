@@ -4,7 +4,7 @@ import json
 
 from dupe.envs.tasks_medusa import get_task
 from dupe.practice.agent import action_of, make_env, run_episode
-from dupe.practice.split import practice_tasks, test_tasks
+from dupe.practice.split import TEST_KINDS, kind, practice_tasks, test_tasks
 
 
 def scripted(task_id):
@@ -32,6 +32,10 @@ def test_the_hand_written_copy_rewards_a_wrong_solution_the_dupe_refuses():
 
 
 def test_practice_and_test_tasks_do_not_overlap():
-    p, t = set(practice_tasks()), set(test_tasks())
-    assert not p & t and len(p) > 100 and len(t) > 50
+    for split in ("within", "kinds"):
+        p, t = set(practice_tasks(split)), set(test_tasks(split))
+        assert not p & t and len(p) > 90 and len(t) > 50 and len(p | t) == 176
+    kinds = {kind(x) for x in practice_tasks("within")}
+    assert kinds == {kind(x) for x in test_tasks("within")} - {"core"}  # every kind is practised and tested
+    assert all(kind(x) not in TEST_KINDS for x in practice_tasks("kinds"))
     assert action_of('x {"a": {"b": 1}} y') == '{"a": {"b": 1}}' and action_of("no json") is None

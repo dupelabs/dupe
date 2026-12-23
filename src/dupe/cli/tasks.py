@@ -67,6 +67,7 @@ def tasks_export(out: Path = typer.Option(Path("tasks/medusa_s1.json"))) -> None
 def practice_run(model: str = typer.Option(..., help="The model's name on the server."),
                  url: str = typer.Option(..., help="An OpenAI-compatible server, e.g. http://localhost:8000/v1"),
                  tasks: str = typer.Option("practice", help="practice, test, or task IDs separated by commas."),
+                 split: str = typer.Option("within", help="How practice and test tasks are divided: within (each kind) or kinds (whole kinds)."),
                  backend: str = typer.Option("dupe", help="dupe (written by an AI), handwritten, or real."),
                  tries: int = typer.Option(1, help="Episodes per task, each with other IDs."),
                  workers: int = typer.Option(8, help="Episodes at the same time; always 1 on the real app."),
@@ -79,7 +80,7 @@ def practice_run(model: str = typer.Option(..., help="The model's name on the se
     from dupe.practice.agent import make_env, openai_chat, run_episode, to_json
     from dupe.practice.split import practice_tasks, test_tasks
 
-    ids = {"practice": practice_tasks, "test": test_tasks}.get(tasks, lambda: tasks.split(","))()
+    ids = {"practice": lambda: practice_tasks(split), "test": lambda: test_tasks(split)}.get(tasks, lambda: tasks.split(","))()
     done = {(e["task"], e["seed"]) for e in map(json.loads, out.read_text().splitlines())} if out.is_file() else set()
     todo = [(t, seed) for t in ids for seed in range(tries) if (t, seed) not in done]
     chat = openai_chat(url, model, os.environ.get("OPENAI_API_KEY", "none"), temperature,
