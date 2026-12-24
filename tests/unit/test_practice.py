@@ -39,3 +39,13 @@ def test_practice_and_test_tasks_do_not_overlap():
     assert kinds == {kind(x) for x in test_tasks("within")} - {"core"}  # every kind is practised and tested
     assert all(kind(x) not in TEST_KINDS for x in practice_tasks("kinds"))
     assert action_of('x {"a": {"b": 1}} y') == '{"a": {"b": 1}}' and action_of("no json") is None
+
+
+def test_strange_replies_cost_a_step_and_never_the_episode():
+    odd = ['{"method": {"POST": "/admin/payments/{p1}/capture"}, "path": "/x"}', '{"method": "POST", "path": 7}',
+           '{"method": "POST", "path": "/admin/payments/{p1}/refund", "body": "ten"}', '{"method": "GET", "path": "/admin/orders", "params": [1]}',
+           '{"done": "yes"}', '{"method": ["POST"], "path": "/admin/orders"}']
+    replies = iter(odd + ['{"done": true}'])
+    ep = run_episode(make_env("refund_damaged_item", "dupe"), lambda messages: next(replies))
+    assert (ep.steps, ep.reward, ep.finished) == (len(odd) + 1, 0.0, True)
+    assert all("error" in m["content"] for m in ep.messages[3:-1:2])  # each strange reply was answered with an error

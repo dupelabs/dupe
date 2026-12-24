@@ -105,10 +105,15 @@ class DupeEnv(gym.Env):
             a = json.loads(action)
         except json.JSONDecodeError as e:
             return self._finish_or_continue({"error": f"action is not valid JSON: {e}"})
-        if a.get("done"):
+        if not isinstance(a, dict):
+            return self._finish_or_continue({"error": "an action is one JSON object"})
+        if a.get("done") is True:
             return self._end(truncated=False)
-        if a.get("method") not in ALLOWED_METHODS or not isinstance(a.get("path"), str):
+        # a model may send anything: every field is checked before use, and a bad one costs a step, never the episode
+        if not (isinstance(a.get("method"), str) and a["method"] in ALLOWED_METHODS and isinstance(a.get("path"), str)):
             return self._finish_or_continue({"error": "action needs 'method' and 'path' (or {\"done\": true})"})
+        if not isinstance(a.get("body"), (dict, list, type(None))) or not isinstance(a.get("params"), (dict, type(None))):
+            return self._finish_or_continue({"error": "'body' must be a JSON object or list, 'params' an object"})
         bind = a.get("bind") or {}  # optional: name a created entity, e.g. {"r1": "return.id"}, then use "{r1}"
         if not (isinstance(bind, dict) and all(isinstance(k, str) and isinstance(v, str) for k, v in bind.items())):
             return self._finish_or_continue({"error": "'bind' must map symbol names to response paths"})
