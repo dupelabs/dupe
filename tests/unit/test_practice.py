@@ -49,3 +49,9 @@ def test_strange_replies_cost_a_step_and_never_the_episode():
     ep = run_episode(make_env("refund_damaged_item", "dupe"), lambda messages: next(replies))
     assert (ep.steps, ep.reward, ep.finished) == (len(odd) + 1, 0.0, True)
     assert all("error" in m["content"] for m in ep.messages[3:-1:2])  # each strange reply was answered with an error
+
+
+def test_a_broken_done_is_still_done_but_a_valid_action_wins():
+    assert action_of('{"method": "done": true}') == '{"done": true}' and action_of('{"Done": TRUE}') == '{"done": true}'
+    assert action_of('{"method": "GET", "path": "/admin/orders"} then {"done": true}') == '{"method": "GET", "path": "/admin/orders"}'
+    assert action_of('{"method": "POST", "path": "/x", "body": {"done": "true"}') != '{"done": true}'  # broken, and it does not say done

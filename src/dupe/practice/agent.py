@@ -66,9 +66,21 @@ class Episode:
     messages: list[dict[str, str]] = field(default_factory=list)  # the whole conversation, for practice data
 
 
+DONE = re.compile(r'"done"\s*:\s*true', re.I)
+
+
 def action_of(reply: str) -> str | None:
-    """The first JSON object in the reply, as text; thinking and code fences around it are ignored."""
+    """The first JSON object in the reply, as text; thinking and code fences around it are ignored. A reply that is not valid
+    JSON but plainly says done, such as {"method": "done": true} (a habit of practised models), counts as done: the same rule
+    for every model."""
     text = re.sub(r"<think>.*?</think>", "", reply, flags=re.S)
+    found = _first_object(text)
+    if found is None and DONE.search(text):
+        return '{"done": true}'
+    return found
+
+
+def _first_object(text: str) -> str | None:
     start = text.find("{")
     while start != -1:
         depth = 0
