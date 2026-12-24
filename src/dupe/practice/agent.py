@@ -43,6 +43,7 @@ Actions are permanent. Read every answer: a refused request tells you why."""
 OBS_CHARS = 2_500  # answers are shortened to this, so that a small model's context lasts a whole task
 COPIES = {  # where an agent can practise; "real" is the app itself
     "dupe": Path("apps/medusa/dupe_codex.py"),  # written by an AI from recordings (Codex, GPT-6.3 Astra)
+    "dupe_more": Path("apps/medusa/dupe_codex_more.py"),  # the same, repaired after practice found a gap (capture with an amount)
     "handwritten": Path("src/dupe/replica/medusa_replica.py"),  # our first copy, written by hand: wrong on 14 of 176 tasks
 }
 

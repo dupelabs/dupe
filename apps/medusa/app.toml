@@ -59,10 +59,17 @@ return = []          # created during a sequence
 [values]
 amount = [1, 10, 30, 40, 41, 999]
 quantity = [1, 2, 3, 5]
+capture_amount = [10, 30, 40, 41, 999, "full"]   # part, all or more than was authorized, and a value of the wrong type
 
 [[operations]]
 name = "capture_payment"
 path = "/admin/payments/{payment}/capture"
+
+# Added after practice on the dupe taught an agent to send an amount here: the recordings had none, so the dupe ignored it.
+[[operations]]
+name = "capture_payment_amount"
+path = "/admin/payments/{payment}/capture"
+body = { amount = "{capture_amount}" }
 
 [[operations]]
 name = "refund_payment"

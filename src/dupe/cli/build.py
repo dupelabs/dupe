@@ -106,6 +106,25 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
     typer.echo(f"\nyour dupe: {(run / 'dupe.py').as_posix()}")
 
 
+@app.command("build-more")
+def build_more(name: str, run: Path = typer.Option(None, help="Folder of the finished build; default: builds/<app>."),
+               requests: int = typer.Option(300, help="Requests to record on each store to learn from, with the app file as it is now.")) -> None:
+    """Give a finished build one more round: record anew (after the app file grew, say), repair, and examine again.
+    Then go on with `dupe build` as usual."""
+    from dupe.build.loop import BuildError, Loop
+
+    run = run or Path("builds") / name
+    try:
+        loop = Loop(run, lambda action: {}, typer.echo)
+        if loop.state.app != name:
+            raise BuildError(f"{run} holds a build of {loop.state.app}, not {name}")
+        loop.add_round(requests)
+    except BuildError as e:
+        typer.echo(f"stopped: {e}", err=True)
+        raise typer.Exit(FAILED) from None
+    typer.echo(f"round {loop.state.round} added to {run.as_posix()}; now run: dupe build {name}" + (f" --run {run.as_posix()}" if run != Path("builds") / name else ""))
+
+
 @app.command("build-tools")
 def build_tools(run: Path, unsafe_local: bool = UNSAFE) -> None:
     """Serve the writer's tools to a coding agent (an MCP server on standard input and output)."""

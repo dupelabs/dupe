@@ -75,6 +75,47 @@ def test_the_whole_way_with_a_refusal_and_an_exam(run):
     assert [json.loads(x)["step"] for x in (run / "private" / "log.jsonl").read_text().splitlines()][-2:] == ["exam", "done"]
 
 
+def test_a_finished_build_gets_a_round_more_with_new_recordings_and_exam(run):
+    said = []
+    loop = start(run, said)
+    with pytest.raises(BuildError, match="not finished"):
+        loop.add_round(50)
+    loop.record(play)
+    write(run, GOOD)
+    loop.hand_in()
+    loop.examine()
+    assert loop.state.step == "done" and len(loop.state.results) == 2
+
+    loop.add_round(50)
+    loop = start(run, said)  # as `dupe build` goes on after `dupe build-more`
+    assert (loop.state.step, loop.state.round, loop.state.more, loop.state.results) == ("record", 3, 1, [])
+    new = {p.stem for p, *_ in loop.to_record()}
+    assert new == {"more1_s1", "more1_s2", "hidden_more1_s1", "hidden_more1_s2", "exam_more1_s3"}
+    loop.record(play)
+    assert loop.state.step == "exam" and "no repair is needed" in said[-1]  # the good dupe gets the new recordings right
+    train = json.loads((run / "private" / "build.json").read_text())["train"]
+    assert any("more1_s1" in t for t in train) and not any("hidden_more1" in t for t in train)
+    loop.examine()
+    assert loop.state.step == "done" and len(loop.state.results) == 3
+
+
+def test_a_round_more_repairs_a_dupe_the_new_recordings_catch(run):
+    said = []
+    loop = start(run, said)
+    loop.record(play)
+    write(run, GOOD)
+    loop.hand_in()
+    loop.examine()
+    loop.add_round(50)
+    write(run, NO_LIMIT)  # as if the accepted version had a mistake only the new recordings show
+    loop = start(run, said)
+    loop.record(play)
+    assert (loop.state.step, loop.state.round) == ("write", 3) and "new recordings" in loop.prompt.read_text()
+    write(run, GOOD)  # no better than the version accepted before, which goes on to the exam if nothing better comes
+    loop.hand_in()
+    assert loop.state.step == "write" and "no improvement" in said[-1]
+
+
 def test_kept_back_recordings_start_a_repair_and_a_bad_exam_is_told(run, monkeypatch):
     loop = start(run)
     loop.record(play)

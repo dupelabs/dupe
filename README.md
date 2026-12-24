@@ -196,6 +196,8 @@ If it stops, run the last line again and it goes on where it was. The result is 
   Any other coding agent can connect to `dupe build-tools`, an MCP server; switch off its shell and web access yourself.
 - **Building the stores again changes `apps/listmonk/seeds/`**, and the published exam needs the original files. Bring them back with
   `git checkout apps/listmonk/seeds` when you are done.
+- **Found a gap later?** Add the missing request to `apps/<app>/app.toml`, then `$DUPE build-more listmonk` and run the last line again:
+  it records anew, repairs the dupe if the new recordings show a mistake, and adds an exam on the new requests.
 - **Your own app** needs a JSON API, a Postgres database and a hand-written `apps/<app>/app.toml`; start from listmonk's.
 
 ### DupeBench: which model rebuilds an app best?
@@ -353,6 +355,7 @@ flowchart LR
 | `dupe record` | Record the real app, choosing requests where most can be learned |
 | `dupe build` | Build a dupe from start to finish: record, write, test, repair, examine |
 | `dupe build-init`, `build-check`, `build-submit` | The same in single steps |
+| `dupe build-more` | Give a finished build one more round: record again with the app file as it is now, repair, examine |
 | `dupe exam` | Score an AI-built dupe on a store its writer never saw |
 | `dupe dupebench-prepare`, `dupebench-table` | Set up DupeBench for a model, and compare all models |
 | `dupe practice-run` | Let a model behind any OpenAI-compatible server do agent tasks on a dupe or the real app |

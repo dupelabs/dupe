@@ -32,6 +32,10 @@ EXAM_REQUESTS = 400
 EXAMS = {"exam1": 4, "exam2": 5}  # recording -> the recorder's random seed
 # what is recorded per store: (share of the requests, the recorder's random seed)
 KINDS = {"known": (1.0, 1), "hidden": (0.3, 2), "later": (0.5, 3)}
+# `dupe build-more` adds a round to a finished build, fed by new recordings (after the app file grew, say): per added round n
+MORE_KINDS = {"more{n}": (1.0, 10), "hidden_more{n}": (0.3, 11)}  # random seed + 10 * n
+MORE_KINDS_KNOWN, MORE_KINDS_HIDDEN = MORE_KINDS
+MORE_EXAM = "exam_more{n}"  # one more exam per added round, so the exam asks about what is new too
 PRIVATE = "x"  # stores with such names are DupeBench's exams: used only when asked for by name
 HERE = {"localhost", "127.0.0.1", "::1", "host.docker.internal"}
 
@@ -55,6 +59,7 @@ class State:
     results: list[dict[str, Any]] = field(default_factory=list)  # one per exam
     kept: int = 0  # the last round in which a version was accepted
     decisions: int = -1  # how many hand-ins had been judged when the writer got its task now; -1: a build from before this was kept
+    more: int = 0  # rounds added by `dupe build-more`
 
 
 def stores_of(app: AppSpec) -> list[str]:
@@ -129,14 +134,30 @@ class Loop:
     def _recordings(self, *kinds: str) -> list[Path]:
         return [self.recording(k, s) for k in kinds for s in self.state.learn]
 
+    def _kinds(self) -> dict[str, tuple[float, int]]:
+        """What is recorded on each store to learn from: the usual kinds, and those of every added round."""
+        more = {k.format(n=n): (share, rng + 10 * n) for n in range(1, self.state.more + 1) for k, (share, rng) in MORE_KINDS.items()}
+        return {**KINDS, **more}
+
+    def _exam_kinds(self) -> dict[str, int]:
+        return {**EXAMS, **{MORE_EXAM.format(n=n): 5 + 10 * n for n in range(1, self.state.more + 1)}}
+
     def exams(self) -> list[Path]:
-        return [self.recording(e, self.state.exam) for e in EXAMS]
+        return [self.recording(e, self.state.exam) for e in self._exam_kinds()]
 
     def to_record(self) -> list[tuple[Path, str, int, int]]:
         """(file, store, requests, random seed) of every recording that is still missing."""
-        wanted = [(self.recording(k, s), s, round(self.state.requests * share), rng) for k, (share, rng) in KINDS.items() for s in self.state.learn]
-        wanted += [(file, self.state.exam, EXAM_REQUESTS, rng) for file, rng in zip(self.exams(), EXAMS.values())]
+        wanted = [(self.recording(k, s), s, round(self.state.requests * share), rng) for k, (share, rng) in self._kinds().items() for s in self.state.learn]
+        wanted += [(file, self.state.exam, EXAM_REQUESTS, rng) for file, rng in zip(self.exams(), self._exam_kinds().values())]
         return [w for w in wanted if not w[0].is_file()]
+
+    def add_round(self, requests: int) -> None:
+        """A finished build gets one more round: new recordings (`requests` per store), a repair, and the exam again."""
+        s = self.state
+        if s.step != "done":
+            raise BuildError(f"the build in {self.run} is not finished (it is at: {s.step}); finish it first")
+        s.more, s.round, s.attempt, s.requests, s.results = s.more + 1, s.round + 1, 1, requests, []
+        self._go("record", added_round=s.round)
 
     def record(self, record: Callable[[str, int, int, Path], Any]) -> None:
         """`record(store, requests, random seed, file)` plays requests on the real app."""
@@ -148,13 +169,20 @@ class Loop:
             record(store, requests, rng, part)
             part.replace(file)
         self._prepare()
-        self._task(instructions.FIRST)
+        if self.state.round == 1:
+            return self._task(instructions.FIRST)
+        if self.judge("check")["clean"]:  # a round added to a finished build
+            self.log("the new recordings show no mistake, so no repair is needed")
+            return self._go("exam")
+        self._task(instructions.MORE)
 
     # -- write and judge ------------------------------------------------------------
     def _prepare(self) -> None:
         """The writer's folder for this round."""
-        known = ("known",) if self.state.round == 1 else ("known", "later")
-        create(self.run, self.state.app, self.state.learn, self._recordings(*known), self._recordings("hidden"))
+        more = [MORE_KINDS_KNOWN.format(n=n) for n in range(1, self.state.more + 1)]
+        known = ("known",) if self.state.round == 1 else ("known", "later", *more)
+        hidden = ("hidden", *[MORE_KINDS_HIDDEN.format(n=n) for n in range(1, self.state.more + 1)])
+        create(self.run, self.state.app, self.state.learn, self._recordings(*known), self._recordings(*hidden))
 
     def _task(self, task: str) -> None:
         self.state.tasks.append(task)
@@ -194,7 +222,7 @@ class Loop:
 
     def _next_round(self) -> None:
         s = self.state
-        if s.round == ROUNDS:
+        if s.round >= ROUNDS + s.more:
             return self._go("exam")
         s.round, s.attempt = s.round + 1, 1
         self._prepare()
