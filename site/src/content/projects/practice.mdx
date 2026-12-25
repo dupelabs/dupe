@@ -1,9 +1,9 @@
 ---
 title: Practice
-summary: Does an agent that practises on a copy get better at the real app? The experiment that decides whether any of this matters.
+summary: "Does an agent that practises on a copy get better at the real app? First result, on the Medusa shop: yes, 126 to 161 of 237 test runs on the real app."
 searchTitle: "Does practice in a simulation improve AI agents?"
 kind: Experiment
-status: In progress, no result yet
+status: First result, December 2026
 order: 3
 art: sea
 tone: ink
@@ -30,10 +30,12 @@ It practises on a copy of Medusa that an AI wrote from recordings. We also have 
 
 ## What would count as success
 
-Four whole kinds of task are kept out of practice, such as an order with two returns or a refund made too early. They need rules the practice tasks also need, in combinations the model has not met. The hand-written tasks are kept for the test as well.
+Our first plan kept four whole kinds of task out of practice, such as an order with two returns. That gave no gain: the model learned to stop early, because most of what it practised were short tasks. The test now uses other tasks of every kind, with other quantities, damage and fees, and all 26 hand-written tasks. None of them is practised.
 
 The deciding test is on the real app.
 
 ## Where it stands
 
-The environment and the split between practice and test tasks are built. There is no result yet. We will publish it here, whichever way it goes.
+**First result (25 December 2026).** After practising on the AI-built copy, the model passed 161 of 237 test runs on the real shop, up from 126: 14.8 points better, compared task by task (p = 0.019). On the first try, practice made it worse at cancelling orders. We traced that to one request the copy got wrong, repaired the copy from new recordings, practised again, and the loss went away. The whole story is in the [research post](/research/practice-on-a-copy/).
+
+Next: the two kinds of task that fell back after the repair, the comparison with our hand-written copy, whole new kinds of task in the test, and a second app.

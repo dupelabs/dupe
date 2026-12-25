@@ -2,6 +2,14 @@ import { getCollection } from 'astro:content';
 
 export const REPO = 'https://github.com/dupelabs/dupe';
 
+// The line above the header on every page. Set to null to take it down.
+export const ANNOUNCE: { tag: string; text: string; href: string; link: string } | null = {
+  tag: 'New research',
+  text: 'Practice on an AI-built copy carried over to the real shop: 126 → 161 of 237 test runs.',
+  href: '/research/practice-on-a-copy/',
+  link: 'Read how',
+};
+
 export const showDate = (d: Date) =>
   d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);

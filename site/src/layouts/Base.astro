@@ -8,7 +8,7 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { Image } from 'astro:assets';
 import night from '../assets/art/night.png';
-import { AREAS, REPO, projects } from '../entries';
+import { ANNOUNCE, AREAS, REPO, projects } from '../entries';
 
 interface Props {
   title: string; description: string;
@@ -55,6 +55,11 @@ const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 
   </head>
   <body>
     <a class="skip" href="#main">Skip to content</a>
+    {ANNOUNCE && !path.startsWith(ANNOUNCE.href) && (
+      <aside class="announce" aria-label="Announcement">
+        <div class="wrap"><a href={ANNOUNCE.href}><b>{ANNOUNCE.tag}</b><span class="say">{ANNOUNCE.text}</span><span class="go">{ANNOUNCE.link} <span aria-hidden="true">→</span></span></a></div>
+      </aside>
+    )}
     <header class="site-head">
       <div class="wrap">
         <a class="brand" href="/"><Logo /></a>

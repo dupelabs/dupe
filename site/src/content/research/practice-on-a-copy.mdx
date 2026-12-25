@@ -1,0 +1,113 @@
+---
+title: Practice on a copy carried over to the real shop
+summary: A small model practised on an AI-built copy of the Medusa shop and passed 35 more test runs on the real one. On the first try one skill got worse; we traced that to a single gap in the copy, repaired it, and the loss went away.
+searchTitle: "Does AI agent practice in a simulated app transfer?"
+searchSummary: "A 4B model practised on an AI-built copy of a shop and gained 14.8 points on the real one, after a lost skill was traced to one gap in the copy and repaired."
+date: 2026-12-25
+kind: Research
+area: learning
+art: dunes
+tone: mist
+featured: true
+---
+import Bars from '../../components/Bars.astro';
+import Facts from '../../components/Facts.astro';
+import Film from '../../components/Film.astro';
+import Points from '../../components/Points.astro';
+
+<Facts items={[["126 → 161","test runs passed on the real shop, of 237, before and after practice on the copy"],["18 of 18","cancellations right again, after the first practice had dropped them to 8"],["23 → 6","test runs between the copy's score and the real shop's, before and after the repair"]]} />
+
+<Film src="/practice.mp4" poster="/practice-poster.jpg" width={1920} height={1080} label="Film: practice on a copy, a lost skill traced to one gap in the copy, the repair, and the result on the real shop">
+  The whole experiment in 41 seconds, without sound. Every number in it is from the runs described below.
+</Film>
+
+## The question
+
+We can show that a copy answers like the real app. That was never the goal. The goal is an agent that works better in the real app because it practised on the copy. Our [Practice project](/projects/practice/) was set up to measure exactly that, on the real app, whichever way it went.
+
+## The setup
+
+<Points>
+
+- **The model.** Qwen3.5-4B, a small open model. It is given a task in plain English, such as refunding a damaged item, and solves it by sending requests to the shop's admin API.
+- **The copy.** The copy of Medusa that [Codex wrote from recordings](/news/medusa-by-codex/). It never saw Medusa's code or documentation.
+- **Practice.** The model tries 97 practice tasks on the copy, several times each, and learns from its own successful attempts (LoRA). Two rounds, on two free Kaggle GPUs.
+- **The test.** 79 tasks it never practised on: all 26 hand-written tasks and 53 generated ones with other quantities, damage and fees. Three tries each, 237 runs, on the real Medusa, which decides pass or fail from its own database.
+
+</Points>
+
+## First try: better, except at cancelling
+
+After practice on the copy, the model passed 169 of 237 test runs on the copy, up from 127. On the real shop it passed 146, up from 126. Returns carried over in full: 2 of 39 before, 13 after.
+
+One skill went the other way. The untrained model cancelled orders correctly 18 times out of 18 on the real shop. After practice it managed 8. On the copy it still cancelled 18 of 18. The copy and the real shop disagreed, so the copy had to be wrong somewhere.
+
+## The copy taught a habit
+
+Practice had taught the model to send an amount when it captured a payment, which it did in 48 test runs instead of 1. The copy ignored that amount and always captured the whole payment, so the habit cost nothing there. The real shop captures only the amount it is sent, and refuses one larger than what was authorized, or a word such as `"full"`. A cancelled order whose payment was only partly captured is not what the task asked for.
+
+To be sure, we replayed every one of the 237 real runs on the copy, step by step. The copy gave the same result as the real shop in 213. All 24 differences were runs with an amount sent to capture.
+
+The cause was in our recordings, not in the AI that wrote the copy. Our list of requests to record had capture without an amount only, so neither the copy nor its exams had ever seen one.
+
+## Record it, repair it, examine it
+
+<Points>
+
+- **Record.** We added capture with an amount to Medusa's list of requests: part of the payment, all of it, too much, and a word instead of a number. `dupe build-more` records the real shop again and adds a round to a finished build.
+- **Repair.** Codex repaired the copy from the new recordings alone. It passed 3,000 of 3,007 tests it could see and 727 of 737 hidden ones.
+- **Examine.** A new exam, on a store Codex never saw, has these captures in it. The old copy passes 152 of its 283 strict tests, the repaired one 275. On the three earlier exams it scores as before.
+- **Replay.** The 237 real runs, replayed on the repaired copy: the same result as the real shop in all 237.
+
+</Points>
+
+## Practising again, on the repaired copy
+
+We trained the model again from the start, on the repaired copy, the same way, and tested it on the real shop.
+
+<Bars label="Test runs passed on the real Medusa, out of 237" steps={false} groups={[
+  { name: "", bars: [["No practice","126/237"],["Practised on the first copy","146/237"],["Practised on the repaired copy","161/237"]] },
+]}>
+  <b>Figure 1.</b> Test runs passed on the real Medusa: 79 tasks the model never practised on, three tries each.
+</Bars>
+
+Compared task by task with the untrained model, 20 tasks got better, 7 worse and 52 stayed the same. That is a gain of 14.8 points (95% interval 6.8 to 23.2 points; sign test p = 0.019, paired permutation test p = 0.0009). The first try gained 8.4 points, and chance could not be ruled out (p = 0.07).
+
+Cancelling came back to 18 of 18. Sending an amount to capture fell to 8 runs. And the copy now predicts the real shop more closely: after practice, the copy said 167 and the real shop 161, where the first try had 169 against 146.
+
+| Kind of task (runs) | No practice | First copy | Repaired copy |
+|---|---:|---:|---:|
+| Hand-written (78) | 49 | 53 | **59** |
+| Return (39) | 2 | 13 | **15** |
+| Cancel (18) | 18 | 8 | **18** |
+| Return, then ship the rest (9) | 1 | 4 | **6** |
+| Refund (6) | 6 | 4 | **6** |
+| Ship (9) | 7 | 9 | **9** |
+| Two requests in one task (48) | 38 | 39 | **39** |
+| Two returns (6) | 1 | 1 | **2** |
+| Refund while a return is open (15) | 0 | 6 | **4** |
+| Goodwill refund with an open return (9) | 4 | 9 | **3** |
+
+## What this does not show
+
+<Points limits>
+
+- **One app, one model, one gap.** We repaired the one gap this practice found. A copy can have others that this set of tasks never reaches.
+- **Unseen tasks, familiar kinds.** The test tasks were never practised, but each is of a kind that was, with other quantities and conditions. Whole new kinds of task are harder, and our first attempt at that split gave no gain.
+- **Two kinds fell back.** Compared with the first copy, goodwill refunds while a return is open fell from 9 of 9 to 3 (4 without practice), and refunds while a return is open from 6 to 4 of 15 (0 without practice). We have not yet looked at why.
+- **One training run per copy.** Every run of practice starts from random choices, so part of every difference is chance. The tests above count tasks, not training runs.
+
+</Points>
+
+## What it cost
+
+Practice ran on Kaggle's free GPUs, about five hours for both rounds. The real shop ran on a laptop, and the model was served for the test from a rented GPU: $0.90 for both tests together.
+
+## Check it yourself
+
+The copies and the new exam are in the repository. The exam replays recordings, so no real shop is needed:
+
+```bash
+docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe exam medusa --dupe apps/medusa/dupe_codex_more.py
+# the copy before the repair: --dupe apps/medusa/dupe_codex.py   (exam4: 152 of 283)
+```

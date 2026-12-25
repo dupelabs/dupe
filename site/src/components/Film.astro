@@ -1,19 +1,28 @@
+---
+// A silent film that plays once when it comes into view. Default: the Vikunja rebuild on the home page.
+interface Props { src?: string; poster?: string; label?: string; width?: number; height?: number }
+const {
+  src = '/demo.mp4', poster = '/demo-poster.jpg', width = 1280, height = 720,
+  label = 'Replay of an AI writing a copy of Vikunja: 371 of 1,069 tests pass at first, then all of them',
+} = Astro.props;
+---
 <figure class="film">
-  <video controls muted playsinline preload="none" width="1280" height="720" poster="/demo-poster.jpg" aria-label="Replay of an AI writing a copy of Vikunja: 371 of 1,069 tests pass at first, then all of them">
-    <source src="/demo.mp4" type="video/mp4" />
+  <video controls muted playsinline preload="none" width={width} height={height} poster={poster} aria-label={label}>
+    <source src={src} type="video/mp4" />
   </video>
   <figcaption><slot>An AI rebuilds the back end of Vikunja. The first version passes 371 of 1,069 tests; about a minute later all pass. In the exam, on data it has never seen, it gets 212 of 215. A real run, sped up, without sound.</slot></figcaption>
 </figure>
 <style>video { width: 100%; background: #fff; border-radius: 10px; }</style>
 <script>
-  // Play the silent film once when it comes into view, unless the visitor prefers less motion or saves data.
-  const film = document.querySelector<HTMLVideoElement>('.film video');
+  // Play each silent film once when it comes into view, unless the visitor prefers less motion or saves data.
   const saving = (navigator as { connection?: { saveData?: boolean } }).connection?.saveData;
-  if (film && !saving && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
-    film.muted = true;
-    const seen = new IntersectionObserver(([e]) => {
-      if (e.isIntersecting) { film.play().catch(() => {}); seen.disconnect(); }
-    }, { threshold: 0.6 });
-    seen.observe(film);
+  if (!saving && !matchMedia('(prefers-reduced-motion: reduce)').matches) {
+    for (const film of document.querySelectorAll<HTMLVideoElement>('.film video')) {
+      film.muted = true;
+      const seen = new IntersectionObserver(([e]) => {
+        if (e.isIntersecting) { film.play().catch(() => {}); seen.disconnect(); }
+      }, { threshold: 0.6 });
+      seen.observe(film);
+    }
   }
 </script>

@@ -163,6 +163,10 @@ docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe ex
 # the ones by Codex: add  --dupe apps/vikunja/dupe_codex.py
 ```
 
+- **Medusa's fourth exam** (`exam4.jsonl.gz`) checks captures of part of a payment, too much, or a word instead of a number. Practice on the
+  dupe found that gap: Codex's first dupe ignored the amount (152 of 283 strict tests); repaired with `dupe build-more`, it passes 275
+  (`apps/medusa/dupe_codex_more.py`). What practising on the repaired dupe did on real Medusa: https://dupelabs.dev/research/practice-on-a-copy/
+
 - **A perfect score on familiar data means little.** Vikunja and Medusa first passed every hidden test on the stores they were
   trained on, then failed on a new one: Vikunja's dupe had to guess who a project is shared with, and Medusa's had never seen
   a decimal price. Each got recordings of that failure and one more round, and was then examined on yet another store.
