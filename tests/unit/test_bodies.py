@@ -73,3 +73,12 @@ def test_a_cancel_rejected_for_an_open_return_still_refunds():
     assert r.call(Action(method="POST", path="/admin/orders/{o1}/cancel", body={})).status == 400
     assert [x["amount"] for x in r.observe().entities["refund"]] == [40]
     assert r.observe().entities["order"][0]["status"] == "pending"
+
+
+def test_a_refused_answer_may_list_its_reasons_in_any_order():
+    from dupe.conform.bodies import IdMap, differences
+    real = {"message": "Invalid Data", "invalid_fields": ["hex_color: bad", "title: required"]}
+    mine = {"message": "Invalid Data", "invalid_fields": ["title: required", "hex_color: bad"]}
+    assert differences(real, mine, IdMap(), unordered=True) == []
+    assert differences(real, mine, IdMap())  # an accepted answer keeps its order
+    assert differences(real, {**mine, "invalid_fields": ["title: required", "other"]}, IdMap(), unordered=True)

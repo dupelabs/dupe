@@ -119,7 +119,7 @@ def judge_one(make: Callable[[], Any], test: Test) -> Mistake | None:
         return Mistake(test, max(done - 1, 0), "crash", f"{actions[max(done - 1, 0)].label}|crash|{type(e).__name__}|{line}",
                        [f"{type(e).__name__}: {e} (line {line})"])
     div = first_divergence(test.fixture, got)
-    ids = IdMap(app.ids, app.time_fields)
+    ids = IdMap(app.ids, app.time_fields, app.ignore_fields)
     for i, (r, m) in enumerate(zip(t.steps, mine.steps)):
         if div and div.step == i:
             if div.kind == "state":
@@ -129,7 +129,7 @@ def judge_one(make: Callable[[], Any], test: Test) -> Mistake | None:
             sig = f"{r.action.label}|{level}|{a['status']}|{app.ids.embedded.sub('#', _plain(a['error_message']))}|{b['status']}"
             return Mistake(test, i, level, sig, [f"real app: {a['status']} {a['error_type'] or ''} {a['error_message'] or ''}".rstrip(),
                                                 f"your dupe: {b['status']} {b['error_type'] or ''} {b['error_message'] or ''}".rstrip()])
-        diffs = differences(r.response.body, m.response.body, ids)
+        diffs = differences(r.response.body, m.response.body, ids, unordered=r.response.status >= 400)
         if diffs:
             paths = list(dict.fromkeys(p for p, _, _ in diffs))
             lines = [f"{p}: real app {_short(a)} | your dupe {_short(b)}" for p, a, b in diffs[:14]]
@@ -155,9 +155,9 @@ def right_in_the_recording(make: Callable[[], Any], test: Test, step: int) -> bo
     a, b = test.whole_fixture["steps"][last], got["steps"][last]
     if any(a[k] != b[k] for k in ("status", "error_type", "error_message", "changes")):
         return False
-    ids, wrong = IdMap(app.ids, app.time_fields), [0]
+    ids, wrong = IdMap(app.ids, app.time_fields, app.ignore_fields), [0]
     for r, m in zip(test.whole.steps, mine.steps):
-        wrong = differences(r.response.body, m.response.body, ids)
+        wrong = differences(r.response.body, m.response.body, ids, unordered=r.response.status >= 400)
     return not wrong
 
 

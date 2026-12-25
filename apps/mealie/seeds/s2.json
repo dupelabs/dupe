@@ -1,0 +1,71 @@
+{
+  "seed_id": "s2",
+  "template": "dupe_seed_mealie_s2",
+  "app": "mealie",
+  "app_version": "v3.33.0",
+  "description": "Made by dupe app-stores: 2 groups; 2 label, 2 list, 4 tag, 4 unit, 4 food, 4 item.",
+  "bindings": {
+    "label2x1": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "list2x2": "e701df61-c36f-4762-8f85-f31edabde501",
+    "tag2x3": "c6c5cd03-292f-4d02-a76f-997c3756a273",
+    "tag2x4": "f037a31f-b86d-4d71-95d0-396649056a15",
+    "unit2x5": "b1f94e60-80ff-426a-8f9a-a3b380729d1b",
+    "unit2x6": "1984ba85-b1c8-4eeb-a64d-875da4167419",
+    "food2x7": "43109781-e0ce-4d66-b8a1-8943f2d8339b",
+    "food2x8": "6489dd30-9e0b-4d6c-9a61-7d3c18a25fa4",
+    "item2x9": "b8743258-6e04-41f9-acef-8922332fbf2d",
+    "item2x10": "6a9241c8-a5b8-4369-9209-7ff7fefa5778",
+    "label2x11": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "list2x12": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "tag2x13": "b382983b-1cb7-4466-86d1-6405143d155c",
+    "tag2x14": "5ac74fa3-d29d-471a-bb0d-9a86116bd9ba",
+    "unit2x15": "600d642f-c825-4410-ac32-b012b1a77744",
+    "unit2x16": "5d622597-b8c8-45ca-a76a-e4ba9ac777d7",
+    "food2x17": "489315e3-d346-464d-9898-846753e80a20",
+    "food2x18": "e9913e98-768f-4356-b327-7c0a2abd6fc2",
+    "item2x19": "b064677f-49de-408e-a621-014c4cb0cf5f",
+    "item2x20": "02ec6dc8-ad30-40a6-bfa0-3c0981d3c5c5"
+  },
+  "groups": [
+    {
+      "label": "label2x1",
+      "list": "list2x2",
+      "tag": [
+        "tag2x3",
+        "tag2x4"
+      ],
+      "unit": [
+        "unit2x5",
+        "unit2x6"
+      ],
+      "food": [
+        "food2x7",
+        "food2x8"
+      ],
+      "item": [
+        "item2x9",
+        "item2x10"
+      ]
+    },
+    {
+      "label": "label2x11",
+      "list": "list2x12",
+      "tag": [
+        "tag2x13",
+        "tag2x14"
+      ],
+      "unit": [
+        "unit2x15",
+        "unit2x16"
+      ],
+      "food": [
+        "food2x17",
+        "food2x18"
+      ],
+      "item": [
+        "item2x19",
+        "item2x20"
+      ]
+    }
+  ]
+}

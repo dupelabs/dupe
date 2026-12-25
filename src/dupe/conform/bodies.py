@@ -21,8 +21,8 @@ from dupe.traces.record import read_jsonl
 class IdMap:
     """One-to-one mapping between real and replica IDs, built as they are first seen."""
 
-    def __init__(self, ids: IdFormat = DEFAULT_IDS, time_fields: tuple[str, ...] = ()) -> None:
-        self.format, self.time_fields = ids, time_fields
+    def __init__(self, ids: IdFormat = DEFAULT_IDS, time_fields: tuple[str, ...] = (), ignore: tuple[str, ...] = ()) -> None:
+        self.format, self.time_fields, self.ignore = ids, time_fields, ignore  # ignore: answer fields no copy can predict
         self.to_replica: dict[str, str] = {}
         self.to_real: dict[str, str] = {}
 
@@ -32,11 +32,15 @@ class IdMap:
         return self.to_replica.setdefault(real, rep) == rep and self.to_real.setdefault(rep, real) == real
 
 
-def differences(real: Any, rep: Any, ids: IdMap, path: str = "") -> list[tuple[str, Any, Any]]:
+def differences(real: Any, rep: Any, ids: IdMap, path: str = "", unordered: bool = False) -> list[tuple[str, Any, Any]]:
+    """`unordered`: for a refused request. Apps often list what was wrong in no fixed order (Vikunja sends the same two
+    invalid fields either way round), so a list of plain values then only has to hold the same values."""
     if isinstance(real, dict) and isinstance(rep, dict):
         out = []
         for k in sorted(set(real) | set(rep)):
             p = f"{path}.{k}" if path else k
+            if p in ids.ignore:
+                continue
             if k not in rep:
                 out.append((p, real[k], "<missing>"))
             elif k not in real:
@@ -44,12 +48,15 @@ def differences(real: Any, rep: Any, ids: IdMap, path: str = "") -> list[tuple[s
             elif k in ids.time_fields and all(isinstance(v, (int, float)) and not isinstance(v, bool) for v in (real[k], rep[k])):
                 continue  # two times, given as numbers
             else:
-                out += differences(real[k], rep[k], ids, p)
+                out += differences(real[k], rep[k], ids, p, unordered)
         return out
     if isinstance(real, list) and isinstance(rep, list):
         if len(real) != len(rep):
             return [(f"{path}[]", f"{len(real)} entries", f"{len(rep)} entries")]
-        return [d for i, (a, b) in enumerate(zip(real, rep)) for d in differences(a, b, ids, f"{path}[]")]
+        plain = (str, int, float, bool, type(None))
+        if unordered and all(isinstance(v, plain) for v in (*real, *rep)) and Counter(map(repr, real)) == Counter(map(repr, rep)):
+            return []
+        return [d for i, (a, b) in enumerate(zip(real, rep)) for d in differences(a, b, ids, f"{path}[]", unordered)]
     if isinstance(real, str) and isinstance(rep, str):
         fmt = ids.format
         shown = (path, real, rep)
@@ -92,7 +99,7 @@ def score(replica: Any, traces: list[Trace]) -> BodyScore:
     for t in traces:
         app = load_app(t.app)
         replica.reset(t.seed_id)
-        ids = IdMap(app.ids, app.time_fields)
+        ids = IdMap(app.ids, app.time_fields, app.ignore_fields)
         for step in t.steps:
             op = step.action.label or f"{step.action.method} {step.action.path}"
             got = replica.call(step.action)
@@ -102,7 +109,7 @@ def score(replica: Any, traces: list[Trace]) -> BodyScore:
                 s.paths[(op, "<status>")] += 1
                 s.examples.setdefault((op, "<status>"), (t.sequence_id, step.response.status, got.status))
                 break
-            diffs = differences(step.response.body, got.body, ids)
+            diffs = differences(step.response.body, got.body, ids, unordered=step.response.status >= 400)
             s.responses[op] += 1
             s.matching[op] += not diffs
             for p in {d[0] for d in diffs}:

@@ -1,0 +1,918 @@
+{
+ "buckets": [
+  {
+   "id": 1,
+   "title": "To-Do",
+   "project_view_id": 4,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 2,
+   "title": "Doing",
+   "project_view_id": 4,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 3,
+   "title": "Done",
+   "project_view_id": 4,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 4,
+   "title": "To-Do",
+   "project_view_id": 8,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 5,
+   "title": "Doing",
+   "project_view_id": 8,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 6,
+   "title": "Done",
+   "project_view_id": 8,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 7,
+   "title": "To-Do",
+   "project_view_id": 12,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 8,
+   "title": "Doing",
+   "project_view_id": 12,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 9,
+   "title": "Done",
+   "project_view_id": 12,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 10,
+   "title": "To-Do",
+   "project_view_id": 16,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 11,
+   "title": "Doing",
+   "project_view_id": 16,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 12,
+   "title": "Done",
+   "project_view_id": 16,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 2
+  },
+  {
+   "id": 13,
+   "title": "To-Do",
+   "project_view_id": 20,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 14,
+   "title": "Doing",
+   "project_view_id": 20,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 15,
+   "title": "Done",
+   "project_view_id": 20,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 16,
+   "title": "To-Do",
+   "project_view_id": 24,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 17,
+   "title": "Doing",
+   "project_view_id": 24,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 18,
+   "title": "Done",
+   "project_view_id": 24,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 19,
+   "title": "To-Do",
+   "project_view_id": 28,
+   "limit": 0,
+   "position": 100.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 20,
+   "title": "Doing",
+   "project_view_id": 28,
+   "limit": 0,
+   "position": 200.0,
+   "created_by_id": 1
+  },
+  {
+   "id": 21,
+   "title": "Done",
+   "project_view_id": 28,
+   "limit": 0,
+   "position": 300.0,
+   "created_by_id": 1
+  }
+ ],
+ "favorites": [],
+ "label_tasks": [],
+ "labels": [
+  {
+   "id": 1,
+   "title": "Example title 3.1",
+   "description": "Example description 3.1",
+   "hex_color": "",
+   "created_by_id": 1
+  },
+  {
+   "id": 2,
+   "title": "Example title 3.2",
+   "description": "Example description 3.2",
+   "hex_color": "",
+   "created_by_id": 1
+  },
+  {
+   "id": 3,
+   "title": "Example title 3.9",
+   "description": "Example description 3.9",
+   "hex_color": "",
+   "created_by_id": 1
+  },
+  {
+   "id": 4,
+   "title": "Example title 3.10",
+   "description": "Example description 3.10",
+   "hex_color": "",
+   "created_by_id": 1
+  },
+  {
+   "id": 5,
+   "title": "Example title 3.17",
+   "description": "Example description 3.17",
+   "hex_color": "",
+   "created_by_id": 1
+  },
+  {
+   "id": 6,
+   "title": "Example title 3.18",
+   "description": "Example description 3.18",
+   "hex_color": "",
+   "created_by_id": 1
+  }
+ ],
+ "project_ancestors": [
+  {
+   "ancestor_id": 1,
+   "project_id": 1,
+   "depth": 0
+  },
+  {
+   "ancestor_id": 2,
+   "project_id": 2,
+   "depth": 0
+  },
+  {
+   "ancestor_id": 3,
+   "project_id": 3,
+   "depth": 0
+  },
+  {
+   "ancestor_id": 4,
+   "project_id": 4,
+   "depth": 0
+  },
+  {
+   "ancestor_id": 5,
+   "project_id": 5,
+   "depth": 0
+  }
+ ],
+ "project_task_counters": [
+  {
+   "project_id": 1,
+   "last_index": 0
+  },
+  {
+   "project_id": 2,
+   "last_index": 0
+  },
+  {
+   "project_id": 3,
+   "last_index": 1
+  },
+  {
+   "project_id": 4,
+   "last_index": 1
+  },
+  {
+   "project_id": 5,
+   "last_index": 1
+  }
+ ],
+ "project_views": [
+  {
+   "id": 1,
+   "title": "List",
+   "project_id": 1,
+   "view_kind": 0,
+   "filter": {
+    "s": "",
+    "sort_by": null,
+    "order_by": null,
+    "filter": "done = false",
+    "filter_include_nulls": false
+   },
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 2,
+   "title": "Gantt",
+   "project_id": 1,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 3,
+   "title": "Table",
+   "project_id": 1,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 4,
+   "title": "Kanban",
+   "project_id": 1,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 1,
+   "done_bucket_id": 3
+  },
+  {
+   "id": 5,
+   "title": "List",
+   "project_id": -2,
+   "view_kind": 0,
+   "filter": null,
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 6,
+   "title": "Gantt",
+   "project_id": -2,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 7,
+   "title": "Table",
+   "project_id": -2,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 8,
+   "title": "Kanban",
+   "project_id": -2,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 4,
+   "done_bucket_id": 6
+  },
+  {
+   "id": 9,
+   "title": "List",
+   "project_id": 2,
+   "view_kind": 0,
+   "filter": {
+    "s": "",
+    "sort_by": null,
+    "order_by": null,
+    "filter": "done = false",
+    "filter_include_nulls": false
+   },
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 10,
+   "title": "Gantt",
+   "project_id": 2,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 11,
+   "title": "Table",
+   "project_id": 2,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 12,
+   "title": "Kanban",
+   "project_id": 2,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 7,
+   "done_bucket_id": 9
+  },
+  {
+   "id": 13,
+   "title": "List",
+   "project_id": -3,
+   "view_kind": 0,
+   "filter": null,
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 14,
+   "title": "Gantt",
+   "project_id": -3,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 15,
+   "title": "Table",
+   "project_id": -3,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 16,
+   "title": "Kanban",
+   "project_id": -3,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 10,
+   "done_bucket_id": 12
+  },
+  {
+   "id": 17,
+   "title": "List",
+   "project_id": 3,
+   "view_kind": 0,
+   "filter": {
+    "s": "",
+    "sort_by": null,
+    "order_by": null,
+    "filter": "done = false",
+    "filter_include_nulls": false
+   },
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 18,
+   "title": "Gantt",
+   "project_id": 3,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 19,
+   "title": "Table",
+   "project_id": 3,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 20,
+   "title": "Kanban",
+   "project_id": 3,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 13,
+   "done_bucket_id": 15
+  },
+  {
+   "id": 21,
+   "title": "List",
+   "project_id": 4,
+   "view_kind": 0,
+   "filter": {
+    "s": "",
+    "sort_by": null,
+    "order_by": null,
+    "filter": "done = false",
+    "filter_include_nulls": false
+   },
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 22,
+   "title": "Gantt",
+   "project_id": 4,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 23,
+   "title": "Table",
+   "project_id": 4,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 24,
+   "title": "Kanban",
+   "project_id": 4,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 16,
+   "done_bucket_id": 18
+  },
+  {
+   "id": 25,
+   "title": "List",
+   "project_id": 5,
+   "view_kind": 0,
+   "filter": {
+    "s": "",
+    "sort_by": null,
+    "order_by": null,
+    "filter": "done = false",
+    "filter_include_nulls": false
+   },
+   "position": 100.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 26,
+   "title": "Gantt",
+   "project_id": 5,
+   "view_kind": 1,
+   "filter": null,
+   "position": 200.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 27,
+   "title": "Table",
+   "project_id": 5,
+   "view_kind": 2,
+   "filter": null,
+   "position": 300.0,
+   "bucket_configuration_mode": 0,
+   "bucket_configuration": null,
+   "default_bucket_id": 0,
+   "done_bucket_id": 0
+  },
+  {
+   "id": 28,
+   "title": "Kanban",
+   "project_id": 5,
+   "view_kind": 3,
+   "filter": null,
+   "position": 400.0,
+   "bucket_configuration_mode": 1,
+   "bucket_configuration": null,
+   "default_bucket_id": 19,
+   "done_bucket_id": 21
+  }
+ ],
+ "projects": [
+  {
+   "id": 1,
+   "title": "Inbox",
+   "description": "",
+   "identifier": "",
+   "hex_color": "",
+   "owner_id": 1,
+   "parent_project_id": null,
+   "is_archived": false,
+   "background_file_id": 0,
+   "position": 65536.0,
+   "deleted_at": null,
+   "deleted_by_id": 0,
+   "last_purged_at": null
+  },
+  {
+   "id": 2,
+   "title": "Inbox",
+   "description": "",
+   "identifier": "",
+   "hex_color": "",
+   "owner_id": 2,
+   "parent_project_id": null,
+   "is_archived": false,
+   "background_file_id": 0,
+   "position": 131072.0,
+   "deleted_at": null,
+   "deleted_by_id": 0,
+   "last_purged_at": null
+  },
+  {
+   "id": 3,
+   "title": "Example title 3.3",
+   "description": "Example description 3.3",
+   "identifier": "",
+   "hex_color": "",
+   "owner_id": 1,
+   "parent_project_id": null,
+   "is_archived": false,
+   "background_file_id": 0,
+   "position": 196608.0,
+   "deleted_at": null,
+   "deleted_by_id": 0,
+   "last_purged_at": null
+  },
+  {
+   "id": 4,
+   "title": "Example title 3.11",
+   "description": "Example description 3.11",
+   "identifier": "",
+   "hex_color": "",
+   "owner_id": 1,
+   "parent_project_id": null,
+   "is_archived": false,
+   "background_file_id": 0,
+   "position": 262144.0,
+   "deleted_at": null,
+   "deleted_by_id": 0,
+   "last_purged_at": null
+  },
+  {
+   "id": 5,
+   "title": "Example title 3.19",
+   "description": "Example description 3.19",
+   "identifier": "",
+   "hex_color": "",
+   "owner_id": 1,
+   "parent_project_id": null,
+   "is_archived": false,
+   "background_file_id": 0,
+   "position": 327680.0,
+   "deleted_at": null,
+   "deleted_by_id": 0,
+   "last_purged_at": null
+  }
+ ],
+ "subscriptions": [
+  {
+   "id": 1,
+   "entity_type": 3,
+   "entity_id": 1,
+   "user_id": 1,
+   "muted": false
+  },
+  {
+   "id": 2,
+   "entity_type": 3,
+   "entity_id": 2,
+   "user_id": 1,
+   "muted": false
+  },
+  {
+   "id": 3,
+   "entity_type": 3,
+   "entity_id": 3,
+   "user_id": 1,
+   "muted": false
+  }
+ ],
+ "task_assignees": [],
+ "task_buckets": [
+  {
+   "bucket_id": 13,
+   "task_id": 1,
+   "project_view_id": 20
+  },
+  {
+   "bucket_id": 16,
+   "task_id": 2,
+   "project_view_id": 24
+  },
+  {
+   "bucket_id": 19,
+   "task_id": 3,
+   "project_view_id": 28
+  }
+ ],
+ "task_comments": [
+  {
+   "id": 1,
+   "comment": "Example comment 3.7",
+   "author_id": 1,
+   "task_id": 1
+  },
+  {
+   "id": 2,
+   "comment": "Example comment 3.8",
+   "author_id": 1,
+   "task_id": 1
+  },
+  {
+   "id": 3,
+   "comment": "Example comment 3.15",
+   "author_id": 1,
+   "task_id": 2
+  },
+  {
+   "id": 4,
+   "comment": "Example comment 3.16",
+   "author_id": 1,
+   "task_id": 2
+  },
+  {
+   "id": 5,
+   "comment": "Example comment 3.23",
+   "author_id": 1,
+   "task_id": 3
+  },
+  {
+   "id": 6,
+   "comment": "Example comment 3.24",
+   "author_id": 1,
+   "task_id": 3
+  }
+ ],
+ "task_positions": [
+  {
+   "task_id": 1,
+   "project_view_id": 17,
+   "position": 65536.0
+  },
+  {
+   "task_id": 1,
+   "project_view_id": 18,
+   "position": 65536.0
+  },
+  {
+   "task_id": 1,
+   "project_view_id": 19,
+   "position": 65536.0
+  },
+  {
+   "task_id": 1,
+   "project_view_id": 20,
+   "position": 65536.0
+  },
+  {
+   "task_id": 2,
+   "project_view_id": 21,
+   "position": 65536.0
+  },
+  {
+   "task_id": 2,
+   "project_view_id": 22,
+   "position": 65536.0
+  },
+  {
+   "task_id": 2,
+   "project_view_id": 23,
+   "position": 65536.0
+  },
+  {
+   "task_id": 2,
+   "project_view_id": 24,
+   "position": 65536.0
+  },
+  {
+   "task_id": 3,
+   "project_view_id": 25,
+   "position": 65536.0
+  },
+  {
+   "task_id": 3,
+   "project_view_id": 26,
+   "position": 65536.0
+  },
+  {
+   "task_id": 3,
+   "project_view_id": 27,
+   "position": 65536.0
+  },
+  {
+   "task_id": 3,
+   "project_view_id": 28,
+   "position": 65536.0
+  }
+ ],
+ "tasks": [
+  {
+   "id": 1,
+   "title": "Example title 3.4",
+   "description": "Example description 3.4",
+   "project_id": 3,
+   "done": false,
+   "done_at": null,
+   "due_date": null,
+   "repeat_after": 0,
+   "repeat_mode": 0,
+   "priority": 1,
+   "start_date": null,
+   "end_date": null,
+   "hex_color": "",
+   "percent_done": 0.0,
+   "index": 1,
+   "cover_image_attachment_id": 0,
+   "deleted_at": null,
+   "created_by_id": 1,
+   "deleted_by_id": 0
+  },
+  {
+   "id": 2,
+   "title": "Example title 3.12",
+   "description": "Example description 3.12",
+   "project_id": 4,
+   "done": false,
+   "done_at": null,
+   "due_date": null,
+   "repeat_after": 0,
+   "repeat_mode": 0,
+   "priority": 1,
+   "start_date": null,
+   "end_date": null,
+   "hex_color": "",
+   "percent_done": 0.0,
+   "index": 1,
+   "cover_image_attachment_id": 0,
+   "deleted_at": null,
+   "created_by_id": 1,
+   "deleted_by_id": 0
+  },
+  {
+   "id": 3,
+   "title": "Example title 3.20",
+   "description": "Example description 3.20",
+   "project_id": 5,
+   "done": false,
+   "done_at": null,
+   "due_date": null,
+   "repeat_after": 0,
+   "repeat_mode": 0,
+   "priority": 1,
+   "start_date": null,
+   "end_date": null,
+   "hex_color": "",
+   "percent_done": 0.0,
+   "index": 1,
+   "cover_image_attachment_id": 0,
+   "deleted_at": null,
+   "created_by_id": 1,
+   "deleted_by_id": 0
+  }
+ ]
+}

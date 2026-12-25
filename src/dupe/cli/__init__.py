@@ -7,7 +7,7 @@
     medusa.py   the Medusa test shop
 """
 
-from dupe.cli import apps, bench, build, medusa, tasks  # noqa: F401  (each adds its commands)
+from dupe.cli import apps, bench, build, medusa, onboard, tasks  # noqa: F401  (each adds its commands)
 from dupe.cli.root import app
 
 __all__ = ["app"]

@@ -1,0 +1,221 @@
+# mealie v3.33.0: written by `dupe init`. Check every line marked GUESS, then run `dupe app-check mealie`.
+# From 32 of the 288 operations in the description (Mealie v3.33.0).
+# Real values from the database for group_id, user_id: they must name something that exists.
+# 19 of the 70 tables in the database are watched.
+# Errors: from the answer to GET /api/households/shopping/lists/7d4c3f0e-1b2a-4c5d-8e9f-0a1b2c3d4e5f (404).
+name = "mealie"
+version = "v3.33.0"
+
+[http]
+base_url = "http://host.docker.internal:9200"
+ready = { path = "/api/foods" }
+
+[database]
+admin_dsn = "postgresql://mealie:mealie@host.docker.internal:5436/postgres"
+name = "mealie"
+
+[auth.admin]
+request = { method = "POST", path = "/api/auth/token", form = { username = "changeme@example.com", password = "MyPassword" } }
+token = "access_token"
+header = "Authorization"
+value = "Bearer {token}"
+after_reset = true
+
+[ids]
+style = "uuid"
+pattern = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+
+[errors]
+type = ""
+message = "detail.message"
+
+[responses]
+ignore = ["detail.exception"]   # answer fields that differ between two identical requests (found by dupe app-stores)
+
+[tables]   # the tables these operations change (found by `dupe app-stores`); times and secrets left out
+ingredient_foods = { columns = ["id", "group_id", "name", "description", "label_id", "name_normalized", "plural_name", "plural_name_normalized", "on_hand"] }
+ingredient_units = { columns = ["id", "group_id", "name", "description", "abbreviation", "fraction", "use_abbreviation", "name_normalized", "abbreviation_normalized", "plural_name", "plural_name_normalized", "plural_abbreviation", "plural_abbreviation_normalized", "standard_quantity", "standard_unit"] }
+multi_purpose_labels = { columns = ["id", "name", "color", "group_id"] }
+shopping_list_items = { columns = ["id", "shopping_list_id", "is_ingredient", "position", "checked", "quantity", "note", "is_food", "unit_id", "food_id", "label_id"] }
+shopping_lists = { columns = ["id", "group_id", "name", "user_id"] }
+shopping_lists_multi_purpose_labels = { columns = ["id", "shopping_list_id", "label_id", "position"], key = ["id", "shopping_list_id", "label_id"] }
+tags = { columns = ["id", "group_id", "name", "slug"] }
+
+[entities]
+list = []
+item = []
+label = []
+tag = []
+food = []
+unit = []
+
+[values]   # GUESS: a typical value, then ones the app should refuse or treat differently
+name = ["Example name", ""]
+group_id = ["ad221f38-150f-431c-985a-72604c0e9229", "Example groupId", ""]
+user_id = ["bb78d0c2-6644-42af-9cef-e3442504cfeb", "Example userId", ""]
+quantity = [1.5, 0, -1]
+note = ["Example note", ""]
+display = ["Example display", ""]
+checked = [true, false]
+color = ["1973ff", "not-a-color"]
+plural_name = ["Example pluralName", ""]
+description = ["Example description", ""]
+fraction = [true, false]
+abbreviation = ["Example abbreviation", ""]
+
+[[operations]]
+name = "create_list"
+method = "POST"
+path = "/api/households/shopping/lists"
+body = { name = "{name}" }
+creates = { entity = "list", symbol = "list_new", path = "id" }
+
+[[operations]]
+name = "get_list"
+method = "GET"
+path = "/api/households/shopping/lists/{list}"
+
+[[operations]]
+name = "update_list"
+method = "PUT"
+path = "/api/households/shopping/lists/{list}"
+body = { name = "{name}", groupId = "{group_id}", userId = "{user_id}", id = "{list}" }
+
+[[operations]]
+name = "delete_list"
+method = "DELETE"
+path = "/api/households/shopping/lists/{list}"
+
+[[operations]]
+name = "create_item"
+method = "POST"
+path = "/api/households/shopping/items"
+body = { quantity = "{quantity}", note = "{note}", display = "{display}", shoppingListId = "{list}", checked = "{checked}" }
+creates = { entity = "item", symbol = "item_new", path = "createdItems.0.id" }
+
+[[operations]]
+name = "update_items"
+method = "PUT"
+path = "/api/households/shopping/items"
+body = {}
+
+[[operations]]
+name = "delete_items"
+method = "DELETE"
+path = "/api/households/shopping/items"
+
+[[operations]]
+name = "get_item"
+method = "GET"
+path = "/api/households/shopping/items/{item}"
+
+[[operations]]
+name = "update_item"
+method = "PUT"
+path = "/api/households/shopping/items/{item}"
+body = { quantity = "{quantity}", note = "{note}", display = "{display}", shoppingListId = "{list}", checked = "{checked}" }
+
+[[operations]]
+name = "delete_item"
+method = "DELETE"
+path = "/api/households/shopping/items/{item}"
+
+[[operations]]
+name = "create_label"
+method = "POST"
+path = "/api/groups/labels"
+body = { name = "{name}", color = "{color}" }
+creates = { entity = "label", symbol = "label_new", path = "id" }
+
+[[operations]]
+name = "get_label"
+method = "GET"
+path = "/api/groups/labels/{label}"
+
+[[operations]]
+name = "update_label"
+method = "PUT"
+path = "/api/groups/labels/{label}"
+body = { name = "{name}", color = "{color}", groupId = "{group_id}", id = "{label}" }
+
+[[operations]]
+name = "delete_label"
+method = "DELETE"
+path = "/api/groups/labels/{label}"
+
+[[operations]]
+name = "create_tag"
+method = "POST"
+path = "/api/organizers/tags"
+body = { name = "{name}" }
+creates = { entity = "tag", symbol = "tag_new", path = "id" }
+
+[[operations]]
+name = "get_tag"
+method = "GET"
+path = "/api/organizers/tags/{tag}"
+
+[[operations]]
+name = "update_tag"
+method = "PUT"
+path = "/api/organizers/tags/{tag}"
+body = { name = "{name}" }
+
+[[operations]]
+name = "delete_recipe_tag"
+method = "DELETE"
+path = "/api/organizers/tags/{tag}"
+
+[[operations]]
+name = "create_food"
+method = "POST"
+path = "/api/foods"
+body = { name = "{name}", pluralName = "{plural_name}", description = "{description}", labelId = "{label}" }
+creates = { entity = "food", symbol = "food_new", path = "id" }
+
+[[operations]]
+name = "get_food"
+method = "GET"
+path = "/api/foods/{food}"
+
+[[operations]]
+name = "update_food"
+method = "PUT"
+path = "/api/foods/{food}"
+body = { name = "{name}", pluralName = "{plural_name}", description = "{description}", labelId = "{label}" }
+
+[[operations]]
+name = "delete_food"
+method = "DELETE"
+path = "/api/foods/{food}"
+
+[[operations]]
+name = "create_unit"
+method = "POST"
+path = "/api/units"
+body = { name = "{name}", pluralName = "{plural_name}", description = "{description}", fraction = "{fraction}", abbreviation = "{abbreviation}" }
+creates = { entity = "unit", symbol = "unit_new", path = "id" }
+
+[[operations]]
+name = "get_unit"
+method = "GET"
+path = "/api/units/{unit}"
+
+[[operations]]
+name = "update_unit"
+method = "PUT"
+path = "/api/units/{unit}"
+body = { name = "{name}", pluralName = "{plural_name}", description = "{description}", fraction = "{fraction}", abbreviation = "{abbreviation}" }
+
+[[operations]]
+name = "delete_unit"
+method = "DELETE"
+path = "/api/units/{unit}"
+
+# Left out:
+#   GET /api/households/shopping/lists: a list; reading single items is enough to see the state
+#   GET /api/households/shopping/items: a list; reading single items is enough to see the state
+#   GET /api/groups/labels: a list; reading single items is enough to see the state
+#   GET /api/organizers/tags: a list; reading single items is enough to see the state
+#   GET /api/foods: a list; reading single items is enough to see the state
+#   GET /api/units: a list; reading single items is enough to see the state

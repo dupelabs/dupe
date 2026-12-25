@@ -38,7 +38,7 @@ class HttpAppDriver:
                 token = self.db.query(rule["sql"])[0][rule["token"]]
             elif "request" in rule:
                 req = rule["request"]
-                r = self.http.request(req["method"], req["path"], json=req.get("body"))
+                r = self.http.request(req["method"], req["path"], json=req.get("body"), data=req.get("form"))  # form: OAuth2 password logins
                 r.raise_for_status()
                 token = dig(r.json(), rule["token"])
             else:

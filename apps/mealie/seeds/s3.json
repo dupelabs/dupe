@@ -1,0 +1,101 @@
+{
+  "seed_id": "s3",
+  "template": "dupe_seed_mealie_s3",
+  "app": "mealie",
+  "app_version": "v3.33.0",
+  "description": "Made by dupe app-stores: 3 groups; 3 label, 3 list, 6 tag, 6 unit, 6 food, 6 item.",
+  "bindings": {
+    "label3x1": "25f8e028-1570-41c5-a486-fe2adf712029",
+    "list3x2": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+    "tag3x3": "8afeb015-4989-4bf7-850f-01de3fe32fcc",
+    "tag3x4": "1358271b-18b2-4a04-8cc3-3450b581dcde",
+    "unit3x5": "a2b3bbcd-72d5-4d1d-b574-30fc9fb0fd39",
+    "unit3x6": "cabc0c3a-f9b6-47a8-a20f-964af514d75e",
+    "food3x7": "15fc8d4c-9d16-4698-9424-ae1450e65cf4",
+    "food3x8": "153b1d2b-8b50-485f-b28e-c47c83a0ad23",
+    "item3x9": "f9dd7a17-2393-44ca-9e02-3c34e38ad975",
+    "item3x10": "7424a9f8-f50a-499e-9568-744c2b55dce9",
+    "label3x11": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+    "list3x12": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+    "tag3x13": "a1c930b9-2df1-4080-8fec-ba84a0c49153",
+    "tag3x14": "302c585e-33a6-4ae9-ab2d-8d838e56a839",
+    "unit3x15": "c4736e7c-4a24-4f62-86ab-d3891a05d910",
+    "unit3x16": "e60d9f8d-a171-41b7-bd19-e4064820a232",
+    "food3x17": "c2260abb-a23b-4a8f-a69d-0bbcd5f612e2",
+    "food3x18": "d7982159-be62-49c1-9654-e3837d4aa4cd",
+    "item3x19": "b135f87e-ba27-4853-b5a9-632405e40e87",
+    "item3x20": "16dda9b5-f4ea-43a8-a73e-3969289897ee",
+    "label3x21": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+    "list3x22": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+    "tag3x23": "f8cdbacb-09a4-4dbc-9509-7a91fee93043",
+    "tag3x24": "4dffed58-6576-415c-887d-6a713c74baa0",
+    "unit3x25": "1d2cd9cd-482a-4bba-8e48-13f86fa55e1b",
+    "unit3x26": "10a2917a-9821-4158-9339-f65075e01230",
+    "food3x27": "24e1df4c-662a-40bc-8f9d-16985ef4b129",
+    "food3x28": "3693edfc-75fa-4d72-abfa-1039b5493a1c",
+    "item3x29": "7ead8581-253c-4acf-a293-f4320ce320b8",
+    "item3x30": "d30df6c5-3a31-4ee2-a97f-23e1d801e2df"
+  },
+  "groups": [
+    {
+      "label": "label3x1",
+      "list": "list3x2",
+      "tag": [
+        "tag3x3",
+        "tag3x4"
+      ],
+      "unit": [
+        "unit3x5",
+        "unit3x6"
+      ],
+      "food": [
+        "food3x7",
+        "food3x8"
+      ],
+      "item": [
+        "item3x9",
+        "item3x10"
+      ]
+    },
+    {
+      "label": "label3x11",
+      "list": "list3x12",
+      "tag": [
+        "tag3x13",
+        "tag3x14"
+      ],
+      "unit": [
+        "unit3x15",
+        "unit3x16"
+      ],
+      "food": [
+        "food3x17",
+        "food3x18"
+      ],
+      "item": [
+        "item3x19",
+        "item3x20"
+      ]
+    },
+    {
+      "label": "label3x21",
+      "list": "list3x22",
+      "tag": [
+        "tag3x23",
+        "tag3x24"
+      ],
+      "unit": [
+        "unit3x25",
+        "unit3x26"
+      ],
+      "food": [
+        "food3x27",
+        "food3x28"
+      ],
+      "item": [
+        "item3x29",
+        "item3x30"
+      ]
+    }
+  ]
+}

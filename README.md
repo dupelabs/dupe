@@ -202,7 +202,33 @@ If it stops, run the last line again and it goes on where it was. The result is 
   `git checkout apps/listmonk/seeds` when you are done.
 - **Found a gap later?** Add the missing request to `apps/<app>/app.toml`, then `$DUPE build-more listmonk` and run the last line again:
   it records anew, repairs the dupe if the new recordings show a mistake, and adds an exam on the new requests.
-- **Your own app** needs a JSON API, a Postgres database and a hand-written `apps/<app>/app.toml`; start from listmonk's.
+
+### Your own app
+
+Your app needs a JSON API with an OpenAPI description, a Postgres database, and a test copy you run yourself.
+`dupe init` writes the app file from the description, the database and the app's own answers; `dupe app-stores` makes
+the starting stores through your app's API and finds which tables change.
+
+```bash
+DUPE="docker compose -f docker-compose.dev.yml run --rm dupe"
+export MSYS_NO_PATHCONV=1                  # Git Bash on Windows: keep /paths as they are
+# 1. A freshly installed test copy, with a login, running on this machine. Then:
+$DUPE init myapp --spec http://host.docker.internal:8080/openapi.json --url http://host.docker.internal:8080 \
+  --dsn postgresql://user:pass@host.docker.internal:5432/postgres --db myapp \
+  --include /orders --include /customers \
+  --login-path /api/login --login-body '{"username": "test", "password": "test"}'   # or --token for a fixed key
+$DUPE app-check myapp                      # does the running app agree with the file?
+$DUPE app-base myapp                       # save the fresh install; every store starts from it
+$DUPE app-stores myapp                     # 4 stores, and the tables to watch (about 10 to 20 minutes)
+bash scripts/build_with_agent.sh claude myapp
+```
+
+- **`--include` keeps the paths you care about.** A large API has hundreds of requests; 15 to 30 is a good start.
+- **Read the lines marked GUESS** in `apps/myapp/app.toml`: values the description did not give, such as which kinds of a thing exist.
+- **Tried on an app we had never set up:** Mealie 3.33 (recipes; shopping lists, labels, tags, foods, units), with nothing written by
+  hand. Claude Code's copy passed 201 of 210 strict tests on a store it never saw (`apps/mealie/`). Vikunja from its description alone: 462 of 462.
+- **What it finds by itself:** the login, the form of IDs, where errors keep their text, values that must name something real
+  (a username, from the database), which tables change, and columns that change by themselves (random tokens), which are left out.
 
 ### DupeBench: which model rebuilds an app best?
 
@@ -357,6 +383,8 @@ flowchart LR
 | `dupe conform` | Replay recorded real behaviour on a simulation and report differences |
 | `dupe conform-bodies` | Compare full responses with recorded real ones, value by value |
 | `dupe record` | Record the real app, choosing requests where most can be learned |
+| `dupe init` | Write the app file of a new app from its OpenAPI description, its database and its answers |
+| `dupe app-stores` | Make starting stores through the app's own API, and find the tables that change |
 | `dupe build` | Build a dupe from start to finish: record, write, test, repair, examine |
 | `dupe build-init`, `build-check`, `build-submit` | The same in single steps |
 | `dupe build-more` | Give a finished build one more round: record again with the app file as it is now, repair, examine |

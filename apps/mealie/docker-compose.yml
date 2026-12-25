@@ -1,0 +1,33 @@
+# Mealie (recipes), a test copy for `dupe init`: an app we did not set up by hand. Local only; the passwords are for this copy.
+#   docker compose up -d       app on http://localhost:9200, Postgres on localhost:5436
+name: dupe-mealie
+services:
+  db:
+    image: postgres:16
+    environment:
+      POSTGRES_USER: mealie
+      POSTGRES_PASSWORD: mealie
+      POSTGRES_DB: mealie
+    ports: ["127.0.0.1:5436:5432"]
+    volumes: [db:/var/lib/postgresql/data]
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U mealie"]
+      interval: 2s
+      retries: 30
+  app:
+    image: ghcr.io/mealie-recipes/mealie:latest
+    depends_on:
+      db: { condition: service_healthy }
+    environment:
+      DB_ENGINE: postgres
+      POSTGRES_USER: mealie
+      POSTGRES_PASSWORD: mealie
+      POSTGRES_SERVER: db
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: mealie
+      ALLOW_SIGNUP: "false"
+      TZ: UTC
+    ports: ["127.0.0.1:9200:9000"]
+    restart: unless-stopped
+volumes:
+  db:

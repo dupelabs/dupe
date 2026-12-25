@@ -1,0 +1,72 @@
+{
+  "seed_id": "s1",
+  "template": "dupe_seed_vikunjaauto_s1",
+  "app": "vikunjaauto",
+  "app_version": "v2.9.1",
+  "description": "Made by dupe app-stores: 3 groups; 6 label, 3 project, 3 task, 0 user, 6 comment.",
+  "bindings": {
+    "project1": "1",
+    "project2": "2",
+    "user1": "1",
+    "user2": "2",
+    "label1x1": "1",
+    "label1x2": "2",
+    "project1x3": "3",
+    "task1x4": "1",
+    "comment1x7": "1",
+    "comment1x8": "2",
+    "label1x9": "3",
+    "label1x10": "4",
+    "project1x11": "4",
+    "task1x12": "2",
+    "comment1x15": "3",
+    "comment1x16": "4",
+    "label1x17": "5",
+    "label1x18": "6",
+    "project1x19": "5",
+    "task1x20": "3",
+    "comment1x23": "5",
+    "comment1x24": "6"
+  },
+  "groups": [
+    {
+      "project": "project1x3",
+      "user": "user1",
+      "label": [
+        "label1x1",
+        "label1x2"
+      ],
+      "task": "task1x4",
+      "comment": [
+        "comment1x7",
+        "comment1x8"
+      ]
+    },
+    {
+      "project": "project1x11",
+      "user": "user2",
+      "label": [
+        "label1x9",
+        "label1x10"
+      ],
+      "task": "task1x12",
+      "comment": [
+        "comment1x15",
+        "comment1x16"
+      ]
+    },
+    {
+      "project": "project1x19",
+      "user": "user1",
+      "label": [
+        "label1x17",
+        "label1x18"
+      ],
+      "task": "task1x20",
+      "comment": [
+        "comment1x23",
+        "comment1x24"
+      ]
+    }
+  ]
+}

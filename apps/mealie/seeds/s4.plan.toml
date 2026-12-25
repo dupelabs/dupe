@@ -1,0 +1,138 @@
+description = "Made by dupe app-stores: 2 groups; 2 label, 2 list, 4 tag, 4 unit, 4 food, 4 item."
+bindings = {}
+
+[[steps]]
+method = "POST"
+path = "/api/groups/labels"
+body = { name = "Example name 4.1", color = "1973ff 4.1" }
+bind = { label4x1 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/lists"
+body = { name = "Example name 4.2" }
+bind = { list4x2 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/organizers/tags"
+body = { name = "Example name 4.3" }
+bind = { tag4x3 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/organizers/tags"
+body = { name = "Example name 4.4" }
+bind = { tag4x4 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/units"
+body = { name = "Example name 4.5", pluralName = "Example pluralName 4.5", description = "Example description 4.5", fraction = false, abbreviation = "Example abbreviation 4.5" }
+bind = { unit4x5 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/units"
+body = { name = "Example name 4.6", pluralName = "Example pluralName 4.6", description = "Example description 4.6", fraction = true, abbreviation = "Example abbreviation 4.6" }
+bind = { unit4x6 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/foods"
+body = { name = "Example name 4.7", pluralName = "Example pluralName 4.7", description = "Example description 4.7", labelId = "{label4x1}" }
+bind = { food4x7 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/foods"
+body = { name = "Example name 4.8", pluralName = "Example pluralName 4.8", description = "Example description 4.8", labelId = "{label4x1}" }
+bind = { food4x8 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/items"
+body = { quantity = 1.5, note = "Example note 4.9", display = "Example display 4.9", shoppingListId = "{list4x2}", checked = false }
+bind = { item4x9 = "createdItems.0.id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/items"
+body = { quantity = 1.5, note = "Example note 4.10", display = "Example display 4.10", shoppingListId = "{list4x2}", checked = true }
+bind = { item4x10 = "createdItems.0.id" }
+
+[[steps]]
+method = "POST"
+path = "/api/groups/labels"
+body = { name = "Example name 4.11" }
+bind = { label4x11 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/lists"
+body = { name = "Example name 4.12" }
+bind = { list4x12 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/organizers/tags"
+body = { name = "Example name 4.13" }
+bind = { tag4x13 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/organizers/tags"
+body = { name = "Example name 4.14" }
+bind = { tag4x14 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/units"
+body = { name = "Example name 4.15", pluralName = "Example pluralName 4.15", description = "Example description 4.15", fraction = false, abbreviation = "Example abbreviation 4.15" }
+bind = { unit4x15 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/units"
+body = { name = "Example name 4.16", pluralName = "Example pluralName 4.16", description = "Example description 4.16", fraction = true, abbreviation = "Example abbreviation 4.16" }
+bind = { unit4x16 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/foods"
+body = { name = "Example name 4.17", pluralName = "Example pluralName 4.17", description = "Example description 4.17", labelId = "{label4x11}" }
+bind = { food4x17 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/foods"
+body = { name = "Example name 4.18", pluralName = "Example pluralName 4.18", description = "Example description 4.18", labelId = "{label4x11}" }
+bind = { food4x18 = "id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/items"
+body = { quantity = 1.5, note = "Example note 4.19", display = "Example display 4.19", shoppingListId = "{list4x12}", checked = false }
+bind = { item4x19 = "createdItems.0.id" }
+
+[[steps]]
+method = "POST"
+path = "/api/households/shopping/items"
+body = { quantity = 1.5, note = "Example note 4.20", display = "Example display 4.20", shoppingListId = "{list4x12}", checked = true }
+bind = { item4x20 = "createdItems.0.id" }
+
+[[groups]]
+label = "label4x1"
+list = "list4x2"
+tag = ["tag4x3", "tag4x4"]
+unit = ["unit4x5", "unit4x6"]
+food = ["food4x7", "food4x8"]
+item = ["item4x9", "item4x10"]
+
+[[groups]]
+label = "label4x11"
+list = "list4x12"
+tag = ["tag4x13", "tag4x14"]
+unit = ["unit4x15", "unit4x16"]
+food = ["food4x17", "food4x18"]
+item = ["item4x19", "item4x20"]

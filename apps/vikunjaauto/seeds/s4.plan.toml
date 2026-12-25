@@ -1,0 +1,88 @@
+description = "Made by dupe app-stores: 2 groups; 4 label, 2 project, 2 task, 0 user, 4 comment."
+bindings = { project1 = "1", project2 = "2", user1 = "1", user2 = "2" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/labels"
+body = { description = "Example description 4.1", title = "Example title 4.1" }
+bind = { label4x1 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/labels"
+body = { description = "Example description 4.2", title = "Example title 4.2" }
+bind = { label4x2 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/projects"
+body = { description = "Example description 4.3", is_archived = false, is_favorite = false, title = "Example title 4.3" }
+bind = { project4x3 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/projects/{project4x3}/tasks"
+body = { description = "Example description 4.4", done = false, priority = 1, title = "Example title 4.4" }
+bind = { task4x4 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/tasks/{task4x4}/comments"
+body = { comment = "Example comment 4.7" }
+bind = { comment4x7 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/tasks/{task4x4}/comments"
+body = { comment = "Example comment 4.8" }
+bind = { comment4x8 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/labels"
+body = { description = "Example description 4.9", title = "Example title 4.9" }
+bind = { label4x9 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/labels"
+body = { description = "Example description 4.10", title = "Example title 4.10" }
+bind = { label4x10 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/projects"
+body = { description = "Example description 4.11", is_archived = false, is_favorite = false, title = "Example title 4.11" }
+bind = { project4x11 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/projects/{project4x11}/tasks"
+body = { description = "Example description 4.12", done = false, priority = 1, title = "Example title 4.12" }
+bind = { task4x12 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/tasks/{task4x12}/comments"
+body = { comment = "Example comment 4.15" }
+bind = { comment4x15 = "id" }
+
+[[steps]]
+method = "PUT"
+path = "/api/v1/tasks/{task4x12}/comments"
+body = { comment = "Example comment 4.16" }
+bind = { comment4x16 = "id" }
+
+[[groups]]
+project = "project4x3"
+user = "user1"
+label = ["label4x1", "label4x2"]
+task = "task4x4"
+comment = ["comment4x7", "comment4x8"]
+
+[[groups]]
+project = "project4x11"
+user = "user2"
+label = ["label4x9", "label4x10"]
+task = "task4x12"
+comment = ["comment4x15", "comment4x16"]

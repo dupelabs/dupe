@@ -1,0 +1,219 @@
+# vikunjaauto v2.9.1: written by `dupe init`. Check every line marked GUESS, then run `dupe app-check vikunjaauto`.
+# From 33 of the 172 operations in the description (Vikunja API v2.9.1).
+# 24 of the 44 tables in the database are watched.
+# Errors: from the answer to GET /api/v1/labels/999999 (403).
+name = "vikunjaauto"
+version = "v2.9.1"
+
+[http]
+base_url = "http://host.docker.internal:3456"
+ready = { path = "/api/v1/tasks" }
+
+[database]
+admin_dsn = "postgresql://vikunja:vikunja@host.docker.internal:5435/postgres"
+name = "vikunja"
+
+[auth.admin]
+request = { method = "POST", path = "/api/v1/login", body = { username = "dupeadmin", password = "dupe-local-only" } }
+token = "token"
+header = "Authorization"
+value = "Bearer {token}"
+after_reset = true
+
+[ids]
+style = "serial"
+numbers_in_body = true
+
+[errors]
+type = "code"
+message = "message"
+
+[tables]   # the tables these operations change (found by `dupe app-stores`); times and secrets left out
+buckets = { columns = ["id", "title", "project_view_id", "limit", "position", "created_by_id"] }
+favorites = { columns = ["entity_id", "user_id", "kind"], key = ["entity_id", "user_id", "kind"] }
+label_tasks = { columns = ["id", "task_id", "label_id"] }
+labels = { columns = ["id", "title", "description", "hex_color", "created_by_id"] }
+project_ancestors = { columns = ["ancestor_id", "project_id", "depth"], key = ["ancestor_id", "project_id"] }
+project_task_counters = { columns = ["project_id", "last_index"], key = ["project_id"] }
+project_views = { columns = ["id", "title", "project_id", "view_kind", "filter", "position", "bucket_configuration_mode", "bucket_configuration", "default_bucket_id", "done_bucket_id"] }
+projects = { columns = ["id", "title", "description", "identifier", "hex_color", "owner_id", "parent_project_id", "is_archived", "background_file_id", "position", "deleted_at", "deleted_by_id", "last_purged_at"] }
+subscriptions = { columns = ["id", "entity_type", "entity_id", "user_id", "muted"] }
+task_assignees = { columns = ["id", "task_id", "user_id"] }
+task_buckets = { columns = ["bucket_id", "task_id", "project_view_id"], key = ["bucket_id", "task_id", "project_view_id"] }
+task_comments = { columns = ["id", "comment", "author_id", "task_id"] }
+task_positions = { columns = ["task_id", "project_view_id", "position"], key = ["task_id", "project_view_id"] }
+tasks = { columns = ["id", "title", "description", "project_id", "done", "done_at", "due_date", "repeat_after", "repeat_mode", "priority", "start_date", "end_date", "hex_color", "percent_done", "index", "cover_image_attachment_id", "deleted_at", "created_by_id", "deleted_by_id"] }
+
+[entities]
+label = []
+project = []
+task = []
+user = []
+comment = []
+
+[values]   # GUESS: a typical value, then ones the app should refuse or treat differently
+description = ["Example description", ""]
+hex_color = ["1973ff", "not-a-color"]
+title = ["Example title", ""]
+is_archived = [true, false]
+is_favorite = [true, false]
+bucket_id = [1, 0, -1, 999999]
+done = [true, false]
+priority = [1, 0, -1, 999999]
+username = ["Example username", ""]
+comment_string = ["Example comment", ""]
+relation_kind = ["GUESS: a real value", "nonsense"]
+
+[[operations]]
+name = "create_label"
+method = "PUT"
+path = "/api/v1/labels"
+body = { description = "{description}", hex_color = "{hex_color}", title = "{title}" }
+creates = { entity = "label", symbol = "label_new", path = "id" }
+
+[[operations]]
+name = "get_label"
+method = "GET"
+path = "/api/v1/labels/{label}"
+
+[[operations]]
+name = "update_label"
+method = "PUT"
+path = "/api/v1/labels/{label}"
+body = { description = "{description}", hex_color = "{hex_color}", title = "{title}" }
+
+[[operations]]
+name = "delete_label"
+method = "DELETE"
+path = "/api/v1/labels/{label}"
+
+[[operations]]
+name = "create_project"
+method = "PUT"
+path = "/api/v1/projects"
+body = { description = "{description}", hex_color = "{hex_color}", is_archived = "{is_archived}", is_favorite = "{is_favorite}", title = "{title}" }
+creates = { entity = "project", symbol = "project_new", path = "id" }
+
+[[operations]]
+name = "get_project"
+method = "GET"
+path = "/api/v1/projects/{project}"
+
+[[operations]]
+name = "update_project"
+method = "POST"
+path = "/api/v1/projects/{project}"
+body = { description = "{description}", hex_color = "{hex_color}", is_archived = "{is_archived}", is_favorite = "{is_favorite}", title = "{title}" }
+
+[[operations]]
+name = "delete_project"
+method = "DELETE"
+path = "/api/v1/projects/{project}"
+
+[[operations]]
+name = "create_task"
+method = "PUT"
+path = "/api/v1/projects/{project}/tasks"
+body = { bucket_id = "{bucket_id}", description = "{description}", done = "{done}", priority = "{priority}", title = "{title}" }
+creates = { entity = "task", symbol = "task_new", path = "id" }
+
+[[operations]]
+name = "add_user_project"
+method = "PUT"
+path = "/api/v1/projects/{project}/users"
+body = { username = "{username}" }
+creates = { entity = "user", symbol = "user_new", path = "id" }
+
+[[operations]]
+name = "update_user_project_relation"
+method = "POST"
+path = "/api/v1/projects/{project}/users/{user}"
+body = { username = "{username}" }
+
+[[operations]]
+name = "delete_user_from_project"
+method = "DELETE"
+path = "/api/v1/projects/{project}/users/{user}"
+
+[[operations]]
+name = "get_task"
+method = "GET"
+path = "/api/v1/tasks/{task}"
+
+[[operations]]
+name = "update_task"
+method = "POST"
+path = "/api/v1/tasks/{task}"
+body = { bucket_id = "{bucket_id}", description = "{description}", done = "{done}", priority = "{priority}", title = "{title}" }
+
+[[operations]]
+name = "delete_task"
+method = "DELETE"
+path = "/api/v1/tasks/{task}"
+
+[[operations]]
+name = "add_assignee_task"
+method = "PUT"
+path = "/api/v1/tasks/{task}/assignees"
+body = { user_id = "{user}" }
+
+[[operations]]
+name = "delete_assignee"
+method = "DELETE"
+path = "/api/v1/tasks/{task}/assignees/{user}"
+
+[[operations]]
+name = "create_task_comment"
+method = "PUT"
+path = "/api/v1/tasks/{task}/comments"
+body = { comment = "{comment_string}" }
+creates = { entity = "comment", symbol = "comment_new", path = "id" }
+
+[[operations]]
+name = "get_task_comment"
+method = "GET"
+path = "/api/v1/tasks/{task}/comments/{comment}"
+
+[[operations]]
+name = "update_task_comment"
+method = "POST"
+path = "/api/v1/tasks/{task}/comments/{comment}"
+body = {}
+
+[[operations]]
+name = "remove_task_comment"
+method = "DELETE"
+path = "/api/v1/tasks/{task}/comments/{comment}"
+
+[[operations]]
+name = "create_relation_between_two_tasks"
+method = "PUT"
+path = "/api/v1/tasks/{task}/relations"
+body = { other_task_id = "{task}", task_id = "{task}" }
+
+[[operations]]
+name = "remove_task_relation"
+method = "DELETE"
+path = "/api/v1/tasks/{task}/relations/{relation_kind}/{task_2}"
+body = { other_task_id = "{task}", task_id = "{task}" }
+
+[[operations]]
+name = "add_label_task"
+method = "PUT"
+path = "/api/v1/tasks/{task}/labels"
+body = { label_id = "{label}" }
+
+[[operations]]
+name = "remove_label_from_task"
+method = "DELETE"
+path = "/api/v1/tasks/{task}/labels/{label}"
+
+# Left out:
+#   GET /api/v1/labels: a list; reading single items is enough to see the state
+#   GET /api/v1/projects: a list; reading single items is enough to see the state
+#   GET /api/v1/projects/{id}/projectusers: a list; reading single items is enough to see the state
+#   GET /api/v1/projects/{id}/users: a list; reading single items is enough to see the state
+#   GET /api/v1/tasks: a list; reading single items is enough to see the state
+#   GET /api/v1/tasks/{taskID}/assignees: a list; reading single items is enough to see the state
+#   GET /api/v1/tasks/{taskID}/comments: a list; reading single items is enough to see the state
+#   GET /api/v1/tasks/{task}/labels: a list; reading single items is enough to see the state

@@ -7,6 +7,7 @@ One Canonicalizer is shared across the whole trace so IDs keep consistent placeh
 
 from __future__ import annotations
 
+import json
 from typing import Any, Callable
 
 from dupe.conform.diff import diff
@@ -25,6 +26,14 @@ def fixture_from_trace(trace: Trace, scope: dict[str, TableScope], ids: IdFormat
     steps = []
     for s in trace.steps:
         changes = diff(s.before.entities, s.after.entities, scope)
+        # New IDs are numbered by first appearance. Random IDs (UUIDs) would make that order a matter of luck when one
+        # request adds several rows, so the rows are put in order by what they hold, with IDs not seen before hidden.
+        def hidden(v: Any) -> Any:
+            if isinstance(v, str) and ids.full.match(v):  # an ID: by the name it has in both systems, or hidden if new
+                return c.mapping.get(v, "#")
+            return v
+        changes = sorted(changes, key=lambda ch: (ch.table, ch.kind, json.dumps(
+            [[hidden(x) for x in ch.key], {f: [hidden(x) for x in v] for f, v in sorted(ch.fields.items())}], default=str)))
         err = None
         if s.response.status >= 400:
             body = s.response.body

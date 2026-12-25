@@ -1,0 +1,388 @@
+{
+ "ingredient_foods": [
+  {
+   "id": "153b1d2b-8b50-485f-b28e-c47c83a0ad23",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.8",
+   "description": "Example description 3.8",
+   "label_id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "name_normalized": "example name 3 8",
+   "plural_name": "Example pluralName 3.8",
+   "plural_name_normalized": "example pluralname 3 8",
+   "on_hand": false
+  },
+  {
+   "id": "15fc8d4c-9d16-4698-9424-ae1450e65cf4",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.7",
+   "description": "Example description 3.7",
+   "label_id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "name_normalized": "example name 3 7",
+   "plural_name": "Example pluralName 3.7",
+   "plural_name_normalized": "example pluralname 3 7",
+   "on_hand": false
+  },
+  {
+   "id": "24e1df4c-662a-40bc-8f9d-16985ef4b129",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.27",
+   "description": "Example description 3.27",
+   "label_id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "name_normalized": "example name 3 27",
+   "plural_name": "Example pluralName 3.27",
+   "plural_name_normalized": "example pluralname 3 27",
+   "on_hand": false
+  },
+  {
+   "id": "3693edfc-75fa-4d72-abfa-1039b5493a1c",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.28",
+   "description": "Example description 3.28",
+   "label_id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "name_normalized": "example name 3 28",
+   "plural_name": "Example pluralName 3.28",
+   "plural_name_normalized": "example pluralname 3 28",
+   "on_hand": false
+  },
+  {
+   "id": "c2260abb-a23b-4a8f-a69d-0bbcd5f612e2",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.17",
+   "description": "Example description 3.17",
+   "label_id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "name_normalized": "example name 3 17",
+   "plural_name": "Example pluralName 3.17",
+   "plural_name_normalized": "example pluralname 3 17",
+   "on_hand": false
+  },
+  {
+   "id": "d7982159-be62-49c1-9654-e3837d4aa4cd",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.18",
+   "description": "Example description 3.18",
+   "label_id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "name_normalized": "example name 3 18",
+   "plural_name": "Example pluralName 3.18",
+   "plural_name_normalized": "example pluralname 3 18",
+   "on_hand": false
+  }
+ ],
+ "ingredient_units": [
+  {
+   "id": "10a2917a-9821-4158-9339-f65075e01230",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.26",
+   "description": "Example description 3.26",
+   "abbreviation": "Example abbreviation 3.26",
+   "fraction": false,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 26",
+   "abbreviation_normalized": "example abbreviation 3 26",
+   "plural_name": "Example pluralName 3.26",
+   "plural_name_normalized": "example pluralname 3 26",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  },
+  {
+   "id": "1d2cd9cd-482a-4bba-8e48-13f86fa55e1b",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.25",
+   "description": "Example description 3.25",
+   "abbreviation": "Example abbreviation 3.25",
+   "fraction": true,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 25",
+   "abbreviation_normalized": "example abbreviation 3 25",
+   "plural_name": "Example pluralName 3.25",
+   "plural_name_normalized": "example pluralname 3 25",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  },
+  {
+   "id": "a2b3bbcd-72d5-4d1d-b574-30fc9fb0fd39",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.5",
+   "description": "Example description 3.5",
+   "abbreviation": "Example abbreviation 3.5",
+   "fraction": true,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 5",
+   "abbreviation_normalized": "example abbreviation 3 5",
+   "plural_name": "Example pluralName 3.5",
+   "plural_name_normalized": "example pluralname 3 5",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  },
+  {
+   "id": "c4736e7c-4a24-4f62-86ab-d3891a05d910",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.15",
+   "description": "Example description 3.15",
+   "abbreviation": "Example abbreviation 3.15",
+   "fraction": true,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 15",
+   "abbreviation_normalized": "example abbreviation 3 15",
+   "plural_name": "Example pluralName 3.15",
+   "plural_name_normalized": "example pluralname 3 15",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  },
+  {
+   "id": "cabc0c3a-f9b6-47a8-a20f-964af514d75e",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.6",
+   "description": "Example description 3.6",
+   "abbreviation": "Example abbreviation 3.6",
+   "fraction": false,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 6",
+   "abbreviation_normalized": "example abbreviation 3 6",
+   "plural_name": "Example pluralName 3.6",
+   "plural_name_normalized": "example pluralname 3 6",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  },
+  {
+   "id": "e60d9f8d-a171-41b7-bd19-e4064820a232",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.16",
+   "description": "Example description 3.16",
+   "abbreviation": "Example abbreviation 3.16",
+   "fraction": false,
+   "use_abbreviation": false,
+   "name_normalized": "example name 3 16",
+   "abbreviation_normalized": "example abbreviation 3 16",
+   "plural_name": "Example pluralName 3.16",
+   "plural_name_normalized": "example pluralname 3 16",
+   "plural_abbreviation": "",
+   "plural_abbreviation_normalized": "",
+   "standard_quantity": null,
+   "standard_unit": null
+  }
+ ],
+ "multi_purpose_labels": [
+  {
+   "id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "name": "Example name 3.1",
+   "color": "1973ff 3.1",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229"
+  },
+  {
+   "id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "name": "Example name 3.11",
+   "color": "#959595",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229"
+  },
+  {
+   "id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "name": "Example name 3.21",
+   "color": "#959595",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229"
+  }
+ ],
+ "shopping_list_items": [
+  {
+   "id": "16dda9b5-f4ea-43a8-a73e-3969289897ee",
+   "shopping_list_id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": false,
+   "quantity": 1.5,
+   "note": "Example note 3.20",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  },
+  {
+   "id": "7424a9f8-f50a-499e-9568-744c2b55dce9",
+   "shopping_list_id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": false,
+   "quantity": 1.5,
+   "note": "Example note 3.10",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  },
+  {
+   "id": "7ead8581-253c-4acf-a293-f4320ce320b8",
+   "shopping_list_id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": true,
+   "quantity": 1.5,
+   "note": "Example note 3.29",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  },
+  {
+   "id": "b135f87e-ba27-4853-b5a9-632405e40e87",
+   "shopping_list_id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": true,
+   "quantity": 1.5,
+   "note": "Example note 3.19",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  },
+  {
+   "id": "d30df6c5-3a31-4ee2-a97f-23e1d801e2df",
+   "shopping_list_id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": false,
+   "quantity": 1.5,
+   "note": "Example note 3.30",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  },
+  {
+   "id": "f9dd7a17-2393-44ca-9e02-3c34e38ad975",
+   "shopping_list_id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "is_ingredient": true,
+   "position": 0,
+   "checked": true,
+   "quantity": 1.5,
+   "note": "Example note 3.9",
+   "is_food": false,
+   "unit_id": null,
+   "food_id": null,
+   "label_id": null
+  }
+ ],
+ "shopping_lists": [
+  {
+   "id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.22",
+   "user_id": "bb78d0c2-6644-42af-9cef-e3442504cfeb"
+  },
+  {
+   "id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.2",
+   "user_id": "bb78d0c2-6644-42af-9cef-e3442504cfeb"
+  },
+  {
+   "id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.12",
+   "user_id": "bb78d0c2-6644-42af-9cef-e3442504cfeb"
+  }
+ ],
+ "shopping_lists_multi_purpose_labels": [
+  {
+   "id": "00fe34fe-4d7a-4734-bde9-802d3854613d",
+   "shopping_list_id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "label_id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "position": 1
+  },
+  {
+   "id": "0777f430-ca06-4b18-8209-41ac46784699",
+   "shopping_list_id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "label_id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "position": 0
+  },
+  {
+   "id": "17769b96-83d9-4db7-8674-563ef1463a0d",
+   "shopping_list_id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "label_id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "position": 2
+  },
+  {
+   "id": "3f189cfa-f3ee-4846-a378-5c57ac7b9f3c",
+   "shopping_list_id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "label_id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "position": 0
+  },
+  {
+   "id": "447bb688-d82c-4369-a991-7e2636441500",
+   "shopping_list_id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "label_id": "25f8e028-1570-41c5-a486-fe2adf712029",
+   "position": 0
+  },
+  {
+   "id": "50aa05dd-d386-441a-ae8c-a1bf36df6cbe",
+   "shopping_list_id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "label_id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "position": 1
+  },
+  {
+   "id": "cd5f566f-7c63-46ec-ae57-7ddc91c7c271",
+   "shopping_list_id": "6c40ede2-20ba-4574-a1e4-d4eec146b867",
+   "label_id": "6e4a3d42-25db-4f19-a22f-b02c76ba5643",
+   "position": 1
+  },
+  {
+   "id": "d2898b48-3bcb-42ee-a03b-ff25fcb185d2",
+   "shopping_list_id": "0a6e209e-6257-4cdb-9c3c-de762dfcd94d",
+   "label_id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "position": 2
+  },
+  {
+   "id": "f4897dda-ecbf-4adb-a059-8a8d1a08646a",
+   "shopping_list_id": "a8bc1222-cd9d-46d1-bb35-43ddb2aa0fa5",
+   "label_id": "aa5de0f5-2b64-4a45-a7fc-5b661cf4d247",
+   "position": 2
+  }
+ ],
+ "tags": [
+  {
+   "id": "1358271b-18b2-4a04-8cc3-3450b581dcde",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.4",
+   "slug": "example-name-3-4"
+  },
+  {
+   "id": "302c585e-33a6-4ae9-ab2d-8d838e56a839",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.14",
+   "slug": "example-name-3-14"
+  },
+  {
+   "id": "4dffed58-6576-415c-887d-6a713c74baa0",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.24",
+   "slug": "example-name-3-24"
+  },
+  {
+   "id": "8afeb015-4989-4bf7-850f-01de3fe32fcc",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.3",
+   "slug": "example-name-3-3"
+  },
+  {
+   "id": "a1c930b9-2df1-4080-8fec-ba84a0c49153",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.13",
+   "slug": "example-name-3-13"
+  },
+  {
+   "id": "f8cdbacb-09a4-4dbc-9509-7a91fee93043",
+   "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 3.23",
+   "slug": "example-name-3-23"
+  }
+ ]
+}

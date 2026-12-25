@@ -1,0 +1,160 @@
+"""`dupe init`: a first app file for a new app, from its API description, its database and the running app."""
+
+from __future__ import annotations
+
+import json
+import re
+
+import typer
+
+from dupe.cli.root import app
+
+
+def _login(url: str, path: str, body: str, token_path: str, form: bool = False) -> str:
+    import httpx
+
+    from dupe.symbols import dig
+
+    sent = json.loads(body)
+    r = httpx.post(url.rstrip("/") + path, **({"data": sent} if form else {"json": sent}), timeout=30)
+    if r.status_code >= 400:
+        raise typer.BadParameter(f"login at {path} answered {r.status_code}: {r.text[:200]}")
+    return str(dig(r.json(), token_path))
+
+
+@app.command("init")
+def init(name: str,
+         spec: str = typer.Option(..., help="The app's OpenAPI description: a file or a URL (JSON or YAML)."),
+         url: str = typer.Option(..., help="Where the running app answers, as seen from where Dupe runs."),
+         dsn: str = typer.Option("", help="Postgres DSN to the maintenance database (postgres), with rights to create databases."),
+         db: str = typer.Option("", help="The app's database name."),
+         include: list[str] = typer.Option([], help="Keep only paths that start with this (after the common prefix); repeatable."),
+         exclude: list[str] = typer.Option([], help="Leave out paths that contain this; repeatable."),
+         header: str = typer.Option("Authorization", help="The header that carries the login."),
+         value: str = typer.Option("Bearer {token}", help="The header's value; {token} is replaced."),
+         token: str = typer.Option("", help="A fixed token for a local test instance."),
+         login_path: str = typer.Option("", help="Or: a path that answers a login with a token, such as /api/v1/login."),
+         login_body: str = typer.Option("", help="The login's JSON body."),
+         login_form: bool = typer.Option(False, help="Send the login body as a form (OAuth2 password logins), not as JSON."),
+         token_path: str = typer.Option("token", help="Where the token is in the login's answer."),
+         force: bool = typer.Option(False, help="Replace an existing app file.")) -> None:
+    """Write apps/<name>/app.toml from the app's API description, database and answers. Check the GUESS lines after."""
+    import httpx
+
+    from dupe.app import apps_dir, parse_app
+    from dupe.onboard import draft as D
+    from dupe.onboard import probe as P
+    from dupe.onboard.spec import load, parse
+
+    target = apps_dir() / name / "app.toml"
+    if target.exists() and not force:
+        raise typer.BadParameter(f"{target} exists; add --force to replace it")
+    s = parse(load(spec))
+    ops = D.select(s, include, exclude)
+    if not ops:
+        raise typer.BadParameter("no operation is left after --include and --exclude")
+    d = D.draft(ops)
+    notes: list[str] = [f"From {len(ops)} of the {len(s.ops)} operations in the description ({s.title or 'untitled'} {s.version})."]
+
+    settings: dict[str, dict] = {"http": {"base_url": url}}
+    lists = sorted((op.path for op in ops if op.method == "GET" and not op.path.rstrip("/").endswith("}")), key=len)
+    settings["http"]["ready"] = {"path": lists[0] if lists else "/"}
+    auth: dict[str, str] = {}
+    if login_path:
+        sent = json.loads(login_body or "{}")
+        settings["auth.admin"] = {"request": {"method": "POST", "path": login_path, ("form" if login_form else "body"): sent},
+                                  "token": token_path, "header": header, "value": value, "after_reset": True}
+        auth = {header: value.replace("{token}", _login(url, login_path, login_body or "{}", token_path, login_form))}
+    elif token:
+        settings["auth.admin"] = {"token": token, "header": header, "value": value}
+        auth = {header: value.replace("{token}", token)}
+    else:
+        notes.append("No login given: every request is sent without one. Add [auth.admin] if the app needs it.")
+
+    tables: dict[str, dict] = {}
+    if dsn and db:
+        settings["database"] = {"admin_dsn": dsn, "name": db}
+        found = P.db_tables(dsn, db)
+        tables = P.pick_tables(found, list(d.entities))
+        ids = P.id_style(dsn, db, {t: found[t] for t in tables})
+        if ids.pop("# GUESS", None):
+            notes.append("GUESS [ids]: the tables were empty, so the form of IDs could not be seen.")
+        settings["ids"] = ids
+        real = P.real_values(dsn, db, found, d.values)
+        d.values.update(real)
+        if real:
+            notes.append(f"Real values from the database for {', '.join(real)}: they must name something that exists.")
+        notes.append(f"{len(tables)} of the {len(found)} tables in the database are watched.")
+    else:
+        notes.append("No database given: add [database] and [tables] before recording.")
+
+    item = next((op for op in d.operations if op["method"] == "GET" and "{" in op["path"]), None)
+    if item:
+        made_up = "999999" if settings.get("ids", {}).get("style", "serial") == "serial" else "7d4c3f0e-1b2a-4c5d-8e9f-0a1b2c3d4e5f"  # a valid version-4 UUID
+        path = item["path"]
+        while "{" in path:
+            path = path[:path.index("{")] + made_up + path[path.index("}") + 1:]
+        try:
+            r = httpx.get(url.rstrip("/") + path, headers=auth, timeout=30)
+            settings["errors"] = P.error_fields(r.json())
+            notes.append(f"Errors: from the answer to GET {path} ({r.status_code}).")
+        except (httpx.HTTPError, ValueError) as e:
+            notes.append(f"GUESS [errors]: GET {path} gave no JSON answer ({e.__class__.__name__}).")
+
+    text = D.write(name, s.version or "unknown", d, settings, tables, notes)
+    target.parent.mkdir(parents=True, exist_ok=True)
+    parse_app(text, target.parent)  # refuse to write a file the rest of Dupe could not read
+    target.write_text(text, encoding="utf-8")
+    typer.echo(f"wrote {target.as_posix()}: {len(d.operations)} operations, {len(d.entities)} entities, {len(tables)} tables")
+    for n in notes:
+        typer.echo(f"  {n}")
+    if d.skipped:
+        typer.echo(f"  {len(d.skipped)} operations left out (listed at the end of the file)")
+    typer.echo(f"next: dupe app-check {name}")
+
+
+
+@app.command("app-stores")
+def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; the last one is the exam's."),
+               watch_store: str = typer.Option("s1", help="The store every operation is tried on, to find what to watch."),
+               watch_only: bool = typer.Option(False, help="Keep the stores; only find again what to watch and what to ignore.")) -> None:
+    """Make stores for a new app through its own API, and find which tables to watch. Needs `dupe app-base` first."""
+    from dupe.adapters.http_app import HttpAppDriver, save_seed_facts, save_seed_state
+    from dupe.adapters.seeding import base_name, build_seed
+    from dupe.app import load_app
+    from dupe.onboard import probe as P
+    from dupe.onboard import stores as S
+
+    spec = load_app(name)
+    d = HttpAppDriver(spec)
+    if not d.db.has_snapshot(base_name(name)):
+        raise typer.BadParameter(f"run `dupe app-base {name}` on the freshly installed app first")
+    found = P.db_tables(spec.setting("PG", spec.database["admin_dsn"]), spec.database["name"])
+    typer.echo("kinds that no operation creates:")
+    existing = S.existing_ids(d, list(found), typer.echo)
+    spec.seeds_dir.mkdir(parents=True, exist_ok=True)
+    for k in range(1, stores + 1) if not watch_only else ():
+        plan = S.plan_store(d, k, 2 + k % 2, existing, typer.echo)
+        if not plan["steps"]:
+            raise typer.BadParameter("no entity could be created: check the create operations and their bodies")
+        (spec.seeds_dir / f"s{k}.plan.toml").write_text(S.plan_toml(plan), encoding="utf-8")
+        build_seed(d, f"s{k}")
+        typer.echo(f"s{k}: {plan['description']}")
+    typer.echo(f"trying every operation twice on {watch_store}:")
+    changed, restless, noisy = S.watch(d, watch_store, list(found), typer.echo)
+    tables = S.watched(found, changed, restless)
+    path = spec.root / "app.toml"
+    path.write_text(S.set_ignored(S.rewrite_tables(path.read_text(encoding="utf-8"), tables), noisy), encoding="utf-8")
+    if noisy:
+        typer.echo(f"answer fields left out of comparisons, because they differ between two identical requests: {', '.join(sorted(noisy))}")
+    from dupe.app import _load
+    _load.cache_clear()
+    spec = load_app(name)
+    d = HttpAppDriver(spec)
+    for k in sorted(int(m.group(1)) for p in spec.seeds_dir.glob("s*.json") if (m := re.fullmatch(r"s(\d+)\.json", p.name))):
+        d.reset(f"s{k}")
+        save_seed_state(d, f"s{k}")
+        save_seed_facts(d, f"s{k}")
+    dropped = {t: sorted(c) for t, c in restless.items() if t in tables and c}
+    typer.echo(f"watching {len(tables)} tables: {', '.join(tables)}" + (f"; left out because they change by themselves: {dropped}" if dropped else ""))
+    typer.echo(f"next: dupe build {name}")

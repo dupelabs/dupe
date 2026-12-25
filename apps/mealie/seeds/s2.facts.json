@@ -1,0 +1,747 @@
+{
+ "reads": {
+  "/api/households/shopping/lists/e701df61-c36f-4762-8f85-f31edabde501": {
+   "name": "Example name 2.2",
+   "extras": {},
+   "createdAt": "2026-12-25T15:02:55.041732Z",
+   "updatedAt": "2026-12-25T15:02:56.001155Z",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "userId": "bb78d0c2-6644-42af-9cef-e3442504cfeb",
+   "id": "e701df61-c36f-4762-8f85-f31edabde501",
+   "listItems": [
+    {
+     "quantity": 1.5,
+     "unit": null,
+     "food": null,
+     "referencedRecipe": null,
+     "note": "Example note 2.9",
+     "display": "1 \u00b9/\u2082 Example note 2.9",
+     "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+     "checked": false,
+     "position": 0,
+     "foodId": null,
+     "labelId": null,
+     "unitId": null,
+     "extras": {},
+     "id": "b8743258-6e04-41f9-acef-8922332fbf2d",
+     "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+     "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+     "label": null,
+     "recipeReferences": [],
+     "createdAt": "2026-12-25T15:02:55.833492Z",
+     "updatedAt": "2026-12-25T15:02:55.833499Z"
+    },
+    {
+     "quantity": 1.5,
+     "unit": null,
+     "food": null,
+     "referencedRecipe": null,
+     "note": "Example note 2.10",
+     "display": "1 \u00b9/\u2082 Example note 2.10",
+     "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+     "checked": true,
+     "position": 0,
+     "foodId": null,
+     "labelId": null,
+     "unitId": null,
+     "extras": {},
+     "id": "6a9241c8-a5b8-4369-9209-7ff7fefa5778",
+     "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+     "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+     "label": null,
+     "recipeReferences": [],
+     "createdAt": "2026-12-25T15:02:55.998764Z",
+     "updatedAt": "2026-12-25T15:02:55.998772Z"
+    }
+   ],
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "recipeReferences": [],
+   "labelSettings": [
+    {
+     "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+     "labelId": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+     "position": 0,
+     "id": "24b28d3d-9777-4bd0-b809-db98feee3a6d",
+     "label": {
+      "name": "Example name 2.1",
+      "color": "1973ff 2.1",
+      "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+      "id": "1d23f5d7-0ed8-430b-9130-4d408330a011"
+     }
+    },
+    {
+     "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+     "labelId": "0308f78c-d478-450f-9abf-adb64249d75b",
+     "position": 1,
+     "id": "25184cf1-ddba-478f-ae15-c91fa81bccf2",
+     "label": {
+      "name": "Example name 2.11",
+      "color": "#959595",
+      "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+      "id": "0308f78c-d478-450f-9abf-adb64249d75b"
+     }
+    }
+   ]
+  },
+  "/api/households/shopping/lists/9853b2e3-503e-4b6a-847a-b920e180f970": {
+   "name": "Example name 2.12",
+   "extras": {},
+   "createdAt": "2026-12-25T15:02:56.254029Z",
+   "updatedAt": "2026-12-25T15:02:57.148690Z",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "userId": "bb78d0c2-6644-42af-9cef-e3442504cfeb",
+   "id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+   "listItems": [
+    {
+     "quantity": 1.5,
+     "unit": null,
+     "food": null,
+     "referencedRecipe": null,
+     "note": "Example note 2.19",
+     "display": "1 \u00b9/\u2082 Example note 2.19",
+     "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+     "checked": false,
+     "position": 0,
+     "foodId": null,
+     "labelId": null,
+     "unitId": null,
+     "extras": {},
+     "id": "b064677f-49de-408e-a621-014c4cb0cf5f",
+     "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+     "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+     "label": null,
+     "recipeReferences": [],
+     "createdAt": "2026-12-25T15:02:57.017028Z",
+     "updatedAt": "2026-12-25T15:02:57.017037Z"
+    },
+    {
+     "quantity": 1.5,
+     "unit": null,
+     "food": null,
+     "referencedRecipe": null,
+     "note": "Example note 2.20",
+     "display": "1 \u00b9/\u2082 Example note 2.20",
+     "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+     "checked": true,
+     "position": 0,
+     "foodId": null,
+     "labelId": null,
+     "unitId": null,
+     "extras": {},
+     "id": "02ec6dc8-ad30-40a6-bfa0-3c0981d3c5c5",
+     "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+     "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+     "label": null,
+     "recipeReferences": [],
+     "createdAt": "2026-12-25T15:02:57.146568Z",
+     "updatedAt": "2026-12-25T15:02:57.146574Z"
+    }
+   ],
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "recipeReferences": [],
+   "labelSettings": [
+    {
+     "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+     "labelId": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+     "position": 0,
+     "id": "9eccc03f-0519-4377-a253-bac52d444927",
+     "label": {
+      "name": "Example name 2.1",
+      "color": "1973ff 2.1",
+      "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+      "id": "1d23f5d7-0ed8-430b-9130-4d408330a011"
+     }
+    },
+    {
+     "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+     "labelId": "0308f78c-d478-450f-9abf-adb64249d75b",
+     "position": 1,
+     "id": "f92b0316-5bcc-48df-913d-dfc49034a936",
+     "label": {
+      "name": "Example name 2.11",
+      "color": "#959595",
+      "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+      "id": "0308f78c-d478-450f-9abf-adb64249d75b"
+     }
+    }
+   ]
+  },
+  "/api/households/shopping/items/b8743258-6e04-41f9-acef-8922332fbf2d": {
+   "quantity": 1.5,
+   "unit": null,
+   "food": null,
+   "referencedRecipe": null,
+   "note": "Example note 2.9",
+   "display": "1 \u00b9/\u2082 Example note 2.9",
+   "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+   "checked": false,
+   "position": 0,
+   "foodId": null,
+   "labelId": null,
+   "unitId": null,
+   "extras": {},
+   "id": "b8743258-6e04-41f9-acef-8922332fbf2d",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "label": null,
+   "recipeReferences": [],
+   "createdAt": "2026-12-25T15:02:55.833492Z",
+   "updatedAt": "2026-12-25T15:02:55.833499Z"
+  },
+  "/api/households/shopping/items/6a9241c8-a5b8-4369-9209-7ff7fefa5778": {
+   "quantity": 1.5,
+   "unit": null,
+   "food": null,
+   "referencedRecipe": null,
+   "note": "Example note 2.10",
+   "display": "1 \u00b9/\u2082 Example note 2.10",
+   "shoppingListId": "e701df61-c36f-4762-8f85-f31edabde501",
+   "checked": true,
+   "position": 0,
+   "foodId": null,
+   "labelId": null,
+   "unitId": null,
+   "extras": {},
+   "id": "6a9241c8-a5b8-4369-9209-7ff7fefa5778",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "label": null,
+   "recipeReferences": [],
+   "createdAt": "2026-12-25T15:02:55.998764Z",
+   "updatedAt": "2026-12-25T15:02:55.998772Z"
+  },
+  "/api/households/shopping/items/b064677f-49de-408e-a621-014c4cb0cf5f": {
+   "quantity": 1.5,
+   "unit": null,
+   "food": null,
+   "referencedRecipe": null,
+   "note": "Example note 2.19",
+   "display": "1 \u00b9/\u2082 Example note 2.19",
+   "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+   "checked": false,
+   "position": 0,
+   "foodId": null,
+   "labelId": null,
+   "unitId": null,
+   "extras": {},
+   "id": "b064677f-49de-408e-a621-014c4cb0cf5f",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "label": null,
+   "recipeReferences": [],
+   "createdAt": "2026-12-25T15:02:57.017028Z",
+   "updatedAt": "2026-12-25T15:02:57.017037Z"
+  },
+  "/api/households/shopping/items/02ec6dc8-ad30-40a6-bfa0-3c0981d3c5c5": {
+   "quantity": 1.5,
+   "unit": null,
+   "food": null,
+   "referencedRecipe": null,
+   "note": "Example note 2.20",
+   "display": "1 \u00b9/\u2082 Example note 2.20",
+   "shoppingListId": "9853b2e3-503e-4b6a-847a-b920e180f970",
+   "checked": true,
+   "position": 0,
+   "foodId": null,
+   "labelId": null,
+   "unitId": null,
+   "extras": {},
+   "id": "02ec6dc8-ad30-40a6-bfa0-3c0981d3c5c5",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "householdId": "633eb73c-fefe-4082-8e0d-823c1b11e7f6",
+   "label": null,
+   "recipeReferences": [],
+   "createdAt": "2026-12-25T15:02:57.146568Z",
+   "updatedAt": "2026-12-25T15:02:57.146574Z"
+  },
+  "/api/groups/labels/1d23f5d7-0ed8-430b-9130-4d408330a011": {
+   "name": "Example name 2.1",
+   "color": "1973ff 2.1",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "id": "1d23f5d7-0ed8-430b-9130-4d408330a011"
+  },
+  "/api/groups/labels/0308f78c-d478-450f-9abf-adb64249d75b": {
+   "name": "Example name 2.11",
+   "color": "#959595",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "id": "0308f78c-d478-450f-9abf-adb64249d75b"
+  },
+  "/api/organizers/tags/c6c5cd03-292f-4d02-a76f-997c3756a273": {
+   "id": "c6c5cd03-292f-4d02-a76f-997c3756a273",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 2.3",
+   "slug": "example-name-2-3",
+   "recipeCount": 0,
+   "recipes": []
+  },
+  "/api/organizers/tags/f037a31f-b86d-4d71-95d0-396649056a15": {
+   "id": "f037a31f-b86d-4d71-95d0-396649056a15",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 2.4",
+   "slug": "example-name-2-4",
+   "recipeCount": 0,
+   "recipes": []
+  },
+  "/api/organizers/tags/b382983b-1cb7-4466-86d1-6405143d155c": {
+   "id": "b382983b-1cb7-4466-86d1-6405143d155c",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 2.13",
+   "slug": "example-name-2-13",
+   "recipeCount": 0,
+   "recipes": []
+  },
+  "/api/organizers/tags/5ac74fa3-d29d-471a-bb0d-9a86116bd9ba": {
+   "id": "5ac74fa3-d29d-471a-bb0d-9a86116bd9ba",
+   "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+   "name": "Example name 2.14",
+   "slug": "example-name-2-14",
+   "recipeCount": 0,
+   "recipes": []
+  },
+  "/api/foods/43109781-e0ce-4d66-b8a1-8943f2d8339b": {
+   "id": "43109781-e0ce-4d66-b8a1-8943f2d8339b",
+   "name": "Example name 2.7",
+   "pluralName": "Example pluralName 2.7",
+   "description": "Example description 2.7",
+   "extras": {},
+   "labelId": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+   "aliases": [],
+   "substitutions": [],
+   "householdsWithIngredientFood": [],
+   "label": {
+    "name": "Example name 2.1",
+    "color": "1973ff 2.1",
+    "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+    "id": "1d23f5d7-0ed8-430b-9130-4d408330a011"
+   },
+   "recipeCount": 0,
+   "createdAt": "2026-12-25T15:02:55.594656Z",
+   "updatedAt": "2026-12-25T15:02:55.594659Z"
+  },
+  "/api/foods/6489dd30-9e0b-4d6c-9a61-7d3c18a25fa4": {
+   "id": "6489dd30-9e0b-4d6c-9a61-7d3c18a25fa4",
+   "name": "Example name 2.8",
+   "pluralName": "Example pluralName 2.8",
+   "description": "Example description 2.8",
+   "extras": {},
+   "labelId": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+   "aliases": [],
+   "substitutions": [],
+   "householdsWithIngredientFood": [],
+   "label": {
+    "name": "Example name 2.1",
+    "color": "1973ff 2.1",
+    "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+    "id": "1d23f5d7-0ed8-430b-9130-4d408330a011"
+   },
+   "recipeCount": 0,
+   "createdAt": "2026-12-25T15:02:55.699068Z",
+   "updatedAt": "2026-12-25T15:02:55.699071Z"
+  },
+  "/api/foods/489315e3-d346-464d-9898-846753e80a20": {
+   "id": "489315e3-d346-464d-9898-846753e80a20",
+   "name": "Example name 2.17",
+   "pluralName": "Example pluralName 2.17",
+   "description": "Example description 2.17",
+   "extras": {},
+   "labelId": "0308f78c-d478-450f-9abf-adb64249d75b",
+   "aliases": [],
+   "substitutions": [],
+   "householdsWithIngredientFood": [],
+   "label": {
+    "name": "Example name 2.11",
+    "color": "#959595",
+    "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+    "id": "0308f78c-d478-450f-9abf-adb64249d75b"
+   },
+   "recipeCount": 0,
+   "createdAt": "2026-12-25T15:02:56.776124Z",
+   "updatedAt": "2026-12-25T15:02:56.776127Z"
+  },
+  "/api/foods/e9913e98-768f-4356-b327-7c0a2abd6fc2": {
+   "id": "e9913e98-768f-4356-b327-7c0a2abd6fc2",
+   "name": "Example name 2.18",
+   "pluralName": "Example pluralName 2.18",
+   "description": "Example description 2.18",
+   "extras": {},
+   "labelId": "0308f78c-d478-450f-9abf-adb64249d75b",
+   "aliases": [],
+   "substitutions": [],
+   "householdsWithIngredientFood": [],
+   "label": {
+    "name": "Example name 2.11",
+    "color": "#959595",
+    "groupId": "ad221f38-150f-431c-985a-72604c0e9229",
+    "id": "0308f78c-d478-450f-9abf-adb64249d75b"
+   },
+   "recipeCount": 0,
+   "createdAt": "2026-12-25T15:02:56.878011Z",
+   "updatedAt": "2026-12-25T15:02:56.878014Z"
+  },
+  "/api/units/b1f94e60-80ff-426a-8f9a-a3b380729d1b": {
+   "id": "b1f94e60-80ff-426a-8f9a-a3b380729d1b",
+   "name": "Example name 2.5",
+   "pluralName": "Example pluralName 2.5",
+   "description": "Example description 2.5",
+   "extras": {},
+   "fraction": false,
+   "abbreviation": "Example abbreviation 2.5",
+   "pluralAbbreviation": "",
+   "useAbbreviation": false,
+   "aliases": [],
+   "standardQuantity": null,
+   "standardUnit": null,
+   "createdAt": "2026-12-25T15:02:55.390705Z",
+   "updatedAt": "2026-12-25T15:02:55.390709Z"
+  },
+  "/api/units/1984ba85-b1c8-4eeb-a64d-875da4167419": {
+   "id": "1984ba85-b1c8-4eeb-a64d-875da4167419",
+   "name": "Example name 2.6",
+   "pluralName": "Example pluralName 2.6",
+   "description": "Example description 2.6",
+   "extras": {},
+   "fraction": true,
+   "abbreviation": "Example abbreviation 2.6",
+   "pluralAbbreviation": "",
+   "useAbbreviation": false,
+   "aliases": [],
+   "standardQuantity": null,
+   "standardUnit": null,
+   "createdAt": "2026-12-25T15:02:55.493259Z",
+   "updatedAt": "2026-12-25T15:02:55.493264Z"
+  },
+  "/api/units/600d642f-c825-4410-ac32-b012b1a77744": {
+   "id": "600d642f-c825-4410-ac32-b012b1a77744",
+   "name": "Example name 2.15",
+   "pluralName": "Example pluralName 2.15",
+   "description": "Example description 2.15",
+   "extras": {},
+   "fraction": false,
+   "abbreviation": "Example abbreviation 2.15",
+   "pluralAbbreviation": "",
+   "useAbbreviation": false,
+   "aliases": [],
+   "standardQuantity": null,
+   "standardUnit": null,
+   "createdAt": "2026-12-25T15:02:56.591912Z",
+   "updatedAt": "2026-12-25T15:02:56.591915Z"
+  },
+  "/api/units/5d622597-b8c8-45ca-a76a-e4ba9ac777d7": {
+   "id": "5d622597-b8c8-45ca-a76a-e4ba9ac777d7",
+   "name": "Example name 2.16",
+   "pluralName": "Example pluralName 2.16",
+   "description": "Example description 2.16",
+   "extras": {},
+   "fraction": true,
+   "abbreviation": "Example abbreviation 2.16",
+   "pluralAbbreviation": "",
+   "useAbbreviation": false,
+   "aliases": [],
+   "standardQuantity": null,
+   "standardUnit": null,
+   "createdAt": "2026-12-25T15:02:56.693247Z",
+   "updatedAt": "2026-12-25T15:02:56.693251Z"
+  }
+ },
+ "rows": {
+  "ingredient_foods": [
+   {
+    "created_at": "2026-12-25T15:02:55.594656",
+    "update_at": "2026-12-25T15:02:55.594659",
+    "id": "43109781-e0ce-4d66-b8a1-8943f2d8339b",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.7",
+    "description": "Example description 2.7",
+    "label_id": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "name_normalized": "example name 2 7",
+    "plural_name": "Example pluralName 2.7",
+    "plural_name_normalized": "example pluralname 2 7",
+    "on_hand": false
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.776124",
+    "update_at": "2026-12-25T15:02:56.776127",
+    "id": "489315e3-d346-464d-9898-846753e80a20",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.17",
+    "description": "Example description 2.17",
+    "label_id": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "name_normalized": "example name 2 17",
+    "plural_name": "Example pluralName 2.17",
+    "plural_name_normalized": "example pluralname 2 17",
+    "on_hand": false
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.699068",
+    "update_at": "2026-12-25T15:02:55.699071",
+    "id": "6489dd30-9e0b-4d6c-9a61-7d3c18a25fa4",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.8",
+    "description": "Example description 2.8",
+    "label_id": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "name_normalized": "example name 2 8",
+    "plural_name": "Example pluralName 2.8",
+    "plural_name_normalized": "example pluralname 2 8",
+    "on_hand": false
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.878011",
+    "update_at": "2026-12-25T15:02:56.878014",
+    "id": "e9913e98-768f-4356-b327-7c0a2abd6fc2",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.18",
+    "description": "Example description 2.18",
+    "label_id": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "name_normalized": "example name 2 18",
+    "plural_name": "Example pluralName 2.18",
+    "plural_name_normalized": "example pluralname 2 18",
+    "on_hand": false
+   }
+  ],
+  "ingredient_units": [
+   {
+    "created_at": "2026-12-25T15:02:55.493259",
+    "update_at": "2026-12-25T15:02:55.493264",
+    "id": "1984ba85-b1c8-4eeb-a64d-875da4167419",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.6",
+    "description": "Example description 2.6",
+    "abbreviation": "Example abbreviation 2.6",
+    "fraction": true,
+    "use_abbreviation": false,
+    "name_normalized": "example name 2 6",
+    "abbreviation_normalized": "example abbreviation 2 6",
+    "plural_name": "Example pluralName 2.6",
+    "plural_name_normalized": "example pluralname 2 6",
+    "plural_abbreviation": "",
+    "plural_abbreviation_normalized": "",
+    "standard_quantity": null,
+    "standard_unit": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.693247",
+    "update_at": "2026-12-25T15:02:56.693251",
+    "id": "5d622597-b8c8-45ca-a76a-e4ba9ac777d7",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.16",
+    "description": "Example description 2.16",
+    "abbreviation": "Example abbreviation 2.16",
+    "fraction": true,
+    "use_abbreviation": false,
+    "name_normalized": "example name 2 16",
+    "abbreviation_normalized": "example abbreviation 2 16",
+    "plural_name": "Example pluralName 2.16",
+    "plural_name_normalized": "example pluralname 2 16",
+    "plural_abbreviation": "",
+    "plural_abbreviation_normalized": "",
+    "standard_quantity": null,
+    "standard_unit": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.591912",
+    "update_at": "2026-12-25T15:02:56.591915",
+    "id": "600d642f-c825-4410-ac32-b012b1a77744",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.15",
+    "description": "Example description 2.15",
+    "abbreviation": "Example abbreviation 2.15",
+    "fraction": false,
+    "use_abbreviation": false,
+    "name_normalized": "example name 2 15",
+    "abbreviation_normalized": "example abbreviation 2 15",
+    "plural_name": "Example pluralName 2.15",
+    "plural_name_normalized": "example pluralname 2 15",
+    "plural_abbreviation": "",
+    "plural_abbreviation_normalized": "",
+    "standard_quantity": null,
+    "standard_unit": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.390705",
+    "update_at": "2026-12-25T15:02:55.390709",
+    "id": "b1f94e60-80ff-426a-8f9a-a3b380729d1b",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.5",
+    "description": "Example description 2.5",
+    "abbreviation": "Example abbreviation 2.5",
+    "fraction": false,
+    "use_abbreviation": false,
+    "name_normalized": "example name 2 5",
+    "abbreviation_normalized": "example abbreviation 2 5",
+    "plural_name": "Example pluralName 2.5",
+    "plural_name_normalized": "example pluralname 2 5",
+    "plural_abbreviation": "",
+    "plural_abbreviation_normalized": "",
+    "standard_quantity": null,
+    "standard_unit": null
+   }
+  ],
+  "multi_purpose_labels": [
+   {
+    "created_at": "2026-12-25T15:02:56.118157",
+    "update_at": "2026-12-25T15:02:56.118160",
+    "id": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "name": "Example name 2.11",
+    "color": "#959595",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229"
+   },
+   {
+    "created_at": "2026-12-25T15:02:54.925054",
+    "update_at": "2026-12-25T15:02:54.925060",
+    "id": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "name": "Example name 2.1",
+    "color": "1973ff 2.1",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229"
+   }
+  ],
+  "shopping_list_items": [
+   {
+    "created_at": "2026-12-25T15:02:57.146568",
+    "update_at": "2026-12-25T15:02:57.146574",
+    "id": "02ec6dc8-ad30-40a6-bfa0-3c0981d3c5c5",
+    "shopping_list_id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "is_ingredient": true,
+    "position": 0,
+    "checked": true,
+    "quantity": 1.5,
+    "note": "Example note 2.20",
+    "is_food": false,
+    "unit_id": null,
+    "food_id": null,
+    "label_id": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.998764",
+    "update_at": "2026-12-25T15:02:55.998772",
+    "id": "6a9241c8-a5b8-4369-9209-7ff7fefa5778",
+    "shopping_list_id": "e701df61-c36f-4762-8f85-f31edabde501",
+    "is_ingredient": true,
+    "position": 0,
+    "checked": true,
+    "quantity": 1.5,
+    "note": "Example note 2.10",
+    "is_food": false,
+    "unit_id": null,
+    "food_id": null,
+    "label_id": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:57.017028",
+    "update_at": "2026-12-25T15:02:57.017037",
+    "id": "b064677f-49de-408e-a621-014c4cb0cf5f",
+    "shopping_list_id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "is_ingredient": true,
+    "position": 0,
+    "checked": false,
+    "quantity": 1.5,
+    "note": "Example note 2.19",
+    "is_food": false,
+    "unit_id": null,
+    "food_id": null,
+    "label_id": null
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.833492",
+    "update_at": "2026-12-25T15:02:55.833499",
+    "id": "b8743258-6e04-41f9-acef-8922332fbf2d",
+    "shopping_list_id": "e701df61-c36f-4762-8f85-f31edabde501",
+    "is_ingredient": true,
+    "position": 0,
+    "checked": false,
+    "quantity": 1.5,
+    "note": "Example note 2.9",
+    "is_food": false,
+    "unit_id": null,
+    "food_id": null,
+    "label_id": null
+   }
+  ],
+  "shopping_lists": [
+   {
+    "created_at": "2026-12-25T15:02:56.254029",
+    "update_at": "2026-12-25T15:02:57.148690",
+    "id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.12",
+    "user_id": "bb78d0c2-6644-42af-9cef-e3442504cfeb"
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.041732",
+    "update_at": "2026-12-25T15:02:56.001155",
+    "id": "e701df61-c36f-4762-8f85-f31edabde501",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.2",
+    "user_id": "bb78d0c2-6644-42af-9cef-e3442504cfeb"
+   }
+  ],
+  "shopping_lists_multi_purpose_labels": [
+   {
+    "created_at": "2026-12-25T15:02:55.088161",
+    "update_at": "2026-12-25T15:02:55.088167",
+    "id": "24b28d3d-9777-4bd0-b809-db98feee3a6d",
+    "shopping_list_id": "e701df61-c36f-4762-8f85-f31edabde501",
+    "label_id": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "position": 0
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.173337",
+    "update_at": "2026-12-25T15:02:56.173346",
+    "id": "25184cf1-ddba-478f-ae15-c91fa81bccf2",
+    "shopping_list_id": "e701df61-c36f-4762-8f85-f31edabde501",
+    "label_id": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "position": 1
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.296012",
+    "update_at": "2026-12-25T15:02:56.296018",
+    "id": "9eccc03f-0519-4377-a253-bac52d444927",
+    "shopping_list_id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "label_id": "1d23f5d7-0ed8-430b-9130-4d408330a011",
+    "position": 0
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.296022",
+    "update_at": "2026-12-25T15:02:56.296023",
+    "id": "f92b0316-5bcc-48df-913d-dfc49034a936",
+    "shopping_list_id": "9853b2e3-503e-4b6a-847a-b920e180f970",
+    "label_id": "0308f78c-d478-450f-9abf-adb64249d75b",
+    "position": 1
+   }
+  ],
+  "tags": [
+   {
+    "created_at": "2026-12-25T15:02:56.486961",
+    "update_at": "2026-12-25T15:02:56.486964",
+    "id": "5ac74fa3-d29d-471a-bb0d-9a86116bd9ba",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.14",
+    "slug": "example-name-2-14"
+   },
+   {
+    "created_at": "2026-12-25T15:02:56.384076",
+    "update_at": "2026-12-25T15:02:56.384078",
+    "id": "b382983b-1cb7-4466-86d1-6405143d155c",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.13",
+    "slug": "example-name-2-13"
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.172199",
+    "update_at": "2026-12-25T15:02:55.172202",
+    "id": "c6c5cd03-292f-4d02-a76f-997c3756a273",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.3",
+    "slug": "example-name-2-3"
+   },
+   {
+    "created_at": "2026-12-25T15:02:55.280070",
+    "update_at": "2026-12-25T15:02:55.280073",
+    "id": "f037a31f-b86d-4d71-95d0-396649056a15",
+    "group_id": "ad221f38-150f-431c-985a-72604c0e9229",
+    "name": "Example name 2.4",
+    "slug": "example-name-2-4"
+   }
+  ]
+ },
+ "facts": {}
+}
