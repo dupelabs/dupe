@@ -8,7 +8,7 @@ import '../styles/global.css';
 import Logo from '../components/Logo.astro';
 import { Image } from 'astro:assets';
 import night from '../assets/art/night.png';
-import { ANNOUNCE, AREAS, REPO, projects } from '../entries';
+import { ANNOUNCE, AREAS, REPO, X, projects } from '../entries';
 
 interface Props {
   title: string; description: string;
@@ -21,7 +21,9 @@ const path = Astro.url.pathname;
 const url = new URL(path, Astro.site);
 const at = (p: string) => new URL(p, Astro.site).href;
 // Facts for search engines (schema.org)
-const lab = { '@type': 'Organization', '@id': at('/#lab'), name: 'Dupe Labs', url: at('/'), logo: at('/brand/avatar.png'), sameAs: [REPO.replace(/\/[^/]*$/, '')] };
+const lab = { '@type': 'Organization', '@id': at('/#lab'), name: 'Dupe Labs', alternateName: ['Dupe', 'dupelabs'], url: at('/'), logo: at('/brand/avatar.png'),
+  description: 'An AI research lab that builds faithful copies of real software, so AI agents can practise without breaking anything.',
+  sameAs: [REPO.replace(/\/[^/]*$/, ''), REPO, X] };
 const graph = { '@context': 'https://schema.org', '@graph': [lab, ...(path === '/' ? [{ '@type': 'WebSite', name: 'Dupe Labs', url: at('/'), publisher: { '@id': lab['@id'] } }] : []), ...data] };
 const work = await projects();
 const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 'News'], ['/blog/', 'Blog'], ['/about/', 'About']];
@@ -49,6 +51,7 @@ const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 
     <meta property="og:image:height" content="630" />
     <meta property="og:image:alt" content={image.alt} />
     <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:site" content="@Garvit1000" />
     <script is:inline type="application/ld+json" set:html={JSON.stringify(graph).replaceAll('<', '\\u003c')} />
     {/* Vercel Web Analytics: counts visits without cookies. Vercel serves this file itself. What it keeps is on /privacy/. */}
     {import.meta.env.PROD && <script is:inline defer src="/_vercel/insights/script.js"></script>}
@@ -85,7 +88,7 @@ const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 
           <div><h2>Research</h2><ul>{AREAS.map((a) => <li><a href={`/research/#${a.id}`}>{a.name}</a></li>)}<li><a href="/research/">All research</a></li></ul></div>
           <div><h2>Projects</h2><ul>{work.map((p) => <li><a href={p.href}>{p.title}</a></li>)}<li><a href="/projects/">All projects</a></li></ul></div>
           <div><h2>Lab</h2><ul><li><a href="/about/">About</a></li><li><a href="/news/">News</a></li><li><a href="/blog/">Blog</a></li><li><a href="/about/#contact">Contact</a></li></ul></div>
-          <div><h2>Follow</h2><ul><li><a href={REPO}>GitHub</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
+          <div><h2>Follow</h2><ul><li><a href={REPO}>GitHub</a></li><li><a href={X} rel="me">X</a></li><li><a href="/feed.xml">RSS feed</a></li></ul></div>
         </div>
         <div class="legal"><p>© 2026 Dupe Labs</p><p><a href="/privacy/">Privacy</a></p></div>
       </div>

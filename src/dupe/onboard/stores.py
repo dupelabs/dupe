@@ -16,8 +16,8 @@ from dupe.adapters.http_app import HttpAppDriver
 from dupe.adapters.seeding import base_name
 from dupe.app import AppSpec, Operation, kind_of
 from dupe.contracts import Action
-from dupe.onboard.draft import singular, toml_key, toml_value
-from dupe.onboard.probe import NOISE
+from dupe.onboard.draft import singular
+from dupe.onboard.probe import table_entry
 
 Log = Callable[[str], None]
 
@@ -54,10 +54,8 @@ def _order(make: dict[str, Operation], have: set[str], app: AppSpec, log: Log) -
 
 
 def _table_of(kind: str, tables: list[str]) -> str | None:
-    for name in (kind + "s", kind, kind + "es", kind[:-1] + "ies" if kind.endswith("y") else "", f"{kind}_entity"):
-        if name and name in tables:
-            return name
-    return None
+    """The table that holds one kind: users or user for "user", categories for "category"."""
+    return next((t for t in sorted(tables, key=len) if singular(t) == kind or t == f"{kind}_entity"), None)
 
 
 def _value(vals: list[Any], store: int, n: int, leaf: bool) -> Any:
@@ -171,15 +169,6 @@ def existing_ids(d: HttpAppDriver, all_tables: list[str], log: Log) -> dict[str,
     return out
 
 
-def plan_toml(plan: dict[str, Any]) -> str:
-    out = [f"description = {toml_value(plan['description'])}", f"bindings = {toml_value(plan['bindings'])}"]
-    for s in plan["steps"]:
-        out += ["", "[[steps]]"] + [f"{toml_key(k)} = {toml_value(v)}" for k, v in s.items() if v is not None]
-    for g in plan["groups"]:
-        out += ["", "[[groups]]"] + [f"{toml_key(k)} = {toml_value(v)}" for k, v in g.items()]
-    return "\n".join(out) + "\n"
-
-
 # --- what to watch --------------------------------------------------------------------------------------------------
 
 def all_rows(d: HttpAppDriver, tables: list[str]) -> dict[str, list[str]]:
@@ -267,43 +256,8 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
     return changed, restless, noisy
 
 
-def set_ignored(text: str, fields: set[str]) -> str:
-    """Write [responses] ignore into an app file, keeping what the file already lists."""
-    import tomllib
-
-    old = tomllib.loads(text).get("responses", {})
-    keep = sorted(set(old.get("ignore", [])) | fields)
-    if not keep:
-        return text
-    line = f"ignore = {toml_value(keep)}   # answer fields that differ between two identical requests (found by dupe app-stores)"
-    if "[responses]" in text:
-        start = text.index("[responses]")
-        end = text.find("\n[", start + 1)
-        block = text[start:end if end >= 0 else len(text)]
-        lines = [x for x in block.split("\n") if not x.startswith("ignore")]
-        lines.insert(1, line)
-        return text[:start] + "\n".join(lines) + (text[end:] if end >= 0 else "")
-    at = text.index("[tables]")
-    return text[:at] + f"[responses]\n{line}\n\n" + text[at:]
-
-
-def rewrite_tables(text: str, tables: dict[str, dict[str, Any]]) -> str:
-    start = text.index("[tables]")
-    end = text.index("\n[", start + 1)
-    head = "[tables]   # the tables these operations change (found by `dupe app-stores`); times and secrets left out\n"
-    return text[:start] + head + "\n".join(f"{toml_key(t)} = {toml_value(v)}" for t, v in tables.items()) + "\n" + text[end:]
-
-
 def watched(found: dict[str, dict[str, Any]], changed: set[str], restless: dict[str, set[str]]) -> dict[str, dict[str, Any]]:
-    out: dict[str, dict[str, Any]] = {}
-    for t in sorted(changed):
-        info = found[t]
-        cols = [c for c in info["columns"] if not NOISE.match(c) and c not in restless.get(t, set())]
-        key = [k for k in info["key"] if k in cols]
-        if not key:
-            key = ["id"] if "id" in cols else [c for c in cols if c.endswith("_id")] or cols[:1]
-        out[t] = {"columns": cols, **({"key": key} if key != ["id"] else {})}
-    return out
+    """The tables to watch: those some operation changed, without columns that change by themselves."""
+    return {t: table_entry(found[t], restless.get(t, set())) for t in sorted(changed)}
 
 
-__all__ = ["creators", "plan_store", "existing_ids", "plan_toml", "watch", "watched", "rewrite_tables", "singular"]

@@ -22,7 +22,7 @@ def _login(url: str, path: str, body: str, token_path: str, form: bool = False) 
     return str(dig(r.json(), token_path))
 
 
-@app.command("init")
+@app.command("init", rich_help_panel="Set up an app")
 def init(name: str,
          spec: str = typer.Option(..., help="The app's OpenAPI description: a file or a URL (JSON or YAML)."),
          url: str = typer.Option(..., help="Where the running app answers, as seen from where Dupe runs."),
@@ -114,7 +114,7 @@ def init(name: str,
 
 
 
-@app.command("app-stores")
+@app.command("app-stores", rich_help_panel="Set up an app")
 def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; the last one is the exam's."),
                watch_store: str = typer.Option("s1", help="The store every operation is tried on, to find what to watch."),
                watch_only: bool = typer.Option(False, help="Keep the stores; only find again what to watch and what to ignore.")) -> None:
@@ -124,6 +124,7 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
     from dupe.app import load_app
     from dupe.onboard import probe as P
     from dupe.onboard import stores as S
+    from dupe.onboard import toml as T
 
     spec = load_app(name)
     d = HttpAppDriver(spec)
@@ -137,19 +138,18 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
         plan = S.plan_store(d, k, 2 + k % 2, existing, typer.echo)
         if not plan["steps"]:
             raise typer.BadParameter("no entity could be created: check the create operations and their bodies")
-        (spec.seeds_dir / f"s{k}.plan.toml").write_text(S.plan_toml(plan), encoding="utf-8")
+        (spec.seeds_dir / f"s{k}.plan.toml").write_text(T.plan_toml(plan), encoding="utf-8")
         build_seed(d, f"s{k}")
         typer.echo(f"s{k}: {plan['description']}")
     typer.echo(f"trying every operation twice on {watch_store}:")
     changed, restless, noisy = S.watch(d, watch_store, list(found), typer.echo)
     tables = S.watched(found, changed, restless)
     path = spec.root / "app.toml"
-    path.write_text(S.set_ignored(S.rewrite_tables(path.read_text(encoding="utf-8"), tables), noisy), encoding="utf-8")
+    path.write_text(T.set_ignored(T.rewrite_tables(path.read_text(encoding="utf-8"), tables), noisy), encoding="utf-8")
     if noisy:
         typer.echo(f"answer fields left out of comparisons, because they differ between two identical requests: {', '.join(sorted(noisy))}")
-    from dupe.app import _load
-    _load.cache_clear()
-    spec = load_app(name)
+    from dupe.app import reload_app
+    spec = reload_app(name)
     d = HttpAppDriver(spec)
     for k in sorted(int(m.group(1)) for p in spec.seeds_dir.glob("s*.json") if (m := re.fullmatch(r"s(\d+)\.json", p.name))):
         d.reset(f"s{k}")

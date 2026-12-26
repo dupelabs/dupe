@@ -48,7 +48,7 @@ def _record(app_name: str, store: str, requests: int, rng: int, out: Path) -> No
     rec.run(requests, lambda t: append_jsonl(out, t), log=lambda line: typer.echo(f"  {line}"))
 
 
-@app.command("build")
+@app.command("build", rich_help_panel="Build and examine a dupe")
 def build(name: str, run: Path = typer.Option(None, help="Folder for this build; default: builds/<app>."),
           learn: list[str] = typer.Option([], help="Stores to learn from; default: all but the last."),
           exam_store: str = typer.Option("", "--exam", help="Store for the exam, which no writer sees; default: the last one."),
@@ -106,7 +106,7 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
     typer.echo(f"\nyour dupe: {(run / 'dupe.py').as_posix()}")
 
 
-@app.command("build-more")
+@app.command("build-more", rich_help_panel="Build and examine a dupe")
 def build_more(name: str, run: Path = typer.Option(None, help="Folder of the finished build; default: builds/<app>."),
                requests: int = typer.Option(300, help="Requests to record on each store to learn from, with the app file as it is now.")) -> None:
     """Give a finished build one more round: record anew (after the app file grew, say), repair, and examine again.
@@ -125,7 +125,7 @@ def build_more(name: str, run: Path = typer.Option(None, help="Folder of the fin
     typer.echo(f"round {loop.state.round} added to {run.as_posix()}; now run: dupe build {name}" + (f" --run {run.as_posix()}" if run != Path("builds") / name else ""))
 
 
-@app.command("build-tools")
+@app.command("build-tools", rich_help_panel="Build and examine a dupe")
 def build_tools(run: Path, unsafe_local: bool = UNSAFE) -> None:
     """Serve the writer's tools to a coding agent (an MCP server on standard input and output)."""
     from dupe.build.mcp import serve
@@ -135,7 +135,7 @@ def build_tools(run: Path, unsafe_local: bool = UNSAFE) -> None:
     serve(Folder(run / "workspace", lambda: ask(run, "check", unsafe_local)["text"]), run / "private" / "calls.jsonl", sys.stdin, sys.stdout)
 
 
-@app.command("build-init")
+@app.command("build-init", rich_help_panel="Build and examine a dupe")
 def build_init(name: str, run: Path = typer.Option(..., help="Folder for this build."), store: list[str] = typer.Option(["s1"]),
                train: list[Path] = typer.Option(..., help="Recordings the writer learns from."),
                check: list[Path] = typer.Option(..., help="Recordings kept hidden; they decide what is accepted.")) -> None:
@@ -149,7 +149,7 @@ def build_init(name: str, run: Path = typer.Option(..., help="Folder for this bu
     typer.echo(f"ready: {run / 'workspace'}")
 
 
-@app.command("build-add")
+@app.command("build-add", rich_help_panel="Build and examine a dupe")
 def build_add(run: Path, train: list[Path] = typer.Option(..., help="New recordings to learn from.")) -> None:
     """Give the writer more recordings. Their tests show where the accepted dupe is still wrong."""
     from dupe.build.run import Build
@@ -162,7 +162,7 @@ def build_add(run: Path, train: list[Path] = typer.Option(..., help="New recordi
     typer.echo(Build(run).check(3))
 
 
-@app.command("build-check")
+@app.command("build-check", rich_help_panel="Build and examine a dupe")
 def build_check(run: Path, limit: int = 8) -> None:
     """Test the current dupe.py against the known recordings and show the most important mistakes."""
     from dupe.build.run import Build
@@ -170,7 +170,7 @@ def build_check(run: Path, limit: int = 8) -> None:
     typer.echo(Build(run).check(limit))
 
 
-@app.command("build-submit")
+@app.command("build-submit", rich_help_panel="Build and examine a dupe")
 def build_submit(run: Path) -> None:
     """Decide whether the current dupe.py becomes the next accepted version (known and hidden tests)."""
     from dupe.build.run import Build
@@ -178,7 +178,7 @@ def build_submit(run: Path) -> None:
     typer.echo(json.dumps(Build(run).submit(), indent=1))
 
 
-@app.command("dupebench-prepare")
+@app.command("dupebench-prepare", rich_help_panel="Build and examine a dupe")
 def dupebench_prepare(name: str, app_name: str) -> None:
     """Set up one app of DupeBench for a model: the common recordings and the private exams."""
     from dupe.build.dupebench import prepare
@@ -191,7 +191,7 @@ def dupebench_prepare(name: str, app_name: str) -> None:
         raise typer.Exit(FAILED) from None
 
 
-@app.command("dupebench-table")
+@app.command("dupebench-table", rich_help_panel="Build and examine a dupe")
 def dupebench_table() -> None:
     """Compare all models that took DupeBench on this machine."""
     from dupe.build.dupebench import table
@@ -207,7 +207,7 @@ def judge_serve() -> None:
     serve(Path(os.environ[EXCHANGE]))
 
 
-@app.command("exam")
+@app.command("exam", rich_help_panel="Build and examine a dupe")
 def exam(name: str, dupe: Path = typer.Option(None, help="Another dupe to examine; default: the AI-built one of this app.")) -> None:
     """Score a dupe on recordings of a store its writer never saw. Needs no real app."""
     from dupe.app import apps_dir

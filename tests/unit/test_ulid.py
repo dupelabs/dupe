@@ -57,8 +57,8 @@ def test_env_seed_controls_ids():
 
 
 def test_env_seed_is_ignored_by_replicas_without_id_seeds():
-    v3 = Path(__file__).resolve().parents[2] / "src" / "dupe" / "replica" / "medusa_replica_v3.py"
-    env = DupeEnv("refund_damaged_item", replica=v3)
+    old = Path(__file__).resolve().parents[2] / "src" / "dupe" / "replica" / "medusa_replica_repaired.py"  # has no ID seeds
+    env = DupeEnv("refund_damaged_item", replica=old)
     assert return_id(env, seed=7) == return_id(env)
 
 

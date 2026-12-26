@@ -9,7 +9,7 @@ import typer
 from dupe.cli.root import app
 
 
-@app.command("app-check")
+@app.command("app-check", rich_help_panel="Set up an app")
 def app_check(name: str, seed_id: str = typer.Option("", help="Also reset to this seed and read its state.")) -> None:
     """Check an app file, and that the running app matches it: login, readiness, every watched table and column."""
     from dupe.adapters.http_app import HttpAppDriver
@@ -30,7 +30,7 @@ def app_check(name: str, seed_id: str = typer.Option("", help="Also reset to thi
     typer.echo("app file matches the running app")
 
 
-@app.command("app-base")
+@app.command("app-base", rich_help_panel="Set up an app")
 def app_base(name: str, force: bool = typer.Option(False, help="Replace an existing base.")) -> None:
     """Save the freshly installed app as the base of all its seeds."""
     from dupe.adapters.http_app import HttpAppDriver
@@ -40,7 +40,7 @@ def app_base(name: str, force: bool = typer.Option(False, help="Replace an exist
     typer.echo(f"saved {save_base(HttpAppDriver(load_app(name)), force)}")
 
 
-@app.command("seed-build")
+@app.command("seed-build", rich_help_panel="Set up an app")
 def seed_build(name: str, seed_id: str) -> None:
     """Build a seed from its plan file through the app's API, with its state and facts."""
     from dupe.adapters.http_app import HttpAppDriver, save_seed_facts, save_seed_state
@@ -52,7 +52,7 @@ def seed_build(name: str, seed_id: str) -> None:
     typer.echo(f"{seed['description']}\n{seed['bindings']}\nsaved {save_seed_state(d, seed_id)}\nsaved {save_seed_facts(d, seed_id)}")
 
 
-@app.command("seed-facts")
+@app.command("seed-facts", rich_help_panel="Set up an app")
 def seed_facts(name: str, seed_id: str = "s1") -> None:
     """Save what a dupe may know about a seed besides its state: first answers, full rows and named facts."""
     from dupe.adapters.http_app import HttpAppDriver, save_seed_facts
@@ -61,7 +61,7 @@ def seed_facts(name: str, seed_id: str = "s1") -> None:
     typer.echo(f"saved {save_seed_facts(HttpAppDriver(load_app(name)), seed_id)}")
 
 
-@app.command()
+@app.command(rich_help_panel="Set up an app")
 def record(name: str, seed_id: str = "s1", budget: int = typer.Option(500, help="Requests to spend on the real app."),
            out: Path = typer.Option(..., help="JSONL file for the recordings; must not exist yet."),
            rng: int = typer.Option(0, help="Seed of the recorder's own choices.")) -> None:

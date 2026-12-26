@@ -1,6 +1,7 @@
 import { getCollection } from 'astro:content';
 
 export const REPO = 'https://github.com/dupelabs/dupe';
+export const X = 'https://x.com/Garvit1000';
 
 // The line above the header on every page. Set to null to take it down.
 export const ANNOUNCE: { tag: string; text: string; href: string; link: string } | null = {

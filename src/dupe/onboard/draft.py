@@ -11,6 +11,7 @@ from dataclasses import dataclass, field
 from typing import Any
 
 from dupe.onboard.spec import Field, Spec, SpecOp
+from dupe.onboard.toml import toml_key, toml_value
 
 MAX_FIELDS = 5  # body fields per operation: more makes recordings longer without teaching much more
 SKIP_FIELDS = re.compile(r"^(id|uuid|uid|created|updated|created_at|updated_at|update_at|deleted_at|created_by|updated_by|"
@@ -239,28 +240,6 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
             entry["creates"] = {"entity": kind, "symbol": f"{kind}_new", "path": op.new_id}
         d.operations.append(entry)
     return d
-
-
-# --- TOML, written by hand: the standard library only reads it -------------------------------------------------------
-
-def toml_value(v: Any) -> str:
-    if isinstance(v, bool):
-        return "true" if v else "false"
-    if isinstance(v, (int, float)):
-        return repr(v)
-    if isinstance(v, str):
-        return '"' + v.replace("\\", "\\\\").replace('"', '\\"').replace("\n", "\\n") + '"'
-    if isinstance(v, (list, tuple)):
-        return "[" + ", ".join(toml_value(x) for x in v) + "]"
-    if isinstance(v, dict):
-        return "{ " + ", ".join(f"{toml_key(k)} = {toml_value(x)}" for k, x in v.items()) + " }" if v else "{}"
-    if v is None:
-        return '""'
-    raise TypeError(f"cannot write {v!r} as TOML")
-
-
-def toml_key(k: str) -> str:
-    return k if re.fullmatch(r"[A-Za-z0-9_-]+", k) else toml_value(k)
 
 
 def write(name: str, version: str, d: Draft, settings: dict[str, Any], tables: dict[str, dict[str, Any]],

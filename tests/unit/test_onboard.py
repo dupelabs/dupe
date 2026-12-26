@@ -120,7 +120,7 @@ def test_an_enum_behind_allof_stays_an_enum_and_fills_a_path_part():
 
 def test_ignored_answer_fields_are_skipped_and_written():
     from dupe.conform.bodies import IdMap, differences
-    from dupe.onboard.stores import set_ignored
+    from dupe.onboard.toml import set_ignored
     real = {"detail": {"message": "exists", "exception": "UniqueViolation at 13:23:09.003017"}}
     mine = {"detail": {"message": "exists", "exception": "UniqueViolation at 13:23:10.120000"}}
     assert differences(real, mine, IdMap())

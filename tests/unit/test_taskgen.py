@@ -5,7 +5,7 @@ from dupe.conform.rescore import score_on_replica
 from dupe.envs.taskgen import generated_tasks
 from dupe.envs.tasks_medusa import get_task, task_ids
 
-V3 = Path(__file__).resolve().parents[2] / "src" / "dupe" / "replica" / "medusa_replica_v3.py"
+V4 = Path(__file__).resolve().parents[2] / "src" / "dupe" / "replica" / "medusa_replica_v4.py"
 
 
 def test_generation_is_deterministic_and_ids_are_unique():
@@ -21,7 +21,7 @@ def test_registry_finds_core_and_generated_tasks():
     assert len(task_ids("all")) == len(task_ids("core")) + len(task_ids("generated"))
 
 
-def test_a_sample_of_references_earns_reward_on_dupe_v3():
+def test_a_sample_of_references_earns_reward_on_dupe_v4():
     tasks = list(generated_tasks().values())[::10]
     for t in tasks:
-        assert score_on_replica(t.task_id, to_dicts(t.solution), V3) == (1.0, 0), t.task_id
+        assert score_on_replica(t.task_id, to_dicts(t.solution), V4) == (1.0, 0), t.task_id

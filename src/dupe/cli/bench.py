@@ -33,7 +33,7 @@ def _pair_signature(actions, seed_id: str = "s1", replica: Path | None = None):
     return first_divergence(real, rep), real, rep
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def conform(traces: list[Path] = typer.Option([], help="Recorded real traces (JSONL) to replay on the replica."),
             golden_fixtures: bool = typer.Option(True, help="Also compare against tests/golden/medusa fixtures."),
             replica: Path = typer.Option(None, help="Candidate replica file (default: hand-written replica)."),
@@ -50,7 +50,7 @@ def conform(traces: list[Path] = typer.Option([], help="Recorded real traces (JS
     typer.echo(f"report: {report}")
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def conform_bodies(traces: list[Path] = typer.Argument(..., help="Recorded real traces (JSONL) with full responses."),
                    replica: Path = typer.Option(Path("src/dupe/replica/medusa_replica_v4.py")),
                    report: Path = typer.Option(Path("experiments/reports/bodies.md"))) -> None:
@@ -63,7 +63,7 @@ def conform_bodies(traces: list[Path] = typer.Argument(..., help="Recorded real 
     typer.echo(text + f"report: {report}")
 
 
-@app.command("shrink")
+@app.command("shrink", rich_help_panel="Experiments (Medusa)")
 def shrink_cmd(trace_file: Path, sequence_id: str,
                replica: Path = typer.Option(None, help="Replica to compare against (default: hand-written).")) -> None:
     """Minimize one diverging recorded sequence (re-runs real app + replica for each attempt)."""
@@ -93,7 +93,7 @@ def shrink_cmd(trace_file: Path, sequence_id: str,
     typer.echo(f"divergence detail:\n{confirm.detail if confirm else ''}")
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def repair(train: list[Path] = typer.Option(..., help="Real traces the model may learn from (counterexamples)."),
            holdout: list[Path] = typer.Option([], help="Real traces never shown to the model; scored at the end."),
            iters: int = 4, k: int = typer.Option(3, help="Counterexamples (distinct signatures) per iteration."),
@@ -110,7 +110,7 @@ def repair(train: list[Path] = typer.Option(..., help="Real traces the model may
     typer.echo(f"model usage: {result['usage']}  approx cost: {cost}  -> {out / 'summary.json'}")
 
 
-@app.command("repair-prepare")
+@app.command("repair-prepare", rich_help_panel="Experiments (Medusa)")
 def repair_prepare(train: list[Path] = typer.Option(...), out: Path = typer.Option(...),
                    base: Path = typer.Option(None, help="Replica to repair (default: hand-written)."),
                    k: int = 3) -> None:
@@ -121,7 +121,7 @@ def repair_prepare(train: list[Path] = typer.Option(...), out: Path = typer.Opti
     prepare_round(base, load_cases(train, True), out, k, log=typer.echo)
 
 
-@app.command("repair-check")
+@app.command("repair-check", rich_help_panel="Experiments (Medusa)")
 def repair_check(candidate: Path, train: list[Path] = typer.Option(...),
                  base: Path = typer.Option(None, help="Replica the candidate must beat (default: hand-written).")) -> None:
     """External-repairer mode: accept a candidate only if goldens agree and train agreement improves."""
@@ -134,7 +134,7 @@ def repair_check(candidate: Path, train: list[Path] = typer.Option(...),
         raise typer.Exit(1)
 
 
-@app.command("mutation-bench")
+@app.command("mutation-bench", rich_help_panel="Experiments (Medusa)")
 def mutation_bench(budget: int = 200, length: int = 8, seeds: int = 5,
                    policies: list[str] = typer.Option(["random", "coverage"]),
                    report: Path = typer.Option(Path("experiments/reports/mutation-bench.md"))) -> None:
@@ -149,7 +149,7 @@ def mutation_bench(budget: int = 200, length: int = 8, seeds: int = 5,
     typer.echo(text + f"\n({time.perf_counter() - t0:.0f}s) report: {report}")
 
 
-@app.command("explore-compare")
+@app.command("explore-compare", rich_help_panel="Experiments (Medusa)")
 def explore_compare(budget: int = 160, length: int = 8, seeds: int = 2,
                     policies: list[str] = typer.Option(["random", "coverage"]),
                     replica: Path = typer.Option(Path("src/dupe/replica/medusa_replica_repaired.py")),
@@ -164,7 +164,7 @@ def explore_compare(budget: int = 160, length: int = 8, seeds: int = 2,
     typer.echo(text + f"report: {report}")
 
 
-@app.command("mutate-bench")
+@app.command("mutate-bench", rich_help_panel="Experiments (Medusa)")
 def mutate_bench(per_task: int = 12, seed: int = 0,
                  suite: str = typer.Option("core", help="core (26 hand-written), generated (template tasks) or all."),
                  tasks: list[str] = typer.Option([], help="Limit to these task ids (default: all)."),
@@ -179,7 +179,7 @@ def mutate_bench(per_task: int = 12, seed: int = 0,
     typer.echo(text + f"report: {report}")
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def rescore(replica: list[Path] = typer.Option([], help="Simulator file(s) to score; name = file stem."),
             results: Path = typer.Option(Path("experiments/mutate_bench/results.jsonl")),
             per_task: int = 12, seed: int = 0,
@@ -195,7 +195,7 @@ def rescore(replica: list[Path] = typer.Option([], help="Simulator file(s) to sc
     typer.echo(text + f"({time.perf_counter() - t0:.1f}s, no real-app calls) report: {report}")
 
 
-@app.command("speed-bench")
+@app.command("speed-bench", rich_help_panel="Experiments (Medusa)")
 def speed_bench(budget: float = typer.Option(30.0, help="Seconds to spend on the real app (at least one pass over the core tasks)."),
                 workers: list[int] = typer.Option([1, 2, 4, 8], help="Dupe process counts for the scaling test."),
                 report: Path = typer.Option(Path("experiments/reports/speed.md"))) -> None:
@@ -205,7 +205,7 @@ def speed_bench(budget: float = typer.Option(30.0, help="Seconds to spend on the
     typer.echo(run(budget, workers, report, log=typer.echo) + f"report: {report}")
 
 
-@app.command("trust-gap")
+@app.command("trust-gap", rich_help_panel="Experiments (Medusa)")
 def trust_gap(trajectories: Path = typer.Option(Path("experiments/trust_gap/trajectories.jsonl")),
               episodes: Path = typer.Option(None, help="episodes.tsv with agent labels (4th column) for breakdowns."),
               report: Path = typer.Option(Path("experiments/reports/trust-gap.md"))) -> None:

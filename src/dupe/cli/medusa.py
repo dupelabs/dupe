@@ -17,7 +17,7 @@ GOLDEN_DIR = Path("tests/golden/medusa")
 TRACE_DIR = Path("experiments/traces")
 
 
-@app.command("medusa-base")
+@app.command("medusa-base", rich_help_panel="Experiments (Medusa)")
 def medusa_base(force: bool = typer.Option(False, help="Overwrite an existing base snapshot.")) -> None:
     """Snapshot the current (freshly booted) Medusa database as the base for all seeds."""
     from dupe.adapters.medusa import BASE_TEMPLATE, MedusaDriver
@@ -33,7 +33,7 @@ def medusa_base(force: bool = typer.Option(False, help="Overwrite an existing ba
     typer.echo(f"saved {BASE_TEMPLATE}")
 
 
-@app.command("medusa-seed")
+@app.command("medusa-seed", rich_help_panel="Experiments (Medusa)")
 def medusa_seed(seed_id: str = "s1") -> None:
     """Build a seed state (orders via real checkout) and save it as a template + bindings file."""
     from dupe.adapters.medusa import MedusaDriver, build_seed
@@ -49,7 +49,7 @@ def _state_hash(d) -> str:
     return hashlib.sha256(blob.encode()).hexdigest()[:16]
 
 
-@app.command("reset-check")
+@app.command("reset-check", rich_help_panel="Experiments (Medusa)")
 def reset_check(seed_id: str = "s1", n: int = 10) -> None:
     """Reset N times; every reset must give the same canonical state. Reports reset latency."""
     from dupe.adapters.medusa import MedusaDriver, mutate_once
@@ -70,7 +70,7 @@ def reset_check(seed_id: str = "s1", n: int = 10) -> None:
         raise typer.Exit(1)
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def golden(action: str = typer.Argument(..., help="record | check"), name: str = typer.Option("", help="One sequence only.")) -> None:
     """Record golden fixtures from the real app, or check that the app still reproduces them."""
     from dupe.adapters.medusa import SCOPE, MedusaDriver
@@ -110,7 +110,7 @@ def golden(action: str = typer.Argument(..., help="record | check"), name: str =
         raise typer.Exit(1)
 
 
-@app.command("explore-random")
+@app.command("explore-random", rich_help_panel="Experiments (Medusa)")
 def explore_random(n: int = 10, length: int = 8, seed: int = 0) -> None:
     """Run N random-walk sequences on the real app and save raw traces (baseline explorer)."""
     from dupe.adapters.medusa import MedusaDriver
@@ -134,7 +134,7 @@ def explore_random(n: int = 10, length: int = 8, seed: int = 0) -> None:
         typer.echo(f"  {k}: {v}")
 
 
-@app.command("medusa-seed-state")
+@app.command("medusa-seed-state", rich_help_panel="Experiments (Medusa)")
 def medusa_seed_state(seed_id: str = "s1") -> None:
     """Save the real app's observed state at a seed as the replica's starting state."""
     from dupe.adapters.medusa import MedusaDriver
@@ -147,7 +147,7 @@ def medusa_seed_state(seed_id: str = "s1") -> None:
     typer.echo(f"saved {path}")
 
 
-@app.command()
+@app.command(rich_help_panel="Experiments (Medusa)")
 def medusa_seed_bodies(seed_id: str = "s1") -> None:
     """Record the real response bodies of the seed state, the templates for the dupe's full responses."""
     from dupe.adapters.medusa import MedusaDriver, record_seed_bodies

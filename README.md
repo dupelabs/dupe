@@ -9,6 +9,7 @@
 </p>
 
 <p align="center">
+  <a href="https://dupelabs.dev"><img src="https://img.shields.io/badge/website-dupelabs.dev-16161a" alt="Website: dupelabs.dev"></a>
   <a href="LICENSE"><img src="https://img.shields.io/badge/license-Apache--2.0-187a4f" alt="License: Apache 2.0"></a>
   <img src="https://img.shields.io/badge/python-3.12%2B-16161a" alt="Python 3.12+">
   <img src="https://img.shields.io/badge/interface-Gymnasium-16161a" alt="Gymnasium interface">
@@ -378,26 +379,36 @@ flowchart LR
 
 ### Commands
 
+**Set up an app**
+
 | Command | What it does |
 |---|---|
-| `dupe conform` | Replay recorded real behaviour on a simulation and report differences |
-| `dupe conform-bodies` | Compare full responses with recorded real ones, value by value |
-| `dupe record` | Record the real app, choosing requests where most can be learned |
 | `dupe init` | Write the app file of a new app from its OpenAPI description, its database and its answers |
-| `dupe app-stores` | Make starting stores through the app's own API, and find the tables that change |
+| `dupe app-check` | Check that the running app agrees with its app file: login, readiness, every watched table |
+| `dupe app-base` | Save the freshly installed app; every store starts from it |
+| `dupe app-stores` | Make starting stores through the app's own API, and find the tables and answer fields to compare |
+| `dupe seed-build`, `seed-facts` | Build one store from its plan file, or save what a dupe may know about it |
+| `dupe record` | Record the real app, choosing requests where most can be learned |
+
+**Build and examine a dupe**
+
+| Command | What it does |
+|---|---|
 | `dupe build` | Build a dupe from start to finish: record, write, test, repair, examine |
 | `dupe build-init`, `build-check`, `build-submit` | The same in single steps |
 | `dupe build-more` | Give a finished build one more round: record again with the app file as it is now, repair, examine |
-| `dupe exam` | Score an AI-built dupe on a store its writer never saw |
+| `dupe exam` | Score a dupe on a store its writer never saw |
 | `dupe dupebench-prepare`, `dupebench-table` | Set up DupeBench for a model, and compare all models |
+
+**Practice: agents on a dupe**
+
+| Command | What it does |
+|---|---|
 | `dupe practice-run` | Let a model behind any OpenAI-compatible server do agent tasks on a dupe or the real app |
-| `dupe shrink` | Reduce a failing sequence to a minimal example |
-| `dupe repair` | Run the model-driven repair loop |
-| `dupe mutate-bench` | Generate trajectories and grade them on the real app |
-| `dupe rescore` | Grade any simulation against verdicts stored by `mutate-bench`, with no real-app calls |
-| `dupe speed-bench` | Compare the speed of the dupe and the real app |
-| `dupe tasks-export` | Export the core tasks as JSON |
 | `dupe serve-env` | Serve episodes over HTTP |
+
+The earlier Medusa experiments (`conform`, `shrink`, `repair`, `mutate-bench`, `rescore`, `speed-bench` and others) are
+listed last in `dupe --help`.
 
 Run `dupe --help` inside the dev container for the full list.
 
@@ -407,13 +418,15 @@ Run `dupe --help` inside the dev container for the full list.
 src/dupe/
   adapters/   connection to the real application
   replica/    the simulations (v4 is the default)
-  conform/    comparison, shrinking, benchmarks
-  synth/      repair loop
-  explore/    recorder that picks the next request
+  onboard/    a new app: its app file from an OpenAPI description (init), its stores and what to watch (app-stores)
   build/      the dupe builder: the loop, the writer's folder and tools, tests, acceptance, exam
-  cli/        the `dupe` command
+  explore/    recorder that picks the next request
+  conform/    comparing a dupe with recordings; the earlier Medusa benchmarks
+  practice/   agents practising on a dupe
   envs/       tasks, Gymnasium environment, HTTP server
-apps/<app>/   medusa, listmonk, vikunja: setup, starting data, AI-built dupes (dupe.py, dupe_codex.py) and their exams
+  synth/      the earlier model repair loop
+  cli/        the `dupe` command
+apps/<app>/   medusa, listmonk, vikunja, mealie, vikunjaauto: setup, stores, dupes and their exams
 tests/        unit tests and recorded golden sequences
 site/         the Dupe Labs website (Astro, static)
 ```
@@ -426,8 +439,9 @@ site/         the Dupe Labs website (Astro, static)
   "not enough stock" rule. The AI-built Medusa dupe does not have this gap.
 - `GET` query options (`fields`, filters, paging) and other routes are not modelled, so an agent that explores beyond the
   covered workflows can tell a dupe from the real app.
-- Choosing which requests and database tables of an app matter is still done by hand, and so are the starting stores.
-- We have not yet shown that training on a dupe improves an agent on the real app.
+- `dupe init` needs an OpenAPI description and a Postgres database, and you still choose which paths to include.
+- Training on a dupe improving an agent on the real app is shown for one app and one model so far (Medusa, Qwen3.5-4B:
+  126 to 161 of 237 test runs; [write-up](https://dupelabs.dev/research/practice-on-a-copy/)).
 
 ## Roadmap
 
@@ -441,11 +455,13 @@ site/         the Dupe Labs website (Astro, static)
 - [ ] `GET` query options
 - [x] Two applications outside commerce
 - [x] Dupes written by an AI from recordings
-- [ ] Choosing an app's requests and starting data automatically
+- [x] An app file and starting stores without hand work (`dupe init`, `dupe app-stores`)
+- [ ] Apps without an OpenAPI description
 - [ ] Tasks and rewards for the AI-built dupes
 - [x] DupeBench: the same recordings and private exams for every model (first results)
 - [ ] A harder DupeBench round, with exams others can run
-- [ ] Evidence that training on a dupe transfers to the real app (in progress: a small model practises on the AI-built Medusa dupe)
+- [x] Evidence that training on a dupe transfers to the real app (Medusa, one model)
+- [ ] The same on a second app
 
 ## Contributing
 
@@ -469,4 +485,4 @@ docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev pytest
 
 ## License
 
-[Apache 2.0](LICENSE). Medusa, listmonk and Vikunja are separate projects with their own licenses; Dupe is not affiliated with them.
+[Apache 2.0](LICENSE). Medusa, listmonk, Vikunja and Mealie are separate projects with their own licenses; Dupe is not affiliated with them.

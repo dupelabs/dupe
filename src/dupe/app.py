@@ -210,3 +210,9 @@ def _load(path: Path) -> AppSpec:
 
 def load_app(name: str) -> AppSpec:
     return _load(apps_dir() / name / "app.toml")
+
+
+def reload_app(name: str) -> AppSpec:
+    """The app file read again, after it was rewritten (`dupe app-stores` does that)."""
+    _load.cache_clear()
+    return load_app(name)

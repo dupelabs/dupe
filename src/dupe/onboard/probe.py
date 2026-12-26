@@ -83,7 +83,7 @@ def real_values(admin_dsn: str, db: str, tables: dict[str, dict[str, Any]], valu
 
 def pick_tables(tables: dict[str, dict[str, Any]], entities: list[str]) -> dict[str, dict[str, Any]]:
     """The tables named after an entity (tasks, task), and the tables between two of them (label_tasks, task_assignees).
-    Their columns, without times and secrets. A first guess: `dupe init --watch` replaces it by what really changes."""
+    A first guess: `dupe app-stores` replaces it by the tables that really change."""
     def words(name: str) -> list[str]:
         return [singular(w) for w in re.split(r"[_\W]+", name.lower()) if w]
 
@@ -93,10 +93,16 @@ def pick_tables(tables: dict[str, dict[str, Any]], entities: list[str]) -> dict[
         ws = words(name)
         if not ws or "migration" in name.lower() or not (set(ws) & kinds):
             continue
-        cols = [c for c in t["columns"] if not NOISE.match(c)]
-        key = [k for k in t["key"] if k in cols] or (["id"] if "id" in cols else [c for c in cols if c.endswith("_id")] or cols[:1])
-        picked[name] = {"columns": cols, **({"key": key} if key != ["id"] else {})}
+        picked[name] = table_entry(t)
     return picked
+
+
+def table_entry(t: dict[str, Any], leave_out: set[str] = frozenset()) -> dict[str, Any]:
+    """A table as the app file writes it: its columns without times, secrets and `leave_out`, and its key when that is not
+    "id". Without a primary key: "id", else every column that names another row (a table between two others)."""
+    cols = [c for c in t["columns"] if not NOISE.match(c) and c not in leave_out]
+    key = [k for k in t["key"] if k in cols] or (["id"] if "id" in cols else [c for c in cols if c.endswith("_id")] or cols[:1])
+    return {"columns": cols, **({"key": key} if key != ["id"] else {})}
 
 
 def id_style(admin_dsn: str, db: str, tables: dict[str, dict[str, Any]]) -> dict[str, Any]:

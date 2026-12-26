@@ -8,12 +8,15 @@ import typer
 
 from dupe import __version__
 
-app = typer.Typer(help="Compile real software into conformance-verified environments.", no_args_is_help=True)
+app = typer.Typer(help="Copy real software from recordings, measure how faithful the copy is, and let agents practise on it.",
+                  no_args_is_help=True, rich_markup_mode="rich")
 
 
 @app.callback()
 def main() -> None:
-    """Compile real software into conformance-verified environments."""
+    """Copy real software from recordings, measure how faithful the copy is, and let agents practise on it.
+
+    A new app: init, app-check, app-base, app-stores, then build. See the README, "Your own app"."""
 
 
 @app.command()
