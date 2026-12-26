@@ -7,9 +7,26 @@ const { kind, tone = 'stone', sizes = '(max-width: 640px) 100vw, (max-width: 100
 const all = import.meta.glob<{ default: ImageMetadata }>('../assets/art/*.png', { eager: true });
 const plate = all[`../assets/art/${kind}.png`];
 if (!plate) throw new Error(`There is no plate called "${kind}" in src/assets/art`);
+// What each plate shows, for screen readers and search engines.
+const ALT: Record<string, string> = {
+  butterfly: "Engraving of a pinned butterfly, one wing in black ink and its mirror in green",
+  dunes: "Engraving of sand dunes drawn in repeated wind lines",
+  lake: "Engraving of a mountain range in black ink above its reflection in green",
+  leaf: "Engraving of a leaf, one half in black ink and the other half copied in green",
+  many: "Engraving of one slow original line beside a crowd of quick green copies",
+  moons: "Engraving of moon phases that stop short of full",
+  night: "Engraving of a mountain range at night",
+  peaks: "Engraving of four mountain summits",
+  prints: "Engraving of two fingerprints side by side, the original in black and the copy in green",
+  rings: "Engraving of tree rings with one red ring that does not belong",
+  ripples: "Engraving of two drops in water whose ripples meet",
+  sea: "Engraving of the open sea at first light",
+  shells: "Engraving of two shells, the original in black ink and its copy in green",
+};
+const alt = ALT[kind] ?? `Engraved plate: ${kind}`;
 ---
 <div class:list={['art', tone]}>
-  <Image src={plate.default} alt="" widths={[480, 800, 1200]} sizes={sizes} quality={82} loading={eager ? 'eager' : 'lazy'} />
+  <Image src={plate.default} alt={alt} widths={[480, 800, 1200]} sizes={sizes} quality={82} loading={eager ? 'eager' : 'lazy'} />
 </div>
 <style>
   .art { overflow: hidden; height: 100%; background: var(--stone); }
