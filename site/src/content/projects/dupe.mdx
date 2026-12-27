@@ -69,12 +69,16 @@ print(json.loads(obs)["task"])
 
 There are 176 such tasks, and each is rewarded for the final state of the shop, not for a model's opinion of the work. The full guide is in the [code repository on GitHub](https://github.com/dupelabs/dupe).
 
+## Your own app
+
+`dupe init` sets up an app from its OpenAPI description and its Postgres database, and `dupe app-stores` makes the starting stores through the app itself. On Mealie, an app we had never set up, the copy passed 201 of 210 strict tests with nothing written by hand. [What it finds by itself](/news/dupe-init/).
+
 ## Limits
 
 <Points limits>
 
-- **Three apps.** Each covers 16 to 18 kinds of request. Tasks with rewards exist for Medusa only.
+- **Four apps so far.** Medusa, listmonk and Vikunja, set up by hand, and Mealie, set up by `dupe init`. Tasks with rewards exist for Medusa only.
 - **No search options.** Filters and paging, for example, are not modelled.
-- **Some setup for your own app.** It needs a JSON API, a Postgres database and a description file written by hand.
+- **Your app needs a JSON API, an OpenAPI description and a Postgres database.** Values the description does not give are marked GUESS for you to check.
 
 </Points>
