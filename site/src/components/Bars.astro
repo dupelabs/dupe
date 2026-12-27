@@ -25,19 +25,19 @@ const pct = (s: number) => (s === 1 ? '100%' : `${Math.min(99, Math.round(s * 10
   <figcaption><slot /></figcaption>
 </figure>
 <style>
-  .groups { display: grid; gap: 30px; padding: 26px 28px 28px; border-radius: 10px; background: var(--stone); }
+  .groups { display: grid; gap: 30px; padding: 22px 0 26px; border-top: 1px solid var(--ink); border-bottom: 1px solid var(--line); }
   .group { display: grid; gap: 12px; }
   h3 { font-size: 23px; line-height: 1.2; }
   dl { display: grid; gap: 8px; margin: 0; }
   .line { display: grid; grid-template-columns: 170px minmax(0, 1fr); gap: 4px 18px; align-items: center; font-size: 16px; line-height: 1.35; }
   dd { display: grid; grid-template-columns: minmax(0, 1fr) 52px 124px; gap: 14px; align-items: center; margin: 0; }
-  .track { height: 20px; border-radius: 0 4px 4px 0; background: #dcdcd6; }
-  .track i { display: block; min-width: 2px; height: 100%; border-radius: 0 4px 4px 0; background: #8c8d8b; }
+  .track { height: 18px; background: var(--stone); }
+  .track i { display: block; min-width: 2px; height: 100%; background: #8c8d8b; }
   .now .track i { background: var(--match); }
-  b { font-weight: 600; text-align: right; }
+  b { font-weight: 500; text-align: right; }
   .count { font-size: 15px; color: var(--soft); white-space: nowrap; }
   @media (max-width: 680px) {
-    .groups { padding: 20px 18px; }
+    .groups { padding: 18px 0 22px; }
     dl { gap: 14px; }
     .line { grid-template-columns: 1fr; }
     dd { grid-template-columns: auto 1fr; gap: 4px 10px; }

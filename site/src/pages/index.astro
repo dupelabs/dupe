@@ -3,14 +3,13 @@ import Base from '../layouts/Base.astro';
 import Card from '../components/Card.astro';
 import { Image } from 'astro:assets';
 import lake from '../assets/art/lake.png';
-import Film from '../components/Film.astro';
-import Rows from '../components/Rows.astro';
 import Art from '../components/Art.astro';
-import { AREAS, everything, posts, projects } from '../entries';
+import Pair from '../components/Pair.astro';
+import { AREAS, everything, isoDate, posts, projects, showDate } from '../entries';
 const [lead] = await posts('research');
-const blog = await posts('blog');
-const news = (await everything()).filter((p) => p.href !== lead.href).slice(0, 6);
+const side = (await everything()).filter((p) => p.href !== lead.href).slice(0, 4);
 const work = await projects();
+const ROMAN = ['I', 'II', 'III', 'IV'];
 ---
 <Base title="Dupe Labs: realistic environments for training AI agents" description="Dupe Labs is an AI research lab. We build simulated environments: faithful copies of real software where AI agents can practise without breaking anything.">
   <section class="hero wrap">
@@ -20,47 +19,66 @@ const work = await projects();
       <p class="links"><a class="btn" href="/research/">Read the research</a><a href="/about/">About the lab</a></p>
     </div>
   </section>
-  <Image class="lake" src={lake} alt="Engraving of a mountain range in black ink above its reflection in green" widths={[900, 1600, 2400]} sizes="100vw" quality={82} loading="eager" fetchpriority="high" />
+  <figure class="plate">
+    <Image class="lake" src={lake} alt="Engraving of a mountain range in black ink above its reflection in green" widths={[900, 1600, 2400]} sizes="100vw" quality={82} loading="eager" fetchpriority="high" />
+    <figcaption class="wrap"><span class="eyebrow">Pl. I</span> A range and its reflection. Above, the original in ink; below, its copy in green.</figcaption>
+  </figure>
 
-  <section class="part wrap">
-    <div class="part-head"><h2>News</h2><a href="/news/">All news</a></div>
-    <Card {...lead} big wide />
-    <div class="after"><Rows list={news} /></div>
-  </section>
-
-  <section class="part wrap">
-    <div class="part-head"><div><h2>What we study</h2><p>Three questions, each depending on the one before.</p></div><a href="/research/">All research</a></div>
-    <ul class="areas">
-      {AREAS.map((a) => <li><div class="pic"><Art kind={a.art} tone={a.tone} /></div><h3><a href={`/research/#${a.id}`}>{a.name}</a></h3><p>{a.text}</p></li>)}
-    </ul>
-  </section>
-
-  <section class="part dark">
-    <div class="wrap">
-      <div class="show">
-        <div>
-          <h2>Watch an AI rebuild an app</h2>
-          <p>It reads how the real app answered, writes a copy, tests itself and repairs its mistakes. Then it takes an exam.</p>
-          <p><a href="/projects/dupe/">About Dupe, the tool behind it</a></p>
-        </div>
-        <Film />
-      </div>
-      <dl>
-        <div><dt class="num">798 of 800</dt><dd>answers equal to the real online shop, on a store the AI had never seen. <a href="/research/rebuilding-an-app-from-recordings/#the-exam-is-a-store-it-has-never-seen">How we tested</a></dd></div>
-        <div><dt class="num">3 apps</dt><dd>copied so far: a shop, a newsletter tool and a to-do app, 16 to 18 kinds of request in each. <a href="/news/three-copies/">Which apps</a></dd></div>
-        <div><dt class="num">3 to 17 min</dt><dd>for an AI to write one copy, after the real app has been recorded. <a href="/research/rebuilding-an-app-from-recordings/#what-a-copy-costs">Time per app</a></dd></div>
-      </dl>
+  <section class="part wrap" aria-labelledby="latest">
+    <div class="part-head"><h2 id="latest">Latest</h2><a class="more" href="/news/">All news <span aria-hidden="true">→</span></a></div>
+    <div class="latest">
+      <article class="lead">
+        <div class="pic"><Art kind={lead.art} tone={lead.tone} eager sizes="(max-width: 900px) 100vw, 58vw" /></div>
+        <p class="eyebrow">{lead.kind} <span>·</span> <time datetime={isoDate(lead.date)}>{showDate(lead.date)}</time></p>
+        <h3><a href={lead.href}>{lead.title}</a></h3>
+        <p class="sum">{lead.summary}</p>
+      </article>
+      <ol class="side">
+        {side.map((p) => (
+          <li>
+            <div class="thumb"><Art kind={p.art} tone={p.tone} sizes="128px" /></div>
+            <div>
+              <p class="eyebrow">{p.kind} <span>·</span> <time datetime={isoDate(p.date)}>{showDate(p.date)}</time></p>
+              <h3><a href={p.href}>{p.title}</a></h3>
+            </div>
+          </li>
+        ))}
+      </ol>
     </div>
   </section>
 
-  <section class="part wrap">
-    <div class="part-head"><h2>Projects</h2><a href="/projects/">All projects</a></div>
-    <div class="grid">{work.map((p) => <Card {...p} />)}</div>
+  <section class="part wrap proof" aria-labelledby="proof">
+    <div class="say">
+      <p class="eyebrow">The evidence</p>
+      <h2 id="proof">One request, two answers</h2>
+      <p>What the real app said, and what a copy written by an AI said, on data it had never seen. We compare them line by line, thousands of times. This time the copy got one line wrong.</p>
+      <dl>
+        <div><dt>798<small> of 800</small></dt><dd>answers equal to the real shop’s, on a store the AI had never seen</dd></div>
+        <div><dt>201<small> of 210</small></dt><dd>tests passed by a copy of Mealie, set up with nothing written by hand</dd></div>
+        <div><dt>126<small> → 161</small></dt><dd>tasks passed on the real shop after practice on a copy</dd></div>
+      </dl>
+      <p class="links"><a href="/research/rebuilding-an-app-from-recordings/">How we test a copy <span aria-hidden="true">→</span></a></p>
+    </div>
+    <Pair name="restore">Vikunja 2.9.1 and its copy, quoted from the exam records. = is the same, ≈ a generated value with the same meaning, ≠ a difference.</Pair>
   </section>
 
-  <section class="part wrap">
-    <div class="part-head"><div><h2>From the blog</h2><p>Shorter pieces about what we run into along the way.</p></div><a href="/blog/">All posts</a></div>
-    <div class="grid">{blog.slice(0, 3).map((p) => <Card {...p} />)}</div>
+  <section class="part wrap" aria-labelledby="study">
+    <div class="part-head"><div><h2 id="study">What we study</h2><p>Three questions, each depending on the one before.</p></div><a class="more" href="/research/">All research <span aria-hidden="true">→</span></a></div>
+    <ol class="areas">
+      {AREAS.map((a, i) => (
+        <li>
+          <div class="pic"><Art kind={a.art} tone={a.tone} /></div>
+          <p class="eyebrow">Pl. {ROMAN[i + 1]}</p>
+          <h3><a href={`/research/#${a.id}`}>{a.name}</a></h3>
+          <p>{a.text}</p>
+        </li>
+      ))}
+    </ol>
+  </section>
+
+  <section class="part wrap" aria-labelledby="projects">
+    <div class="part-head"><h2 id="projects">Projects</h2><a class="more" href="/projects/">All projects <span aria-hidden="true">→</span></a></div>
+    <div class="grid">{work.map((p) => <Card {...p} />)}</div>
   </section>
 
   <section class="part wrap">
@@ -76,36 +94,71 @@ const work = await projects();
 </Base>
 <style>
   .hero { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; align-items: end; padding-block: clamp(28px, 4vw, 60px) clamp(28px, 2.6vw, 40px); }
-  .hero h1 { font-size: clamp(46px, 6.4vw, 90px); line-height: 0.98; letter-spacing: -0.035em; max-width: 11ch; }
-  .hero h1 { grid-column: span 2; }
+  .hero h1 { grid-column: span 2; max-width: 11ch; font-size: clamp(46px, 6.4vw, 90px); line-height: 0.98; letter-spacing: -0.035em; }
   .hero p { max-width: 48ch; font-size: 19px; line-height: 1.5; }
   .hero .links, .check .links { margin-top: 28px; }
+  .plate { margin: 0; }
   :global(.lake) { width: 100%; height: clamp(260px, min(36vw, 100svh - 440px), 620px); object-fit: cover; object-position: 50% 45%; }
-  .after { margin-top: 56px; }
+  .plate figcaption .eyebrow { flex: none; }
+  .plate figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 14px; font-size: 14px; color: var(--soft); }
+
+  .more { font-weight: 500; text-decoration: none; }
+  .more span { display: inline-block; transition: transform 0.2s; }
+  .more:hover span { transform: translateX(3px); }
+
+  /* Latest: one lead story and a column of four, each with its own plate */
+  .latest { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 28px clamp(28px, 4vw, 64px); }
+  .lead { position: relative; }
+  .lead .pic { aspect-ratio: 3 / 2; }
+  .lead .eyebrow { margin-top: 22px; }
+  .lead h3 { margin-top: 10px; max-width: 20ch; font-size: clamp(30px, 3vw, 42px); line-height: 1.08; letter-spacing: -0.02em; }
+  .lead .sum { margin-top: 14px; max-width: 56ch; font-size: 18px; line-height: 1.5; color: var(--soft); }
+  .side { list-style: none; margin: 0; padding: 0; border-top: 1px solid var(--ink); }
+  .side li { position: relative; display: grid; grid-template-columns: 128px minmax(0, 1fr); gap: 20px; align-items: start; padding-block: 20px; border-bottom: 1px solid var(--line); }
+  .side .thumb { aspect-ratio: 1; }
+  .side h3 { margin-top: 8px; font-size: 21px; line-height: 1.22; }
+  .lead h3 a, .side h3 a, .areas h3 a { text-decoration: none; }
+  .lead h3 a::after, .side h3 a::after, .areas h3 a::after { content: ''; position: absolute; inset: 0; }
+  .lead:hover h3 a, .side li:hover h3 a, .areas li:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+  .lead:focus-within, .side li:focus-within, .areas li:focus-within { outline: 2px solid var(--ink); outline-offset: 6px; }
+  .latest a:focus-visible, .areas a:focus-visible { outline: 0; }
+
+  /* The evidence: a real answer and the copy's, side by side */
+  .proof { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(28px, 4vw, 64px); align-items: start; padding-top: clamp(48px, 5vw, 72px); background: linear-gradient(var(--ink), var(--ink)) content-box top / 100% 1px no-repeat; }
+  .proof h2 { margin-top: 12px; }
+  .proof .say > p:not(.eyebrow):not(.links) { margin-top: 18px; max-width: 46ch; color: var(--soft); }
+  .proof dl { margin: 36px 0 0; border-top: 1px solid var(--line); }
+  .proof dl div { display: grid; grid-template-columns: 11.5rem minmax(0, 1fr); gap: 20px; align-items: baseline; padding-block: 16px; border-bottom: 1px solid var(--line); }
+  .proof dt { font: 400 40px/1 var(--serif); letter-spacing: -0.02em; white-space: nowrap; }
+  .proof dt small { font-size: 0.5em; letter-spacing: 0; color: var(--soft); }
+  .proof dd { margin: 0; font-size: 15px; line-height: 1.45; color: var(--soft); }
+  .proof .links { margin-top: 24px; }
+  .proof :global(.pair) { margin-top: 6px; }
+
+  /* What we study: three plates in sequence */
   .areas { list-style: none; margin: 0; padding: 0; display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 28px; }
   .areas li { position: relative; }
   .areas .pic { aspect-ratio: 400 / 260; }
-  .areas h3 { margin-top: 20px; font-size: 30px; letter-spacing: -0.015em; }
-  .areas a { text-decoration: none; }
-  .areas a::after { content: ''; position: absolute; inset: 0; }
-  .areas li:hover a { text-decoration: underline; text-decoration-thickness: 1px; }
-  .areas p { margin-top: 8px; max-width: 40ch; color: var(--soft); }
-  .dark { background: var(--ink); color: var(--paper); padding-block: clamp(56px, 7vw, 104px); }
-  .dark :global(figcaption), .dark dd { color: #b5b6ba; }
-  .dark :global(:focus-visible) { outline-color: var(--paper); }
-  .show { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 32px 28px; }
-  .show :global(.film) { grid-column: span 2; }
-  .show p { margin-top: 18px; max-width: 40ch; }
-  .dark dl { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 36px 28px; margin: clamp(48px, 6vw, 80px) 0 0; }
-  .dark dt { font-size: clamp(28px, 3.2vw, 44px); line-height: 1.15; letter-spacing: -0.05em; }
-  .dark dd { margin: 10px 0 0; font-size: 16px; line-height: 1.5; max-width: 42ch; }
-  .dark dd a { color: var(--paper); }
-  .check { display: grid; grid-template-columns: calc((100% - 56px) / 3 + 28px) minmax(0, 1fr); align-items: center; overflow: hidden; border-radius: 12px; background: var(--ink); color: var(--paper); }
-  .say { padding: clamp(28px, 3vw, 40px); }
-  .say h2 { font-size: clamp(38px, 3.8vw, 54px); }
-  .say p { margin-top: 18px; max-width: 42ch; color: #cfd0d2; }
-  .say a:not(.btn) { color: var(--paper); }
+  .areas .eyebrow { margin-top: 18px; }
+  .areas h3 { margin-top: 8px; font-size: 30px; letter-spacing: -0.015em; }
+  .areas p:not(.eyebrow) { margin-top: 8px; max-width: 40ch; color: var(--soft); }
+
+  .check { display: grid; grid-template-columns: calc((100% - 56px) / 3 + 28px) minmax(0, 1fr); align-items: center; overflow: hidden; border-radius: var(--r); background: var(--ink); color: var(--paper); }
+  .check .say { padding: clamp(28px, 3vw, 40px); }
+  .check h2 { font-size: clamp(38px, 3.8vw, 54px); }
+  .check .say p { margin-top: 18px; max-width: 42ch; color: #cfd0d2; }
+  .check a:not(.btn) { color: var(--paper); }
   .check :focus-visible { outline-color: var(--paper); }
-  @media (max-width: 900px) { .hero, .show, .check { grid-template-columns: 1fr; } .hero h1, .show :global(.film) { grid-column: auto; } }
-  @media (max-width: 760px) { .areas { grid-template-columns: 1fr; } .dark dl { grid-template-columns: 1fr; } }
+
+  @media (max-width: 1000px) {
+    .latest, .proof { grid-template-columns: 1fr; }
+    .side li { grid-template-columns: 96px minmax(0, 1fr); gap: 16px; }
+  }
+  @media (max-width: 900px) { .hero, .check { grid-template-columns: 1fr; } .hero h1 { grid-column: auto; } }
+  @media (max-width: 760px) {
+    .areas { grid-template-columns: 1fr; }
+    .plate figcaption { font-size: 13px; }
+    .proof dl div { grid-template-columns: 1fr; gap: 6px; }
+    .proof dt { font-size: 34px; }
+  }
 </style>

@@ -80,6 +80,10 @@ const nav = [['/research/', 'Research'], ['/projects/', 'Projects'], ['/news/', 
     </header>
     <main id="main"><slot /></main>
     <script is:inline>
+      // A hairline under the header once the page has moved beneath it.
+      const head = document.querySelector(".site-head");
+      const edge = () => head.toggleAttribute("data-scrolled", scrollY > 4);
+      addEventListener("scroll", edge, { passive: true }); edge();
       // The menu on small screens closes on Escape, on a tap outside it, and when a link is followed.
       const menu = document.querySelector(".menu");
       if (menu) {

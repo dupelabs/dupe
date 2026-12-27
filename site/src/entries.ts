@@ -12,7 +12,13 @@ export const ANNOUNCE: { tag: string; text: string; href: string; link: string }
 };
 
 export const showDate = (d: Date) =>
-  d.toLocaleDateString('en-GB', { day: 'numeric', month: 'long', year: 'numeric', timeZone: 'UTC' });
+  d.toLocaleDateString('en-GB', { day: 'numeric', month: 'short', year: 'numeric', timeZone: 'UTC' });
+
+/** Typesetter's quotes, apostrophes and ellipses for text that skips Markdown: titles, summaries, component strings. */
+export const smart = (s: string) =>
+  s.replace(/(\w)'(\w)/g, '$1’$2').replace(/'(?=\w)/g, '‘').replace(/'/g, '’')
+    .replace(/"(?=\S)/g, '“').replace(/"/g, '”').replace(/\.\.\./g, '…');
+const typeset = <T extends { title: string; summary: string }>(p: T): T => ({ ...p, title: smart(p.title), summary: smart(p.summary) });
 export const isoDate = (d: Date) => d.toISOString().slice(0, 10);
 
 // DupeBench has a page of its own, but it is listed with the research.
@@ -30,7 +36,7 @@ export const DUPEBENCH = {
 } as const;
 
 export async function posts(section: 'research' | 'blog' | 'news') {
-  const found = (await getCollection(section, (p) => !p.data.draft)).map((p) => ({ href: `/${section}/${p.id}/`, ...p.data }));
+  const found = (await getCollection(section, (p) => !p.data.draft)).map((p) => typeset({ href: `/${section}/${p.id}/`, ...p.data }));
   return [...found, ...(section === 'research' ? [DUPEBENCH] : [])].sort(
     (a, b) => +b.date - +a.date || +b.featured - +a.featured || a.title.localeCompare(b.title),
   );
@@ -39,7 +45,7 @@ export async function posts(section: 'research' | 'blog' | 'news') {
 export async function projects() {
   return (await getCollection('projects'))
     .sort((a, b) => a.data.order - b.data.order)
-    .map((p) => ({ ...p.data, href: p.data.href ?? `/projects/${p.id}/` }));
+    .map((p) => typeset({ ...p.data, href: p.data.href ?? `/projects/${p.id}/` }));
 }
 
 /** Everything the lab has published, newest first: the News page and the feed. */
@@ -50,5 +56,5 @@ export async function everything() {
 export const AREAS = [
   { id: 'copies', name: 'Faithful copies', text: 'Can an AI rebuild real software when it has only seen how that software behaves?', art: 'butterfly', tone: 'stone' },
   { id: 'measurement', name: 'Measurement', text: 'How do you know a copy is right? We look for the tests that expose a wrong one.', art: 'ripples', tone: 'stone' },
-  { id: 'learning', name: 'Learning', text: 'Does an agent that practises on a copy get better at the real thing?', art: 'dunes', tone: 'stone' },
+  { id: 'learning', name: 'Learning', text: 'Does an agent that practises on a copy get better at the real thing?', art: 'many', tone: 'stone' },
 ] as const;

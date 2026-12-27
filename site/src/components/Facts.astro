@@ -1,6 +1,7 @@
 ---
 // Two to four numbers that carry the page.
-const { items } = Astro.props as { items: [string, string][] };
+import { smart } from '../entries';
+const items = (Astro.props as { items: [string, string][] }).items.map(([v, t]) => [smart(v), smart(t)]);
 ---
 <dl class="wide facts" style={`--n:${items.length}`}>{items.map(([v, t]) => <div><dt>{v}</dt><dd>{t}</dd></div>)}</dl>
 <style>
