@@ -231,6 +231,30 @@ bash scripts/build_with_agent.sh claude myapp
 - **What it finds by itself:** the login, the form of IDs, where errors keep their text, values that must name something real
   (a username, from the database), which tables change, and columns that change by themselves (random tokens), which are left out.
 
+### Practice on your own app
+
+Once your app has a copy, agents can practise on it. The tasks come from the same recordings, so nobody writes them:
+every request the real app accepted and that changed its tables becomes a goal, and the check is the change the real app made.
+
+```bash
+$DUPE tasks myapp                          # practice tasks from the stores the copy learned from, test tasks from the exam store
+$DUPE practice myapp                       # check the tasks: each one solved on the copy by the request the real app was sent
+$DUPE practice myapp --model qwen --url http://host.docker.internal:8000/v1   # an agent on the copy; every run is kept
+$DUPE practice-replay myapp                # play those runs on the real app: where did the copy tell the agent something false?
+$DUPE build-more myapp --requests 0        # repair the copy from the real app's recordings of those runs
+```
+
+- **A task starts where its request started** (the store, then the recorded requests before it), says the change in words
+  ("Delete tag "Weekly""), and passes only when the app's tables change in exactly that way.
+- **Mealie:** 107 practice tasks and 83 test tasks of 18 kinds. All 107 are solved on the copy by the real app's own request,
+  and replayed on real Mealie they agree.
+- **A real agent on Mealie** (Qwen3.5-4B, untrained, one try per task): 73 of 106 tasks passed on the copy, 80 of 106 on real
+  Mealie. Replayed on the real app, 89 of its 106 runs on the copy went the same way. The 17 that did not show what the copy
+  lacks: Mealie refuses malformed input with 422 (an ID without braces, a missing field), where the copy said 404 or accepted
+  it. Requests from a recorder are tidy; an agent's are not, so practice finds what an exam cannot.
+- **The replay is the safety net.** A copy that answers "deleted" without deleting is caught at the first such request, with
+  the agent's run passing on the copy and failing on the real app.
+
 ### DupeBench: which model rebuilds an app best?
 
 Every model gets the same recordings of the three apps, the same six tools and the same rules. It writes each dupe with its own coding
@@ -404,7 +428,10 @@ flowchart LR
 
 | Command | What it does |
 |---|---|
-| `dupe practice-run` | Let a model behind any OpenAI-compatible server do agent tasks on a dupe or the real app |
+| `dupe tasks` | Make practice and test tasks for any app from its recordings, each checked by the change the real app made |
+| `dupe practice` | Let an agent (any OpenAI-compatible server) do those tasks on the copy or the real app, and keep every run |
+| `dupe practice-replay` | Play runs made on the copy on the real app, and keep the real app's recordings where they disagree |
+| `dupe practice-run` | Medusa's hand-written tasks: a model on a dupe or the real app |
 | `dupe serve-env` | Serve episodes over HTTP |
 
 The earlier Medusa experiments (`conform`, `shrink`, `repair`, `mutate-bench`, `rescore`, `speed-bench` and others) are

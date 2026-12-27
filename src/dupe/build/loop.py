@@ -149,7 +149,7 @@ class Loop:
         """(file, store, requests, random seed) of every recording that is still missing."""
         wanted = [(self.recording(k, s), s, round(self.state.requests * share), rng) for k, (share, rng) in self._kinds().items() for s in self.state.learn]
         wanted += [(file, self.state.exam, EXAM_REQUESTS, rng) for file, rng in zip(self.exams(), self._exam_kinds().values())]
-        return [w for w in wanted if not w[0].is_file()]
+        return [w for w in wanted if not w[0].is_file() and w[2] > 0]  # 0 requests: a round that learns from practice runs only
 
     def add_round(self, requests: int) -> None:
         """A finished build gets one more round: new recordings (`requests` per store), a repair, and the exam again."""
@@ -182,7 +182,9 @@ class Loop:
         more = [MORE_KINDS_KNOWN.format(n=n) for n in range(1, self.state.more + 1)]
         known = ("known",) if self.state.round == 1 else ("known", "later", *more)
         hidden = ("hidden", *[MORE_KINDS_HIDDEN.format(n=n) for n in range(1, self.state.more + 1)])
-        create(self.run, self.state.app, self.state.learn, self._recordings(*known), self._recordings(*hidden))
+        # runs of agents on the copy, played on the real app where the two disagreed (dupe practice-replay)
+        practice = sorted((self.run / "private" / "recordings").glob("practice*_*.jsonl")) if self.state.round > 1 else []
+        create(self.run, self.state.app, self.state.learn, [f for f in self._recordings(*known) if f.is_file()] + practice, [f for f in self._recordings(*hidden) if f.is_file()])
 
     def _task(self, task: str) -> None:
         self.state.tasks.append(task)

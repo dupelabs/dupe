@@ -8,7 +8,7 @@
     medusa.py   experiments: the Medusa test shop
 """
 
-from dupe.cli import onboard, apps, build, tasks, bench, medusa  # noqa: F401, I001  (each adds its commands; this order is the order in --help)
+from dupe.cli import onboard, apps, build, practice, tasks, bench, medusa  # noqa: F401, I001  (each adds its commands; this order is the order in --help)
 from dupe.cli.root import app
 
 __all__ = ["app"]
