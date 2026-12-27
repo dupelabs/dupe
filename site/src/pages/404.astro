@@ -1,9 +1,28 @@
 ---
 import Base from '../layouts/Base.astro';
+import Art from '../components/Art.astro';
 ---
 <Base title="Page not found | Dupe Labs" description="This page does not exist." noindex>
-  <div class="wrap page-head">
-    <h1>This page does not exist</h1>
-    <p>Try the <a href="/">home page</a> or the <a href="/research/">list of posts</a>.</p>
+  <div class="wrap lost">
+    <div class="say">
+      <p class="eyebrow">Error 404</p>
+      <h1>One ring here does not belong</h1>
+      <p>Nor does this address. Every other page on this site is the same as it was; this one we cannot find.</p>
+      <p class="links"><a class="btn" href="/">Home</a><a href="/research/">All research<span aria-hidden="true"> →</span></a></p>
+    </div>
+    <figure>
+      <div class="pic"><Art kind="rings" eager sizes="(max-width: 900px) 100vw, 50vw" /></div>
+      <figcaption><span class="eyebrow">Pl. 404</span> Tree rings, one of them red: the year that did not match.</figcaption>
+    </figure>
   </div>
 </Base>
+<style>
+  .lost { display: grid; grid-template-columns: minmax(0, 5fr) minmax(0, 7fr); gap: 40px clamp(28px, 4vw, 64px); align-items: center; padding-block: clamp(40px, 7vw, 112px); }
+  h1 { margin-top: 14px; font-size: clamp(40px, 4.6vw, 64px); line-height: 1.04; letter-spacing: -0.025em; }
+  .say > p:not(.eyebrow):not(.links) { margin-top: 20px; max-width: 40ch; font-size: 19px; color: var(--soft); }
+  .links { margin-top: 32px; }
+  .pic { aspect-ratio: 4 / 3; }
+  figcaption { display: flex; gap: 12px; align-items: baseline; margin-top: 14px; font-size: 14px; color: var(--soft); }
+  figcaption .eyebrow { flex: none; }
+  @media (max-width: 900px) { .lost { grid-template-columns: 1fr; } }
+</style>

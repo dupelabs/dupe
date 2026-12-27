@@ -11,14 +11,17 @@
   --serif: 'Source Serif 4 Variable', Georgia, serif;
   --sans: 'IBM Plex Sans', system-ui, sans-serif;
   --mono: 'IBM Plex Mono', ui-monospace, Consolas, monospace;
-  --read: 740px; /* the one column every article sits in */
+  --read: 680px; /* the one column every article sits in: about 66 characters of the reading serif */
+  --fig: 880px; /* figures step out of it on a wide screen, 100px on each side */
   --r: 2px; /* the one corner: plates are square, and so is everything set beside them */
   --head: 64px;
   color-scheme: light;
 }
 * { box-sizing: border-box; min-width: 0; }
-html { scroll-padding-top: calc(var(--head) + 24px); -webkit-text-size-adjust: 100%; }
-body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.62 var(--sans); }
+html { scroll-padding-top: calc(var(--head) + 24px); -webkit-text-size-adjust: 100%; scroll-behavior: smooth; }
+body { margin: 0; background: var(--paper); color: var(--ink); font: 17px/1.62 var(--sans); -webkit-font-smoothing: antialiased; -moz-osx-font-smoothing: grayscale; text-rendering: optimizeLegibility; font-optical-sizing: auto; }
+::selection { background: var(--mist); color: var(--match-text); }
+html { caret-color: var(--match); }
 .wrap { max-width: 1440px; margin-inline: auto; padding-inline: clamp(18px, 3vw, 44px); }
 
 h1, h2, h3 { font-family: var(--serif); font-weight: 400; text-wrap: balance; margin: 0; }
@@ -33,7 +36,7 @@ code, .num { font-family: var(--mono); }
 /* Figures line up in columns and never jump when they change */
 dt, td, th, time, .num, .count, .v, .facts { font-variant-numeric: tabular-nums lining-nums; }
 code { font-size: 0.88em; overflow-wrap: anywhere; }
-pre { margin: 0; padding: 20px 22px; border-radius: var(--r); background: var(--stone); font: 14px/1.7 var(--mono); white-space: pre; overflow-x: auto; }
+pre { margin: 0; padding: 20px 22px; border-radius: var(--r); background: var(--stone); font: 14px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: break-word; }
 pre code { font-size: inherit; }
 img, video { display: block; max-width: 100%; height: auto; }
 .skip { position: absolute; left: -999px; }
@@ -68,7 +71,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 .site-head .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: var(--head); }
 .brand { display: inline-flex; align-items: center; gap: 11px; padding-block: 8px; font: 500 20px/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
 .site-head nav { display: flex; align-items: center; gap: 32px; }
-.site-head nav a:not(.btn) { padding-block: 10px; color: var(--soft); text-decoration: none; transition: color 0.15s; }
+.site-head nav a:not(.btn) { padding-block: 10px; color: var(--soft); text-decoration: none; transition: color 150ms ease; }
 .site-head nav a:not(.btn):hover { color: var(--ink); }
 .site-head nav [aria-current] { color: var(--ink); font-weight: 500; }
 .menu { display: none; }
@@ -99,34 +102,20 @@ img, video { display: block; max-width: 100%; height: auto; }
 .site-foot :focus-visible { outline-color: var(--paper); }
 @media (max-width: 960px) { .site-foot .top { grid-template-columns: 1fr 1fr; } .site-foot .who { grid-column: 1 / -1; } }
 
-/* Rows of news */
-.rows { list-style: none; margin: 0; padding: 0; }
-.rows li { position: relative; display: grid; grid-template-columns: 8.5rem minmax(0, 1fr) 7rem; gap: 4px 28px; padding-block: 22px; border-top: 1px solid var(--line); }
-.rows li:last-child { border-bottom: 1px solid var(--line); }
-.rows li > div { grid-column: 2; grid-row: 1; }
-.rows time { grid-column: 1; grid-row: 1; }
-.rows .k { grid-column: 3; grid-row: 1; text-align: end; }
-.rows li[hidden] { display: none; }
-.rows h3 { font-size: 22px; line-height: 1.25; }
-.rows h3 a { text-decoration: none; }
-.rows h3 a::after { content: ''; position: absolute; inset: 0; }
-.rows li:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; }
-.rows p { margin-top: 5px; max-width: 72ch; font-size: 16px; line-height: 1.5; color: var(--soft); }
-.rows .k, .rows time { padding-top: 5px; font-size: 15px; color: var(--soft); }
-@media (max-width: 760px) {
-  .rows li { grid-template-columns: auto 1fr; gap: 6px 14px; padding-block: 18px; }
-  .rows li > div { grid-column: 1 / -1; grid-row: 2; }
-  .rows .k { grid-column: 2; text-align: end; }
-}
+/* News as cards, three across */
+.cards-news { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 16px; }
+@media (max-width: 1000px) { .cards-news { grid-template-columns: 1fr 1fr; } }
+@media (max-width: 640px) { .cards-news { grid-template-columns: 1fr; } }
 
 /* Sections and card grids */
 .part { margin-top: clamp(80px, 9vw, 136px); }
 .part-head { display: flex; flex-wrap: wrap; align-items: end; justify-content: space-between; gap: 12px 32px; margin-bottom: 32px; }
 .part-head p { margin-top: 10px; max-width: 60ch; color: var(--soft); }
-.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 48px 28px; }
+.grid { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: clamp(56px, 5vw, 80px) clamp(24px, 2.4vw, 36px); }
 @media (max-width: 1000px) { .grid { grid-template-columns: 1fr 1fr; } }
 @media (max-width: 640px) { .grid { grid-template-columns: 1fr; } }
 .page-head { padding-block: clamp(40px, 6vw, 88px) clamp(36px, 4vw, 60px); }
+.page-head p.eyebrow { margin: 0; font-size: 12px; line-height: 1.4; }
 .page-head p { margin-top: 20px; max-width: 58ch; font-size: 20px; line-height: 1.5; }
 
 /* Figures, and the small plain table (big ones: Results.astro) */
@@ -152,16 +141,27 @@ th:last-child, td:last-child { padding-right: 0; }
 .doc > * { width: 100%; max-width: var(--read); margin-inline: auto; }
 .doc > .toc { margin-bottom: 48px; }
 .toc { font-size: 15px; line-height: 1.4; }
-.toc p { font-weight: 500; }
-.toc ol { margin: 10px 0 0; padding-left: 1.7em; }
-.toc li { padding-block: 5px; }
-.toc li::marker { font-family: var(--mono); font-size: 13px; color: var(--soft); }
-.toc a { text-decoration: none; }
-.toc a:hover { text-decoration: underline; }
+.toc summary { list-style: none; cursor: pointer; padding: 12px 0; border-block: 1px solid var(--line); font-weight: 500; }
+.toc summary::-webkit-details-marker { display: none; }
+.toc summary span { margin-left: 6px; font: 13px var(--mono); color: var(--soft); }
+.toc summary::after { content: "+"; float: right; font: 18px/1 var(--mono); color: var(--soft); transition: transform 200ms var(--ease-out); }
+.toc details[open] summary::after { transform: rotate(45deg); }
+.toc ol { margin: 0; padding: 10px 0 4px; list-style: none; counter-reset: part; }
+.toc li { counter-increment: part; }
+.toc a { position: relative; display: block; padding: 6px 0 6px 2.2em; color: var(--soft); text-decoration: none; transition: color 150ms ease; }
+.toc a::before { content: counter(part, decimal-leading-zero); position: absolute; left: 0; top: 8px; font: 12px var(--mono); color: #9a9b9c; }
+.toc a::after { content: ""; position: absolute; left: -14px; top: 8px; bottom: 8px; width: 2px; background: var(--match); transform: scaleY(0); transition: transform 200ms var(--ease-out); }
+.toc a:hover, .toc a[aria-current] { color: var(--ink); }
+.toc a[aria-current]::after { transform: none; }
 @media (min-width: 1240px) {
   .doc { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, var(--read)) minmax(0, 1fr); }
   .doc > .prose { grid-column: 2; grid-row: 1; }
-  .doc > .toc { grid-column: 1; grid-row: 1; position: sticky; top: calc(var(--head) + 32px); align-self: start; max-width: 230px; margin: 0; padding-right: 24px; }
+  .doc > .toc { grid-column: 1; grid-row: 1; position: sticky; top: calc(var(--head) + 32px); align-self: start; max-width: 210px; margin: 0 0 0 14px; padding-right: 24px; }
+  .toc summary { cursor: default; pointer-events: none; padding-top: 0; border: 0; font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+  .toc summary span, .toc summary::after { display: none; }
+  /* Side notes sit in the right margin, level with their line */
+  .prose .note-body { display: block; float: right; clear: right; width: 190px; margin: 4px calc(-190px - 40px) 12px 0; font: 14px/1.5 var(--sans); color: var(--soft); }
+  .prose .note-mark { pointer-events: none; }
 }
 .prose > h3 { margin-top: 44px; font-size: 24px; }
 .prose > h3 + * { margin-top: 10px; }
@@ -174,8 +174,40 @@ th:last-child, td:last-child { padding-right: 0; }
 .prose > * { max-width: var(--read); }
 .prose > * + * { margin-top: 20px; }
 .prose > figure, .prose > .wide { max-width: none; margin-block: 36px; }
-.prose > h2 { margin-top: 64px; font-size: 32px; line-height: 1.18; }
+.prose > h2 { margin-top: 72px; font-size: 34px; line-height: 1.15; }
+h2[id], h3[id] { scroll-margin-top: calc(var(--head) + 28px); }
 .prose { font-size: 19px; }
+/* Reading text is set in the serif; figures, tables and lists of points stay in the sans */
+.prose > p, .prose > ul, .prose > ol, .prose > blockquote { font: 20px/1.62 var(--serif); font-optical-sizing: auto; }
+.prose > p a { text-decoration-color: color-mix(in srgb, var(--ink) 35%, transparent); text-underline-offset: 3px; }
+.prose > p a:hover { text-decoration-color: currentColor; }
+/* Side notes: a small mark that opens the note in place on a narrow screen */
+.note-mark { all: unset; cursor: pointer; padding: 0 2px; color: var(--match); font: 600 13px var(--sans); }
+.note-mark sup { vertical-align: super; font-size: 0.75em; }
+.note-mark:focus-visible { outline: 2px solid var(--ink); }
+.note-body { display: none; }
+.note-mark[aria-expanded=true] + .note-body { display: block; margin: 8px 0; padding: 10px 14px; border-left: 2px solid var(--match); background: var(--stone); font: 15px/1.5 var(--sans); color: var(--soft); }
+.note-body::before { content: attr(data-n); }
+
+/* Figures step out of the text column where the margins can hold them beside the contents */
+@media (min-width: 1440px) { .prose > figure, .prose > .wide, .prose > .code { width: var(--fig); max-width: none; margin-inline: calc((var(--read) - var(--fig)) / 2); } }
+
+/* The end of a piece: who wrote it, how to cite it, and where to go next */
+.doc-end { max-width: var(--read); margin: 96px auto 0; padding-top: 28px; border-top: 1px solid var(--ink); }
+.byline { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 18px 28px; margin: 0; }
+.byline dt { font: 500 12px/1.4 var(--mono); letter-spacing: 0.08em; text-transform: uppercase; color: var(--soft); }
+.byline dd { margin: 4px 0 0; font-size: 16px; }
+.cite { margin-top: 40px; }
+.cite .ref { margin: 10px 0 14px; font: 17px/1.5 var(--serif); }
+.cite pre { font-size: 13px; }
+.cite button { position: absolute; top: 10px; right: 10px; min-height: 32px; padding: 4px 12px; background: var(--paper); color: var(--ink); font-size: 14px; border: 1px solid var(--line); }
+.cite button:hover { background: #fff; }
+.next { display: grid; grid-template-columns: 1fr 1fr; gap: 28px; margin-top: 56px; }
+.next a { display: grid; gap: 8px; padding: 20px 0; border-top: 1px solid var(--line); text-decoration: none; }
+.next .newer { grid-column: 2; text-align: end; }
+.next b { font: 400 22px/1.25 var(--serif); }
+.next a:hover b { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 4px; }
+@media (max-width: 760px) { .byline, .next { grid-template-columns: 1fr; } .next .newer { grid-column: auto; text-align: start; } }
 .prose > h2:first-child { margin-top: 0; }
 .prose > h2 + * { margin-top: 14px; }
 .prose ul, .prose ol { padding-left: 1.3em; }
@@ -184,4 +216,41 @@ th:last-child, td:last-child { padding-right: 0; }
 
 @media (max-width: 600px) {
   .doc-head .lede { font-size: 19px; }
+}
+
+/* ——— Motion, kept to what earns its place (Emil Kowalski's rules): one hero entrance, the diff that explains
+   itself once, press feedback, the contents marker. No reveals on scroll, no hover movement. ——— */
+:root { --ease-out: cubic-bezier(0.23, 1, 0.32, 1); --ease-in-out: cubic-bezier(0.77, 0, 0.175, 1); }
+
+/* Pages cross-fade; the header stays where it is */
+@view-transition { navigation: auto; }
+.site-head { view-transition-name: head; }
+::view-transition-old(root) { animation: 120ms ease-out both fade-out; }
+::view-transition-new(root) { animation: 200ms var(--ease-out) both fade-in; }
+@keyframes fade-out { to { opacity: 0; } }
+@keyframes fade-in { from { opacity: 0; } }
+
+/* The hero, once, on load */
+.js .hero > * { animation: rise 700ms var(--ease-out) both; }
+.js .hero > :nth-child(2) { animation-delay: 60ms; }
+@keyframes rise { from { opacity: 0; transform: translateY(12px); } }
+
+/* The diff explains itself once, when it is first seen: lines in quick order, the one that differs last */
+.js .pair[data-play] [role=row] { opacity: 0; transition: opacity 250ms var(--ease-out); transition-delay: calc(var(--i, 0) * 30ms); }
+.js .pair[data-play][data-in] [role=row] { opacity: 1; }
+.js .pair[data-play][data-in] .differs .m { animation: flag 600ms var(--ease-out) calc(var(--i, 0) * 30ms + 200ms) both; }
+@keyframes flag { from { transform: scale(0.9); opacity: 0; } }
+
+/* Responding: colour only on hover, a small press on buttons */
+.btn, button { transition: background-color 150ms ease, transform 160ms var(--ease-out); }
+.btn:active, button:active { transform: scale(0.97); }
+.more { text-decoration: none; }
+.more:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+@media (prefers-reduced-motion: reduce) {
+  html { scroll-behavior: auto; }
+  .js .hero > * { animation-name: fade-in; }
+  .btn:active, button:active { transform: none; }
+  .js .pair[data-play] [role=row] { transition-delay: 0ms; }
+  .js .pair[data-play][data-in] .differs .m { animation: none; }
 }

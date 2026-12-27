@@ -14,6 +14,7 @@ import Bars from '../../components/Bars.astro';
 import Facts from '../../components/Facts.astro';
 import Film from '../../components/Film.astro';
 import Points from '../../components/Points.astro';
+import Note from '../../components/Note.astro';
 
 <Facts items={[["126 → 161","test runs passed on the real shop, of 237, before and after practice on the copy"],["18 of 18","cancellations right again, after the first practice had dropped them to 8"],["23 → 6","test runs between the copy's score and the real shop's, before and after the repair"]]} />
 
@@ -71,7 +72,7 @@ We trained the model again from the start, on the repaired copy, the same way, a
   <b>Figure 1.</b> Test runs passed on the real Medusa: 79 tasks the model never practised on, three tries each.
 </Bars>
 
-Compared task by task with the untrained model, 20 tasks got better, 7 worse and 52 stayed the same. That is a gain of 14.8 points (95% interval 6.8 to 23.2 points; sign test p = 0.019, paired permutation test p = 0.0009). The first try gained 8.4 points, and chance could not be ruled out (p = 0.07).
+Compared task by task with the untrained model, 20 tasks got better, 7 worse and 52 stayed the same. That is a gain of 14.8 points.<Note n="1">95% interval 6.8 to 23.2 points. Sign test p = 0.019; paired permutation test p = 0.0009.</Note> The first try gained 8.4 points, and chance could not be ruled out.<Note n="2">p = 0.07.</Note>
 
 Cancelling came back to 18 of 18. Sending an amount to capture fell to 8 runs. And the copy now predicts the real shop more closely: after practice, the copy said 167 and the real shop 161, where the first try had 169 against 146.
 

@@ -7,28 +7,27 @@ const { href, title, summary, kind, art, tone, date, status, big = false, wide =
 <article class:list={['card', { big, wide }]}>
   <div class="pic"><Art kind={art} tone={tone} /></div>
   <div class="body">
+    <p class="eyebrow">{kind}{date && <><span> · </span><time datetime={isoDate(date)}>{showDate(date)}</time></>}{status && <><span> · </span>{status}</>}</p>
     <h3><a href={href}>{title}</a></h3>
     <p class="sum">{summary}</p>
-    <p class="meta"><b>{kind}</b>{date && <time datetime={isoDate(date)}>{showDate(date)}</time>}{status && <span>{status}</span>}</p>
   </div>
 </article>
 <style>
   .card { position: relative; display: flex; flex-direction: column; }
-  .pic { aspect-ratio: 400 / 260; }
-  .body { display: flex; flex-direction: column; flex: 1; padding-top: 18px; }
-  h3 { font-size: 24px; line-height: 1.2; letter-spacing: -0.01em; }
+  .pic { aspect-ratio: 3 / 2; }
+  .body { display: flex; flex-direction: column; flex: 1; padding-top: 24px; }
+  h3 { margin-top: 12px; font-size: clamp(24px, 2vw, 28px); line-height: 1.16; letter-spacing: -0.015em; text-wrap: pretty; }
   h3 a { text-decoration: none; }
   h3 a::after { content: ''; position: absolute; inset: 0; }
-  .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; }
-  .card:focus-within { outline: 2px solid var(--ink); outline-offset: 6px; }
+  .card:hover h3 a { text-decoration: underline; text-decoration-thickness: 1px; text-underline-offset: 5px; }
+  .card:focus-within { outline: 2px solid var(--ink); outline-offset: 8px; }
   h3 a:focus-visible { outline: 0; }
-  .sum { margin: 10px 0 16px; font-size: 16px; line-height: 1.5; color: var(--soft); }
-  .meta { margin-top: auto; }
+  .sum { margin-top: 14px; max-width: 54ch; font-size: 16.5px; line-height: 1.6; color: var(--soft); }
   @media (min-width: 900px) {
     .wide { display: grid; grid-template-columns: repeat(3, minmax(0, 1fr)); gap: 28px; }
     .wide .pic { grid-column: span 2; aspect-ratio: 16 / 9; }
-    .big .body { padding-top: 24px; }
-    .big h3 { font-size: clamp(28px, 2.7vw, 38px); line-height: 1.1; max-width: 18ch; }
+    .big .body { padding-top: 0; justify-content: end; }
+    .big h3 { font-size: clamp(30px, 2.8vw, 40px); line-height: 1.08; max-width: 18ch; }
     .big .sum { font-size: 18px; max-width: 56ch; }
   }
 </style>

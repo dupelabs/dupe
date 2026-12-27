@@ -1,0 +1,9 @@
+---
+// A side note: on a wide screen it sits in the right margin beside its line; on a narrow one a small mark opens it in place.
+// Use it for statistics and caveats, so the sentence itself stays easy to read.
+const n = Astro.props.n ?? '';
+---
+<span class="note"><button type="button" class="note-mark" aria-expanded="false" aria-label="Show note"><sup>{n || '+'}</sup></button><span class="note-body" role="note"><slot /></span></span>
+<script>
+  for (const b of document.querySelectorAll<HTMLButtonElement>('.note-mark')) b.onclick = () => b.setAttribute('aria-expanded', String(b.getAttribute('aria-expanded') !== 'true'));
+</script>

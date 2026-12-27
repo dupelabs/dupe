@@ -54,7 +54,7 @@ const mountain = (x, y, m) => {
 const range = (x, y, list) => { for (const m of list) { const p = mountain(x, y, m); if (p) return p; } return null; };
 
 const HERO = [[0.98, 0.2, 0.44, 0.63, 2], [1.62, 0.09, 0.56, 0.63, 5], [2.24, 0.25, 0.4, 0.63, 8], [0.42, 0.33, 0.42, 0.63, 11], [2.72, 0.36, 0.42, 0.63, 14], [1.28, 0.34, 0.34, 0.63, 17], [1.98, 0.36, 0.3, 0.63, 21]];
-const FOUR = [[0.36, 0.2, 0.36, 1.03, 4], [0.78, 0.24, 0.34, 1.03, 9], [1.17, 0.27, 0.32, 1.03, 12], [1.42, 0.56, 0.22, 1.03, 23]];
+const FOUR = [[0.3, 0.34, 0.42, 1.03, 4], [0.76, 0.22, 0.46, 1.03, 9], [1.16, 0.38, 0.38, 1.03, 12], [1.42, 0.5, 0.3, 1.03, 23]];
 
 // Curves for the specimen: points joined smoothly, and the distance to them.
 const curve = (pts, closed, n = 9) => { const out = [], N = pts.length, at = (i) => (closed ? pts[(i + N) % N] : pts[cl(i, 0, N - 1)]);

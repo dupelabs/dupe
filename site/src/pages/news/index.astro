@@ -1,6 +1,6 @@
 ---
 import Base from '../../layouts/Base.astro';
-import Rows from '../../components/Rows.astro';
+import NewsCard from '../../components/NewsCard.astro';
 import { everything } from '../../entries';
 const list = await everything();
 const kinds = [...new Set(list.map((p) => p.kind))];
@@ -12,7 +12,7 @@ const kinds = [...new Set(list.map((p) => p.kind))];
       <button type="button" aria-pressed="true" data-show="">All</button>
       {kinds.map((k) => <button type="button" aria-pressed="false" data-show={k}>{k}</button>)}
     </div>
-    <Rows list={list} />
+    <div class="cards-news">{list.map((p) => <NewsCard {...p} />)}</div>
   </div>
 </Base>
 <script>
@@ -20,13 +20,14 @@ const kinds = [...new Set(list.map((p) => p.kind))];
   box.hidden = false;
   for (const b of buttons) b.addEventListener('click', () => {
     for (const x of buttons) x.setAttribute('aria-pressed', String(x === b));
-    for (const li of document.querySelectorAll<HTMLElement>('.rows li')) li.hidden = !!b.dataset.show && li.dataset.kind !== b.dataset.show;
+    for (const c of document.querySelectorAll<HTMLElement>('.ncard')) c.hidden = !!b.dataset.show && c.dataset.kind !== b.dataset.show;
   });
 </script>
 <style>
   .filter { display: flex; flex-wrap: wrap; gap: 8px; margin-bottom: 28px; }
   .filter[hidden] { display: none; }
-  .filter button { min-height: 44px; padding: 8px 18px; background: var(--stone); color: var(--ink); font-weight: 400; font-size: 16px; }
+  .filter button { min-height: 40px; padding: 6px 18px; border-radius: 99px; background: var(--stone); color: var(--ink); font-weight: 400; font-size: 15px; transition: background-color 150ms ease, color 150ms ease; }
   .filter button:hover { background: var(--line); }
   .filter button[aria-pressed='true'] { background: var(--ink); color: var(--paper); }
+  :global(.ncard[hidden]) { display: none; }
 </style>
