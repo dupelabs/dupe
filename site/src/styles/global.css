@@ -29,7 +29,7 @@ a:hover { text-decoration-color: currentColor; }
 :focus-visible { outline: 2px solid var(--ink); outline-offset: 3px; }
 code, .num { font-family: var(--mono); }
 code { font-size: 0.88em; overflow-wrap: anywhere; }
-pre { margin: 0; padding: 20px 22px; border-radius: 8px; background: var(--stone); font: 14px/1.7 var(--mono); white-space: pre-wrap; overflow-wrap: anywhere; }
+pre { margin: 0; padding: 20px 22px; border-radius: 8px; background: var(--stone); font: 14px/1.7 var(--mono); white-space: pre; overflow-x: auto; }
 pre code { font-size: inherit; }
 img, video { display: block; max-width: 100%; height: auto; }
 .skip { position: absolute; left: -999px; }
@@ -45,15 +45,21 @@ img, video { display: block; max-width: 100%; height: auto; }
 
 /* The announcement line above the header: ink, like the footer */
 .announce { background: var(--ink); color: var(--paper); font-size: 15px; line-height: 1.4; }
-.announce a { display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block: 11px; text-decoration: none; }
+.announce .wrap { display: flex; align-items: center; gap: 12px; }
+.announce .shut { flex: none; width: 44px; height: 44px; margin-inline-end: -12px; border: 0; background: none; color: #a9aaae; font: 24px/1 var(--sans); cursor: pointer; }
+.announce .shut:hover { color: var(--paper); }
+.announce .shut:focus-visible { outline: 2px solid var(--paper); outline-offset: -6px; }
+.no-announce .announce { display: none; }
+.announce a { flex: 1; display: flex; flex-wrap: wrap; align-items: baseline; gap: 4px 14px; padding-block: 11px; text-decoration: none; }
 .announce b { font: 400 13px/1.4 var(--mono); letter-spacing: 0.02em; text-transform: uppercase; color: #a9aaae; }
 .announce .say { color: #d4d5d8; }
 .announce .go { font-weight: 500; text-decoration: underline; text-decoration-color: #6d6e73; text-underline-offset: 3px; }
 .announce a:hover .go { text-decoration-color: currentColor; }
 .announce a:focus-visible { outline-color: var(--paper); }
-@media (max-width: 760px) { .announce .say { flex-basis: 100%; order: 2; } .announce .go { order: 3; } }
+@media (max-width: 760px) { .announce .say { display: none; } }
 
 /* Header and footer */
+.site-head { position: relative; }
 .site-head .wrap { display: flex; align-items: center; justify-content: space-between; gap: 24px; min-height: 76px; }
 .brand { display: inline-flex; align-items: center; gap: 11px; padding-block: 8px; font: 500 20px/1 var(--sans); letter-spacing: -0.02em; text-decoration: none; }
 .site-head nav { display: flex; align-items: center; gap: 32px; }
@@ -65,7 +71,9 @@ img, video { display: block; max-width: 100%; height: auto; }
   .menu { display: block; }
   .menu summary { list-style: none; cursor: pointer; padding: 10px 0; font-weight: 500; }
   .menu summary::-webkit-details-marker { display: none; }
-  .menu div { position: absolute; inset-inline: 0; top: 76px; z-index: 5; padding: 8px 18px 28px; background: var(--paper); box-shadow: 0 24px 40px -24px rgb(22 22 26 / 0.35); }
+  .menu .shut-label, .menu[open] .open { display: none; }
+  .menu[open] .shut-label { display: inline; }
+  .menu div { position: absolute; inset-inline: 0; top: 100%; z-index: 5; padding: 8px 18px 28px; background: var(--paper); box-shadow: 0 24px 40px -24px rgb(22 22 26 / 0.35); }
   .menu a { display: block; padding: 10px 0; font: 28px/1.2 var(--serif); text-decoration: none; }
 }
 .site-foot { margin-top: clamp(88px, 11vw, 160px); background: var(--ink); color: var(--paper); font-size: 16px; line-height: 1.45; }
