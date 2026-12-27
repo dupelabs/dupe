@@ -252,6 +252,9 @@ $DUPE build-more myapp --requests 0        # repair the copy from the real app's
   Mealie. Replayed on the real app, 89 of its 106 runs on the copy went the same way. The 17 that did not show what the copy
   lacks: Mealie refuses malformed input with 422 (an ID without braces, a missing field), where the copy said 404 or accepted
   it. Requests from a recorder are tidy; an agent's are not, so practice finds what an exam cannot.
+- **Then the copy was repaired from those 17 runs** (`dupe build-more mealie --requests 0`, Claude Code as the writer): the same
+  106 runs now go the same way on the copy and on real Mealie, all of them. The exams held (103/111, 98/99) and a new one,
+  `apps/mealie/exam3.jsonl.gz`, gives 88/92; what is left is one known mistake, the order of a list's items.
 - **The replay is the safety net.** A copy that answers "deleted" without deleting is caught at the first such request, with
   the agent's run passing on the copy and failing on the real app.
 

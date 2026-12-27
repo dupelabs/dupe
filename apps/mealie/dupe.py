@@ -1,5 +1,5 @@
 import re
-from datetime import datetime
+from datetime import datetime, timedelta
 
 from dupe.plain import copy_plain
 from dupe.replica.runtime import Rejected, Replica, Reply
@@ -9,6 +9,7 @@ SUBSCRIPT = dict(zip("0123456789", "\u2080\u2081\u2082\u2083\u2084\u2085\u2086\u
 MAX_DENOMINATOR = 32  # GUESS: only halves were observed
 MATCH_THRESHOLD = 80  # GUESS: a similarity of 83 matches, one of 71 does not
 COLOR_LENGTH = 10
+PER_PAGE = 50
 
 UNEXPECTED = "An unexpected error occurred"
 EXISTS = "This item already exists."
@@ -60,8 +61,8 @@ def placeholder(column, name=None):
 
 def database_error(kind, text, table, row, old, now, code):
     """The text of a database error: what went wrong, the statement and its values. `old` is None for a new row."""
-    if old is None:
-        values = {**{c: row[c] for c in COLUMNS[table]}, "created_at": now, "update_at": now}
+    if old is None:  # GUESS: the app reads the clock twice; 3 to 5 microseconds lay between the two times
+        values = {**{c: row[c] for c in COLUMNS[table]}, "created_at": now, "update_at": now + timedelta(microseconds=4)}
         sql = f"INSERT INTO {table} ({', '.join(values)}) VALUES ({', '.join(placeholder(c) for c in values)})"
     else:  # only columns with another value are written
         values = {**{c: row[c] for c in COLUMNS[table] if row[c] != old[c]}, "update_at": now}
@@ -72,31 +73,149 @@ def database_error(kind, text, table, row, old, now, code):
             f"(Background on this error at: https://sqlalche.me/e/21/{code})")
 
 
-def uuid_problem(value):
-    """What the UUID parser says about a text, or None when it is a UUID."""
+# -- reading a request: every problem of the path and the body is reported at once, before any other check ------
+class Invalid(Exception):
+    def __init__(self, type_, message, ctx=None):
+        super().__init__(message)
+        self.type, self.message, self.ctx = type_, message, ctx
+
+
+GROUPS = (8, 4, 4, 4, 12)
+
+
+def uuid_problem(text):
+    """What the UUID parser says about a text that is no UUID."""
+    for i, c in enumerate(text):
+        if not re.match(r"[0-9a-fA-F-]", c):
+            return f"invalid character: found `{c}` at {i}"
+    groups = text.split("-")
+    if len(groups) == 1:
+        return f"invalid length: found {len(text)}"
+    if len(groups) != len(GROUPS):
+        return f"invalid group count: found {len(groups)}"  # GUESS
+    i = next(i for i, group in enumerate(groups) if len(group) != GROUPS[i])
+    return f"invalid group length in group {i}: found {len(groups[i])}"  # GUESS
+
+
+def as_uuid(value):
+    if not isinstance(value, str):
+        raise Invalid("uuid_type", "UUID input should be a string, bytes or UUID object")  # GUESS
     text = value
     if text.startswith("urn:uuid:"):
         text = text[9:]
     elif text.startswith("{") and text.endswith("}"):
         text = text[1:-1]
-    if re.fullmatch(r"[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", text):
-        return None
-    for i, c in enumerate(text):
-        if not re.match(r"[0-9a-fA-F-]", c):
-            return f"invalid character: found `{c}` at {i}"
-    return f"invalid length: found {len(text)}"  # GUESS: only the empty text was observed
+    if not re.fullmatch(r"[0-9a-fA-F]{32}|[0-9a-fA-F]{8}(-[0-9a-fA-F]{4}){3}-[0-9a-fA-F]{12}", text):
+        said = uuid_problem(text)
+        raise Invalid("uuid_parsing", f"Input should be a valid UUID, {said}", {"error": said})
+    digits = text.replace("-", "").lower()
+    if digits[12] != "4" or digits[16] not in "89ab":
+        raise Invalid("uuid_version", "UUID version 4 expected", {"expected_version": 4})
+    return "-".join((digits[:8], digits[8:12], digits[12:16], digits[16:20], digits[20:]))
 
 
-def check_uuids(body, names):
-    problems = []
-    for name in names:
-        value = body.get(name)
-        said = uuid_problem(value) if isinstance(value, str) else None
-        if said:
-            problems.append({"type": "uuid_parsing", "loc": ["body", name], "msg": f"Input should be a valid UUID, {said}",
-                             "input": value, "ctx": {"error": said}})
-    if problems:
-        raise plain_refusal(422, problems)
+def as_text(value):
+    if not isinstance(value, str):
+        raise Invalid("string_type", "Input should be a valid string")
+    return value
+
+
+BOOLEANS = {**dict.fromkeys(("1", "on", "t", "true", "y", "yes"), True),
+            **dict.fromkeys(("0", "off", "f", "false", "n", "no"), False)}
+
+
+def as_bool(value):
+    if isinstance(value, bool):
+        return value
+    if isinstance(value, (int, float)) and value in (0, 1):
+        return bool(value)
+    if isinstance(value, str) and value.lower() in BOOLEANS:
+        return BOOLEANS[value.lower()]
+    if isinstance(value, (int, str)):  # GUESS
+        raise Invalid("bool_parsing", "Input should be a valid boolean, unable to interpret input")
+    raise Invalid("bool_type", "Input should be a valid boolean")
+
+
+def as_number(value):
+    if isinstance(value, str):
+        try:
+            return float(value)
+        except ValueError:  # GUESS
+            raise Invalid("float_parsing", "Input should be a valid number, unable to parse string as a number") from None
+    if not isinstance(value, (int, float)):
+        raise Invalid("float_type", "Input should be a valid number")  # GUESS
+    return float(value)
+
+
+def as_whole(value):  # GUESS: no position was ever sent
+    if isinstance(value, str):
+        if not re.fullmatch(r"\s*[+-]?\d+(\.0*)?\s*", value):
+            raise Invalid("int_parsing", "Input should be a valid integer, unable to parse string as an integer")
+        return int(float(value))
+    if not isinstance(value, (int, float)):
+        raise Invalid("int_type", "Input should be a valid integer")
+    if value != int(value):
+        raise Invalid("int_from_float", "Input should be a valid integer, got a number with a fractional part")
+    return int(value)
+
+
+def anything(value):
+    return value
+
+
+# Per kind of body: field -> (reader, may it be null, default). The fields stand in the order of the answers.
+# A field that is left out gets its default, also in an update. GUESS: which fields may be null, where not observed.
+REQUIRED = object()
+NAME = {"name": (as_text, False, REQUIRED)}
+OWNED = {"groupId": (as_uuid, False, REQUIRED)}
+NEW_LIST = {"name": (as_text, True, None)}
+CHANGED_LIST = {**NEW_LIST, "createdAt": (as_text, True, None), **OWNED, "userId": (as_uuid, False, REQUIRED),
+                "id": (as_uuid, False, REQUIRED), "listItems": (anything, False, ())}
+ITEM = {"quantity": (as_number, False, 1.0), "note": (as_text, True, ""), "display": (as_text, False, ""),
+        "shoppingListId": (as_uuid, False, REQUIRED), "checked": (as_bool, False, False), "position": (as_whole, False, 0),
+        "foodId": (as_uuid, True, None), "labelId": (as_uuid, True, None), "unitId": (as_uuid, True, None)}
+NEW_LABEL = {**NAME, "color": (as_text, False, None)}  # None: left out, see default_color
+CHANGED_LABEL = {**NEW_LABEL, **OWNED, "id": (as_uuid, False, REQUIRED)}
+DESCRIBED = {**NAME, "pluralName": (as_text, True, None), "description": (as_text, False, "")}
+FOOD = {**DESCRIBED, "labelId": (as_uuid, True, None)}
+UNIT = {**DESCRIBED, "fraction": (as_bool, False, True), "abbreviation": (as_text, False, ""),
+        "pluralAbbreviation": (as_text, True, ""), "useAbbreviation": (as_bool, False, False),
+        "standardQuantity": (as_number, True, None), "standardUnit": (as_text, True, None)}
+
+
+def read_value(reader, value, loc, problems):
+    try:
+        return reader(value)
+    except Invalid as e:
+        problems.append({"type": e.type, "loc": loc, "msg": e.message, "input": copy_plain(value),
+                         **({"ctx": e.ctx} if e.ctx else {})})
+
+
+def read_body(fields, body, problems):
+    values = {}
+    for name, (reader, nullable, default) in fields.items():
+        if name in body:
+            value = body[name]
+            values[name] = None if value is None and nullable else read_value(reader, value, ["body", name], problems)
+        elif default is REQUIRED:
+            problems.append({"type": "missing", "loc": ["body", name], "msg": "Field required", "input": copy_plain(body)})
+        else:
+            values[name] = default
+    return values
+
+
+def checked(handler, fields=None):
+    """The handler gets a valid path ID and a body that holds every field."""
+    def run(*parts):
+        *path, body = parts
+        problems = []
+        path = [read_value(as_uuid, value, ["path", "item_id"], problems) for value in path]
+        if fields:
+            body = read_body(fields, body, problems)
+        if problems:
+            raise plain_refusal(422, problems)
+        return handler(*path, body)
+    return run
 
 
 # -- texts --------------------------------------------------------------------
@@ -162,33 +281,72 @@ class Dupe(Replica):
         lists, items = "/api/households/shopping/lists", "/api/households/shopping/items"
         labels, tags, foods, units = "/api/groups/labels", "/api/organizers/tags", "/api/foods", "/api/units"
         return [
-            ("POST", lists, self.create_list),
-            ("GET", lists + "/{id}", self.get_list),
-            ("PUT", lists + "/{id}", self.update_list),
-            ("DELETE", lists + "/{id}", self.delete_list),
-            ("POST", items, self.create_item),
+            ("GET", lists, self.list_lists),
+            ("POST", lists, checked(self.create_list, NEW_LIST)),
+            ("GET", lists + "/{id}", checked(self.get_list)),
+            ("PUT", lists + "/{id}", checked(self.update_list, CHANGED_LIST)),
+            ("DELETE", lists + "/{id}", checked(self.delete_list)),
+            ("GET", items, self.list_items),
+            ("POST", items, checked(self.create_item, ITEM)),
             ("PUT", items, self.update_items),
             ("DELETE", items, self.delete_items),
-            ("GET", items + "/{id}", self.get_item),
-            ("PUT", items + "/{id}", self.update_item),
-            ("DELETE", items + "/{id}", self.delete_item),
-            ("POST", labels, self.create_label),
-            ("GET", labels + "/{id}", self.get_label),
-            ("PUT", labels + "/{id}", self.update_label),
-            ("DELETE", labels + "/{id}", self.delete_label),
-            ("POST", tags, self.create_tag),
-            ("GET", tags + "/{id}", self.get_tag),
-            ("PUT", tags + "/{id}", self.update_tag),
-            ("DELETE", tags + "/{id}", self.delete_tag),
-            ("POST", foods, self.create_food),
-            ("GET", foods + "/{id}", self.get_food),
-            ("PUT", foods + "/{id}", self.update_food),
-            ("DELETE", foods + "/{id}", self.delete_food),
-            ("POST", units, self.create_unit),
-            ("GET", units + "/{id}", self.get_unit),
-            ("PUT", units + "/{id}", self.update_unit),
-            ("DELETE", units + "/{id}", self.delete_unit),
+            ("GET", items + "/{id}", checked(self.get_item)),
+            ("PUT", items + "/{id}", checked(self.update_item, ITEM)),
+            ("DELETE", items + "/{id}", checked(self.delete_item)),
+            ("GET", labels, self.list_labels),
+            ("POST", labels, checked(self.create_label, NEW_LABEL)),
+            ("GET", labels + "/{id}", checked(self.get_label)),
+            ("PUT", labels + "/{id}", checked(self.update_label, CHANGED_LABEL)),
+            ("DELETE", labels + "/{id}", checked(self.delete_label)),
+            ("GET", tags, self.list_tags),
+            ("POST", tags, checked(self.create_tag, NAME)),
+            ("GET", tags + "/{id}", checked(self.get_tag)),
+            ("PUT", tags + "/{id}", checked(self.update_tag, NAME)),
+            ("DELETE", tags + "/{id}", checked(self.delete_tag)),
+            ("GET", foods, self.list_foods),
+            ("POST", foods, checked(self.create_food, FOOD)),
+            ("GET", foods + "/{id}", checked(self.get_food)),
+            ("PUT", foods + "/{id}", checked(self.update_food, FOOD)),
+            ("DELETE", foods + "/{id}", checked(self.delete_food)),
+            ("GET", units, self.list_units),
+            ("POST", units, checked(self.create_unit, UNIT)),
+            ("GET", units + "/{id}", checked(self.get_unit)),
+            ("PUT", units + "/{id}", checked(self.update_unit, UNIT)),
+            ("DELETE", units + "/{id}", checked(self.delete_unit)),
         ]
+
+    # -- pages: the newest row first ------------------------------------------------
+    def page(self, table, show):
+        rows = sorted(self.state[table], key=self.age, reverse=True)
+        pages = -(-len(rows) // PER_PAGE)
+        # GUESS: a second page was never seen, nor its address in "next"
+        return {"page": 1, "per_page": PER_PAGE, "total": len(rows), "total_pages": pages,
+                "items": [show(row) for row in rows[:PER_PAGE]], "next": None, "previous": None}
+
+    def age(self, row):
+        # GUESS: a list without a creation time (see update_list) comes first, as the database sorts nulls
+        return self.hidden["times"][row["id"]][0] is None, self.hidden["born"][row["id"]]
+
+    def list_lists(self, body):
+        return self.page("shopping_lists", self.list_head)
+
+    def list_labels(self, body):
+        return self.page("multi_purpose_labels", lambda row: self.label_out(row["id"]))
+
+    # GUESS: the next four were never seen; they follow the two above and the answers for a single row
+    def list_items(self, body):
+        if any(is_broken(r["quantity"]) for r in self.state["shopping_list_items"]):
+            raise crash()
+        return self.page("shopping_list_items", self.item_out)
+
+    def list_tags(self, body):
+        return self.page("tags", self.tag_out)
+
+    def list_foods(self, body):
+        return self.page("ingredient_foods", self.food_out)
+
+    def list_units(self, body):
+        return self.page("ingredient_units", self.unit_out)
 
     def error_body(self, e):
         return e.body if isinstance(e, Refused) else super().error_body(e)
@@ -202,6 +360,7 @@ class Dupe(Replica):
         order = sorted(times, key=lambda key: times[key][0])
         self.hidden["times"] = times
         self.hidden["order"] = {key: i for i, key in enumerate(order)}
+        self.hidden["born"] = dict(self.hidden["order"])  # like "order", but a change does not move a row
         self.hidden["next"] = len(order)
         owner = self.seed["rows"]["shopping_lists"][0]
         self.hidden["group"], self.hidden["user"] = owner["group_id"], owner["user_id"]
@@ -214,9 +373,16 @@ class Dupe(Replica):
     def add(self, table, row):
         now = self._now()
         self.hidden["times"][row["id"]] = [now, now]
+        self.hidden["born"][row["id"]] = self.hidden["next"]
         self.to_end(row)
         self._insert(table, row)
+        self.touch_list(row)
         return row
+
+    def touch_list(self, row):
+        """A new, changed or removed item stamps its list; a label setting does not."""
+        if "quantity" in row and row["shopping_list_id"] in self.hidden["times"]:
+            self.hidden["times"][row["shopping_list_id"]][1] = self._now()
 
     def change(self, row, new):
         """Like the database layer: a row is only written, and stamped, when a value differs."""
@@ -224,10 +390,14 @@ class Dupe(Replica):
             row.update(new)
             self.hidden["times"][row["id"]][1] = self._now()
             self.to_end(row)
+            self.touch_list(row)  # GUESS: an item that moves stamps only the list it moves to
 
     def remove(self, table, **match):
-        gone = [r["id"] for r in self._all(table, **match)]
-        self.state[table] = [r for r in self.state[table] if r["id"] not in gone]
+        gone = self._all(table, **match)
+        ids = [r["id"] for r in gone]
+        self.state[table] = [r for r in self.state[table] if r["id"] not in ids]
+        for row in gone:
+            self.touch_list(row)
 
     def stored(self, rows):
         """Rows in the order in which the database holds them: a changed row moves to the end."""
@@ -251,6 +421,7 @@ class Dupe(Replica):
         return row
 
     def database_error(self, kind, text, table, row, code="gkpj"):
+        # the text holds the moment of the request in microseconds, so it can never equal a recorded one literally
         now = datetime.fromisoformat(self._now().replace("Z", "+00:00")).replace(tzinfo=None)
         return database_error(kind, text, table, row, self._get(table, id=row["id"]), now, code)
 
@@ -294,11 +465,14 @@ class Dupe(Replica):
 
     def list_out(self, row):
         items = self.stored(self._all("shopping_list_items", shopping_list_id=row["id"]))
+        return {**self.list_head(row), "listItems": [self.item_out(r) for r in sorted(items, key=lambda r: r["position"])]}
+
+    def list_head(self, row):
+        """A list without its items."""
         settings = self.stored(self._all("shopping_lists_multi_purpose_labels", shopping_list_id=row["id"]))
         return {
             "name": row["name"], "extras": {}, **self.stamps(row), "groupId": row["group_id"], "userId": row["user_id"],
-            "id": row["id"], "listItems": [self.item_out(r) for r in sorted(items, key=lambda r: r["position"])],
-            "householdId": self.hidden["household"], "recipeReferences": [],
+            "id": row["id"], "householdId": self.hidden["household"], "recipeReferences": [],
             "labelSettings": [{"shoppingListId": row["id"], "labelId": s["label_id"], "position": s["position"], "id": s["id"],
                                "label": self.label_out(s["label_id"])} for s in sorted(settings, key=lambda s: s["position"])],
         }
@@ -331,6 +505,7 @@ class Dupe(Replica):
         return Reply(201, self.list_out(row))
 
     def add_setting(self, list_id, label_id, position):
+        # the IDs are random, so no rule can tell in which order the new rows sort: the recordings contradict each other
         self.add("shopping_lists_multi_purpose_labels",
                  {"id": self._new_id(), "shopping_list_id": list_id, "label_id": label_id, "position": position})
 
@@ -341,14 +516,17 @@ class Dupe(Replica):
         return self.list_out(row)
 
     def update_list(self, list_id, body):
-        check_uuids(body, ["groupId", "userId", "id"])
         row = self.find("shopping_lists", list_id)
         if self.list_is_broken(list_id):
             raise crash()  # GUESS
-        # the body holds no listItems and no createdAt: the items go and the creation time is emptied
-        self.remove("shopping_list_items", shopping_list_id=list_id)
-        self.change(row, {"name": body.get("name"), "user_id": body.get("userId", row["user_id"])})
-        self.hidden["times"][list_id] = [None, self._now()]
+        # a body without listItems and createdAt removes the items and empties the creation time
+        # GUESS: items that the body does hold stay as they are, and so does a creation time
+        kept = [item.get("id") for item in body["listItems"] or () if isinstance(item, dict)]
+        for item in self._all("shopping_list_items", shopping_list_id=list_id):
+            if item["id"] not in kept:
+                self.remove("shopping_list_items", id=item["id"])
+        self.change(row, {"name": body["name"], "user_id": body["userId"]})
+        self.hidden["times"][list_id] = [body["createdAt"], self._now()]
         return self.list_out(row)
 
     def delete_list(self, list_id, body):
@@ -363,12 +541,10 @@ class Dupe(Replica):
 
     # -- shopping list items -----------------------------------------------------------
     def read_item(self, body):
-        check_uuids(body, ["shoppingListId", "labelId"])
-        if self._get("shopping_lists", id=body.get("shoppingListId")) is None:
+        if self._get("shopping_lists", id=body["shoppingListId"]) is None:
             raise plain_refusal(404, "Not Found")
-        return {"shopping_list_id": body["shoppingListId"], "position": body.get("position", 0),
-                "checked": body.get("checked", False), "quantity": float(body.get("quantity", 1)), "note": body.get("note", ""),
-                "label_id": body.get("labelId")}
+        return {"shopping_list_id": body["shoppingListId"], "position": body["position"], "checked": body["checked"],
+                "quantity": body["quantity"], "note": body["note"], "label_id": body["labelId"]}
 
     def merge_target(self, new, own_id=None):
         """An open item of the same list with the same note takes the quantity over."""
@@ -463,15 +639,23 @@ class Dupe(Replica):
         return {"message": "", "error": False}
 
     # -- labels ---------------------------------------------------------------------------
+    def default_color(self):
+        """GUESS: a label made without a color has the app's own one, the only kind in the stores written as #rrggbb."""
+        colors = [r["color"] for r in self.seed["rows"]["multi_purpose_labels"]]
+        return next((c for c in colors if re.fullmatch(r"#[0-9a-fA-F]{6}", c)), "")
+
+    def label_values(self, body):
+        return {"name": body["name"], "color": self.default_color() if body["color"] is None else body["color"]}
+
     def create_label(self, body):
-        row = {"id": self._new_id(), "name": body.get("name"), "color": body.get("color", ""),
+        row = {"id": self._new_id(), **self.label_values(body),
                "group_id": self.hidden["group"]}
         self.check_color(row)
         self.check_unique("multi_purpose_labels", ["name", "group_id"], row)  # GUESS
         self.add("multi_purpose_labels", row)
+        # GUESS: the number of labels, not the highest position + 1, once a label was deleted
         for shopping_list in self.stored(self.state["shopping_lists"]):
             settings = self._all("shopping_lists_multi_purpose_labels", shopping_list_id=shopping_list["id"])
-            # GUESS: the number of labels, not the highest position + 1, once a label was deleted
             self.add_setting(shopping_list["id"], row["id"], len(settings))
         return self.label_out(row["id"])
 
@@ -479,9 +663,8 @@ class Dupe(Replica):
         return self.label_out(self.find("multi_purpose_labels", label_id)["id"])
 
     def update_label(self, label_id, body):
-        check_uuids(body, ["groupId", "id"])
         row = self.find("multi_purpose_labels", label_id)
-        new = {"name": body.get("name"), "color": body.get("color", row["color"])}
+        new = self.label_values(body)
         self.check_color({**row, **new})
         self.check_unique("multi_purpose_labels", ["name", "group_id"], {**row, **new})  # GUESS
         self.change(row, new)
@@ -531,9 +714,8 @@ class Dupe(Replica):
 
     # -- foods --------------------------------------------------------------------------------
     def food_values(self, body):
-        check_uuids(body, ["labelId"])
-        name, plural = body.get("name"), body.get("pluralName")
-        return {"name": name, "plural_name": plural, "description": body.get("description", ""), "label_id": body.get("labelId"),
+        name, plural = body["name"], body["pluralName"]
+        return {"name": name, "plural_name": plural, "description": body["description"], "label_id": body["labelId"],
                 "name_normalized": normalize(name), "plural_name_normalized": normalize(plural)}
 
     def check_food(self, row):
@@ -562,12 +744,11 @@ class Dupe(Replica):
 
     # -- units ---------------------------------------------------------------------------------
     def unit_values(self, body):
-        texts = {"name": body.get("name"), "plural_name": body.get("pluralName"), "abbreviation": body.get("abbreviation", ""),
-                 "plural_abbreviation": body.get("pluralAbbreviation", "")}
+        texts = {"name": body["name"], "plural_name": body["pluralName"], "abbreviation": body["abbreviation"],
+                 "plural_abbreviation": body["pluralAbbreviation"]}
         return {**texts, **{key + "_normalized": normalize(text) for key, text in texts.items()},
-                "description": body.get("description", ""), "fraction": body.get("fraction", True),
-                "use_abbreviation": body.get("useAbbreviation", False), "standard_quantity": body.get("standardQuantity"),
-                "standard_unit": body.get("standardUnit")}
+                "description": body["description"], "fraction": body["fraction"], "use_abbreviation": body["useAbbreviation"],
+                "standard_quantity": body["standardQuantity"], "standard_unit": body["standardUnit"]}
 
     def create_unit(self, body):
         row = {"id": self._new_id(), "group_id": self.hidden["group"], **self.unit_values(body)}
