@@ -11,6 +11,7 @@ The agent sees the same text on the copy and on the real app; it is never told w
 
 from __future__ import annotations
 
+import functools
 import json
 from pathlib import Path
 from typing import Any
@@ -23,12 +24,18 @@ OBS_CHARS = 2_500  # answers are shortened to this, so that a small model's cont
 METHODS = {"GET", "POST", "PUT", "PATCH", "DELETE"}
 
 
-def driver_for(app: AppSpec, copy: Path | None) -> Any:
+def driver_for(app: AppSpec, copy: Path | None, id_seed: int = 0) -> Any:
+    """The real app, or a copy whose new IDs come from `id_seed` (another seed, other IDs: attempts differ)."""
     if copy is None:
         from dupe.adapters.http_app import HttpAppDriver
         return HttpAppDriver(app)
+    return _copy_class(str(copy))(id_seed=id_seed)
+
+
+@functools.lru_cache(maxsize=8)
+def _copy_class(path: str) -> Any:
     from dupe.conform.evaluate import load_replica_class
-    return load_replica_class(copy)()
+    return load_replica_class(Path(path))
 
 
 def endpoints(app: AppSpec) -> str:
@@ -85,10 +92,10 @@ def parse(text: str) -> Action | str:
 
 
 class TaskEnv:
-    def __init__(self, task: Task, copy: Path | None = None, max_steps: int = 15, obs_chars: int = OBS_CHARS) -> None:
+    def __init__(self, task: Task, copy: Path | None = None, max_steps: int = 15, obs_chars: int = OBS_CHARS, id_seed: int = 0) -> None:
         self.task, self.copy, self.max_steps, self.obs_chars = task, copy, max_steps, obs_chars
         self.app = load_app(task.app)
-        self.driver = driver_for(self.app, copy)
+        self.driver = driver_for(self.app, copy, id_seed)
         self.start: dict[str, list[dict]] = {}
         self.actions: list[Action] = []  # what the agent sent, to replay elsewhere
         self.steps = 0  # replies so far, sent or not: a model that never sends a request still runs out

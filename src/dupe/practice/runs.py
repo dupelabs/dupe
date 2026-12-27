@@ -28,6 +28,7 @@ Chat = Callable[[list[dict[str, str]]], str]  # messages -> the model's reply
 class Run:
     task: str
     backend: str
+    attempt: int = 0  # several attempts at one task differ in the IDs the copy makes and in what the model samples
     passed: bool = False
     steps: int = 0
     seconds: float = 0.0
@@ -37,10 +38,10 @@ class Run:
     messages: list[dict[str, str]] = field(default_factory=list)  # the whole conversation, for practice data
 
 
-def run_task(task: Task, chat: Chat, copy: Path | None, max_steps: int = 15) -> Run:
+def run_task(task: Task, chat: Chat, copy: Path | None, max_steps: int = 15, attempt: int = 0) -> Run:
     t0 = time.time()
-    env = TaskEnv(task, copy, max_steps)
-    run = Run(task.id, env.backend)
+    env = TaskEnv(task, copy, max_steps, id_seed=attempt)
+    run = Run(task.id, env.backend, attempt)
     run.messages = [{"role": "system", "content": system_prompt(env.app)}, {"role": "user", "content": env.reset()}]
     while True:
         reply = chat(run.messages)

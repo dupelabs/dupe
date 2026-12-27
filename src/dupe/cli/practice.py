@@ -18,7 +18,9 @@ def _folder(name: str) -> Path:
 
 
 def _tasks_file(name: str, part: str) -> Path:
-    return _folder(name) / "practice" / f"tasks-{part}.jsonl"
+    """The tasks made here by `dupe tasks`, else the published ones (apps/<app>/practice/), so a fresh clone can practise."""
+    made = _folder(name) / "practice" / f"tasks-{part}.jsonl"
+    return made if made.is_file() else Path("apps") / name / "practice" / f"tasks-{part}.jsonl"
 
 
 @app.command("tasks", rich_help_panel=PANEL)
@@ -49,6 +51,10 @@ def practice(name: str,
              real: bool = typer.Option(False, help="Work on the real app instead of the copy."),
              copy: Path = typer.Option(None, help="The copy to work on; default apps/<app>/dupe.py."),
              limit: int = typer.Option(0, help="Only the first this many tasks."),
+             only: str = typer.Option("", help="Only these task IDs, separated by commas."),
+             tries: int = typer.Option(1, help="Attempts per task; each attempt gets other IDs on the copy."),
+             workers: int = typer.Option(1, help="Attempts at the same time, on a copy (the real app always takes one at a time)."),
+             max_steps: int = typer.Option(15, help="Replies an agent gets per task."),
              temperature: float = 0.7,
              no_thinking: bool = typer.Option(True, help="Ask Qwen-style models not to think first."),
              out: Path = typer.Option(None, help="Runs, one per line; default builds/<app>/practice/runs-<part>-<where>.jsonl. Tasks already in it are skipped.")) -> None:
@@ -62,17 +68,24 @@ def practice(name: str,
     copy = None if real else (copy or Path("apps") / name / "dupe.py")
     where = "real" if real else "copy"
     out = out or _folder(name) / "practice" / f"runs-{part}-{where}{'' if model else '-reference'}.jsonl"
-    todo = load_tasks(_tasks_file(name, part))[: limit or None]
-    done = {r.task for r in read_runs(out)}
+    from concurrent.futures import ThreadPoolExecutor
+
+    tasks = load_tasks(_tasks_file(name, part))
+    chosen = [t for t in tasks if not only or t.id in only.split(",")][: limit or None]
+    done = {(r.task, r.attempt) for r in read_runs(out)}
+    todo = [(t, a) for t in chosen for a in range(tries) if (t.id, a) not in done]
     model_chat = openai_chat(url, model, os.environ.get("OPENAI_API_KEY", "none"), temperature,
                              extra={"chat_template_kwargs": {"enable_thinking": False}} if no_thinking else None) if model else None
-    for task in todo:
-        if task.id in done:
-            continue
-        run = run_task(task, model_chat or reference_chat(task), copy)
-        append(out, run)
-        typer.echo(f"{'pass' if run.passed else 'fail'}  {task.id}  {run.steps} steps" + (f"  (the copy crashed: {run.crashes[0]})" if run.crashes else ""))
-    report(read_runs(out), load_tasks(_tasks_file(name, part)), out)
+
+    def one(job):
+        task, attempt = job
+        return run_task(task, model_chat or reference_chat(task), copy, max_steps, attempt)
+
+    with ThreadPoolExecutor(1 if real else max(workers, 1)) as pool:
+        for run in pool.map(one, todo):
+            append(out, run)
+            typer.echo(f"{'pass' if run.passed else 'fail'}  {run.task} #{run.attempt}  {run.steps} steps" + (f"  (the copy crashed: {run.crashes[0]})" if run.crashes else ""))
+    report(read_runs(out), tasks, out)
 
 
 def report(runs, tasks, out: Path) -> None:

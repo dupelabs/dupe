@@ -64,3 +64,15 @@ def test_a_reply_that_is_not_a_request_is_not_sent(tasks):
     assert text.startswith("Not sent") and not done
     text, done = env.step(json.dumps({"method": "GET", "path": "/api/foods"}))
     assert done and env.passed is False  # out of steps
+
+
+def test_changing_either_of_two_identical_rows_is_the_same_change():
+    from dupe.app import load_app
+    from dupe.practice.tasks import changes
+    app = load_app("mealie")
+    g, a, b = "ad221f38-150f-431c-985a-72604c0e9229", "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222"
+    row = lambda i, name: {"id": i, "group_id": g, "name": name, "slug": "x"}  # noqa: E731
+    before = {"tags": [row(a, "x"), row(b, "x")]}
+    first = changes(app, before, {"tags": [row(a, "y"), row(b, "x")]})
+    second = changes(app, before, {"tags": [row(a, "x"), row(b, "y")]})
+    assert first == second and len(first) == 1

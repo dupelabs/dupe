@@ -26,6 +26,7 @@ from dupe.traces.canonical import Canonicalizer, seed_labels
 from dupe.traces.record import read_jsonl
 
 NAMES = ("name", "title", "note", "display", "slug", "abbreviation", "email", "username", "code")  # what a person calls a row
+TWIN = re.compile(r"\.\d+>$")  # the tie-break on the role name of a row that has an identical twin
 QUIET = re.compile(r"(^|_)(group|user|household|tenant|workspace|owner|created_by|updated_by)_id$")  # context, not content
 
 
@@ -52,8 +53,8 @@ def changes(app: AppSpec, before: dict[str, list[dict]], after: dict[str, list[d
     role in that state, so the same change reads the same on the real app and on a copy; new IDs read "#"."""
     c = Canonicalizer(app.ids, premap=seed_labels(before, app.ids.full))
     def hide(v: Any) -> Any:
-        if isinstance(v, str) and app.ids.full.match(v):
-            return c.mapping.get(v, "#")
+        if isinstance(v, str) and app.ids.full.match(v):  # twins (rows alike in every way) share one name: either one will do
+            return TWIN.sub(">", c.mapping.get(v, "#"))
         if isinstance(v, list):
             return [hide(x) for x in v]
         return v
