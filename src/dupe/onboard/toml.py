@@ -59,4 +59,7 @@ def rewrite_tables(text: str, tables: dict[str, dict[str, Any]]) -> str:
     start = text.index("[tables]")
     end = text.index("\n[", start + 1)
     head = "[tables]   # the tables these operations change (found by `dupe app-stores`); times and secrets left out\n"
+    text = re.sub(r"^# \d+ of the (\d+) tables in the database are watched\.$",
+                  lambda m: f"# {len(tables)} of the {m.group(1)} tables in the database are watched (after dupe app-stores).", text, flags=re.M)
+    start, end = text.index("[tables]"), text.index("\n[", text.index("[tables]") + 1)
     return text[:start] + head + "\n".join(f"{toml_key(t)} = {toml_value(v)}" for t, v in tables.items()) + "\n" + text[end:]

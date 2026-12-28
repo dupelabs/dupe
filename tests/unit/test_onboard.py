@@ -209,7 +209,7 @@ def test_a_path_segment_with_two_parameters_secrets_and_lists_of_references():
     gitea = SpecOp("POST", "/repos/{owner}/{repo}/issues/{index}/labels", params=("owner", "repo", "index"), fields=(Field("labels", "array", items="any"),))
     assert next(o for o in draft([labels, gitea]).operations if o["path"].endswith("/labels") and "{" in o["path"])["body"] == {"labels": ["{label}"]}
     body = next(o for o in draft([labels, milestones, issue]).operations if o["path"].endswith("/issues"))["body"]
-    assert body == {"title": "{title}", "labels": ["{label}"], "milestone": "{milestone}"}
+    assert body == {"title": "{title}", "milestone": "{milestone}"}  # labels are added by their own request
     assert _plain(b"\x01\x00\x00\x00\x00\x00\x00\x02ok") == "ok"
 
 
@@ -224,3 +224,25 @@ def test_formats_stay_exact_secrets_leave_seed_files_and_include_can_match_one_p
         {"user": [{"id": 1, "name": "a"}]}
     spec = Spec("t", "1", [SpecOp("GET", "/api/v1/repos/{owner}/{repo}"), SpecOp("GET", "/api/v1/repos/{owner}/{repo}/issues")])
     assert [o.path for o in select(spec, ["/repos/{owner}/{repo}$"])] == ["/api/v1/repos/{owner}/{repo}"]
+
+
+def test_a_kind_created_under_two_parents_becomes_one_kind_per_parent():
+    """Gitea: labels of an organization and labels of a repository; an issue's labels are its repository's."""
+    name = (Field("name", "string", required=True),)
+    ops = [SpecOp("POST", "/orgs", new_id="id", fields=(Field("username", "string", required=True),)),
+           SpecOp("POST", "/user/repos", new_id="id", fields=name),
+           SpecOp("POST", "/orgs/{org}/labels", params=("org",), new_id="id", fields=name),
+           SpecOp("POST", "/repos/{owner}/{repo}/labels", params=("owner", "repo"), new_id="id", fields=name),
+           SpecOp("DELETE", "/repos/{owner}/{repo}/labels/{id}", params=("owner", "repo", "id")),
+           SpecOp("POST", "/repos/{owner}/{repo}/issues/{index}/labels", params=("owner", "repo", "index"),
+                  fields=(Field("labels", "array", items="any"),)),
+           SpecOp("POST", "/repos/{owner}/{repo}/issues", params=("owner", "repo"), new_id="id",
+                  fields=(Field("title", "string", required=True), Field("labels", "array", items="integer", required=True)))]
+    d = draft(ops)
+    by = {(o["method"], o["path"]): o for o in d.operations}
+    assert by[("POST", "/orgs/{org}/labels")]["creates"]["entity"] == "org_label"
+    assert by[("POST", "/repos/{owner}/{repo}/labels")]["creates"]["entity"] == "repo_label"
+    assert ("DELETE", "/repos/{owner}/{repo}/labels/{repo_label}") in by
+    assert by[("POST", "/repos/{owner}/{repo}/issues/{issue}/labels")]["body"] == {"labels": ["{repo_label}"]}
+    assert by[("POST", "/repos/{owner}/{repo}/issues")]["body"]["labels"] == ["{repo_label}"]
+    assert "label" not in d.entities

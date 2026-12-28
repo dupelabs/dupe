@@ -145,10 +145,11 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
     if not d.db.has_snapshot(base_name(name)):
         raise typer.BadParameter(f"run `dupe app-base {name}` on the freshly installed app first")
     found = P.db_tables(spec.setting("PG", spec.database["admin_dsn"]), spec.database["name"])
-    typer.echo("kinds that no operation creates:")
+    typer.echo("looking for kinds that no operation creates...")
     existing = S.existing_ids(d, list(found), say)
     spec.seeds_dir.mkdir(parents=True, exist_ok=True)
     for k in range(1, stores + 1) if not watch_only else ():
+        typer.echo(f"making store s{k} of {stores} through the app's API...")
         plan = S.plan_store(d, k, 2 + k % 2, existing, say)
         if not plan["steps"]:
             raise typer.BadParameter("no entity could be created: check the create operations and their bodies")

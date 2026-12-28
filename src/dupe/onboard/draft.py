@@ -8,7 +8,7 @@ from __future__ import annotations
 
 import re
 from dataclasses import dataclass, field
-from typing import Any
+from typing import Any, Collection
 
 from dupe.onboard.spec import Field, Spec, SpecOp
 from dupe.onboard.toml import toml_key, toml_value
@@ -133,7 +133,7 @@ def is_value_param(op: SpecOp, p: str) -> bool:
     return p in dict(op.param_enums) or bool(VALUE_PARAM.search(snake(p)))
 
 
-def entity_ref(name: str, entities: dict[str, list[str]]) -> str:
+def entity_ref(name: str, entities: Collection[str]) -> str:
     """The entity a body field names, such as project_id -> project and other_task_id -> task; "" for none."""
     m = re.fullmatch(r"(\w+?)_?ids?", snake(name))
     if not m:
@@ -200,12 +200,38 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         return bool(new_key(op)) and not last.startswith("{") and (op.method == "POST" or (op.method == "PUT" and op.path not in posted))
     made = {singular(snake(op.path.rstrip("/").split("/")[-1])) for op in ops if creates(op)}
     owners = {k for k in named if k not in made}  # named by paths, created by nothing: /repos/{owner}/{repo}
+
+    def parents(segs: list[str], upto: int) -> list[str]:
+        """The kinds a path goes through before position `upto`, outermost first: /repos/{o}/{r}/issues/{i} -> repo, issue."""
+        return [singular(snake(segs[j])) for j in range(min(upto, len(segs) - 1))
+                if segs[j] and not segs[j].startswith("{") and segs[j + 1].startswith("{")]
+    made_under: dict[str, set[str]] = {}  # kind -> the parents it is created under
+    for op in ops:
+        if creates(op):
+            segs = op.path.rstrip("/").split("/")
+            made_under.setdefault(singular(snake(segs[-1])), set()).add((parents(segs, len(segs) - 1) or [""])[-1])
+    split = {k: under for k, under in made_under.items() if len(under) > 1}  # labels of an org and labels of a repository
+
+    def qualify(kind: str, segs: list[str], upto: int) -> str:
+        """A kind created under several parents is one kind per parent, the nearest one on the path: org_label, repo_label."""
+        if kind not in split:
+            return kind
+        near = next((p for p in reversed(parents(segs, upto)) if p in split[kind] and p != kind), "")
+        return f"{near}_{kind}" if near else kind
+
+    def param_kind(segs: list[str], p: str) -> str:
+        return qualify(entity_of(segs, p, known), segs, next(j for j, x in enumerate(segs) if "{%s}" % p in x))
+
+    def made_kind(op: SpecOp) -> str:
+        segs = op.path.rstrip("/").split("/")
+        return qualify(singular(snake(segs[-1])), segs, len(segs) - 1)
     for op in ops:  # every entity first, so that a body field such as project_id is known to name one
         for p in op.params:
             if not is_value_param(op, p):
-                d.entities.setdefault(entity_of(op.path.split("/"), p, known), [])
+                d.entities.setdefault(param_kind(op.path.split("/"), p), [])
         if creates(op):
-            d.entities.setdefault(singular(snake(op.path.rstrip("/").split("/")[-1])), [])
+            d.entities.setdefault(made_kind(op), [])
+    kinds = set(d.entities) | set(split)  # what a body field may name, before it is told which parent's
     for op in ops:
         if op.deprecated:
             d.skipped.append(f"{op.method} {op.path}: deprecated")
@@ -224,7 +250,7 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
                 d.values.setdefault(key, [*dict(op.param_enums).get(p, ("GUESS: a real value",)), "nonsense"])
                 path = path.replace("{%s}" % p, "{%s}" % key)
                 continue
-            kind = entity_of(segments, p, known)
+            kind = param_kind(segments, p)
             ph = kind if kind not in seen else f"{kind}_2"
             seen.append(kind)
             d.entities.setdefault(kind, [])
@@ -232,7 +258,7 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         if strip and path.startswith(strip):
             path = path[len(strip):] or "/"
         body: dict[str, Any] = {}
-        own = entity_of(segments, op.params[-1], known) if op.params and not is_value_param(op, op.params[-1]) else ""
+        own = param_kind(segments, op.params[-1]) if op.params and not is_value_param(op, op.params[-1]) else ""
         required = [f for f in op.fields if f.required and (not SKIP_FIELDS.match(snake(f.name)) or snake(f.name) == "id")]
         rest = sorted((f for f in op.fields if not f.required and not SKIP_FIELDS.match(snake(f.name))),
                       key=lambda f: (-(f.name.lower() in WANTED), op.fields.index(f)))
@@ -242,14 +268,17 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
                 if own:
                     body[f.name] = "{%s}" % own
                 continue
-            ref = entity_ref(f.name, d.entities)
+            ref = entity_ref(f.name, kinds)
             plural = singular(snake(f.name))  # "labels": [1, 2] and "milestone": 3 name rows of those kinds
             if f.type == "array":
-                if ref or plural in d.entities:
-                    body[f.name] = ["{%s}" % (ref or plural)]
+                if creates(op) and not f.required:
+                    continue  # a new issue without labels: adding them is its own request, which then changes something
+                if ref or plural in kinds:
+                    body[f.name] = ["{%s}" % qualify(ref or plural, segments, len(segments))]
                 continue  # a list of plain values: too little is known to fill it
-            if not ref and f.type == "integer" and plural in d.entities:
+            if not ref and f.type == "integer" and plural in kinds:
                 ref = plural
+            ref = qualify(ref, segments, len(segments)) if ref else ref
             if ref:
                 body[f.name] = "{%s}" % ref
                 continue
@@ -269,7 +298,7 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         if op.method != "GET" and (body or op.method != "DELETE"):
             entry["body"] = body
         if creates(op):
-            kind = singular(snake(op.path.rstrip("/").split("/")[-1]))
+            kind = made_kind(op)
             d.entities.setdefault(kind, [])
             entry["creates"] = {"entity": kind, "symbol": f"{kind}_new", "path": new_key(op)}
             also = {o: f for o in sorted(owners) if (f := next((f"{o}.{x}" for x in OWNER_FIELDS if f"{o}.{x}" in op.answer_fields), ""))}

@@ -238,7 +238,7 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
     changed: set[str] = set()
     restless: dict[str, set[str]] = {}
     noisy: set[str] = set()
-    results: dict[str, tuple[str, int, set[str]]] = {}
+    results: dict[str, tuple[str, int, set[str], Any]] = {}
 
     def twice(action: Action) -> None:
         bodies = []
@@ -282,7 +282,7 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
                 changed |= diff
             noisy.update(p for p, _, _ in differences(*answers, IdMap(app.ids, app.time_fields)))
             log(f"  {op.name}: {r.status}, changes {', '.join(sorted(diff)) or 'nothing'}")
-            results[op.name] = (op.method, r.status, diff)
+            results[op.name] = (op.method, r.status, diff, r.body)
             for t in tables:
                 if after[0][t] != after[1][t]:
                     a = [json.loads(x) for x in after[0][t]]
@@ -292,12 +292,14 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
             continue
         log(f"  {op.name}: skipped, the store has no {k}")
     # tables that every request changes (a token's "last used") say nothing about what a request does
-    everywhere = set.intersection(*(diff for _, _, diff in results.values())) if results else set()
-    for name, (method, status, diff) in results.items():
+    everywhere = set.intersection(*(diff for _, _, diff, _ in results.values())) if results else set()
+    for name, (method, status, diff, answer) in results.items():
         if method == "GET":
             continue
         if status >= 400:
-            log(f"  {name}: refused on the store ({status}): no recording of it would show a change")
+            _, text = app.error_of(answer)
+            log(f"  {name}: refused on the store ({status}: {str(text if text is not None else answer)[:200]}); "
+                "if it needs something the store does not have (a parent with no children left), leave it out")
         elif not diff - everywhere:
             log(f"  {name}: answered {status} but changed no table: its body or path is probably wrong")
     return changed, restless, noisy

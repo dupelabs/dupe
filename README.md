@@ -216,7 +216,8 @@ example), then check:
 1. **It is a fresh install** you can wipe. Dupe restores its database over and over.
 2. **Its Postgres is reachable** with a user that may create databases (the image's default `POSTGRES_USER` can).
 3. **You can log in through the API**: a login request that returns a token, or a fixed API token made for an admin user.
-4. **Its state is in Postgres**, or what it keeps elsewhere can be cleared with one command (see *State outside the database*).
+4. **Its state is in Postgres**, or what it keeps elsewhere (Git repositories, uploads) can be cleared with one command. Then add
+   a `[reset]` table to the app file right after `dupe init`, before `app-check` (see *State outside the database* below).
 
 From the repository root (Git Bash on Windows):
 
@@ -237,8 +238,9 @@ bash scripts/build_with_agent.sh claude myapp
 - **`--include` keeps the paths you care about**: paths that start with it (after a common prefix such as `/api/v1`).
   A large API has hundreds of requests; 15 to 30 is a good start, so add `--exclude` for parts such as `/git/` or `/avatar`.
   End it with `$` for that one path only: `--include '/repos/{owner}/{repo}$'`.
-- **`app-stores` ends with READY or NOT READY.** NOT READY lists what the stores lack (a kind that could not be created, a
-  request with nothing to work on); fix those before a build, which would otherwise learn nothing about them.
+- **`app-stores` ends with READY or NOT READY**, and exits with 1 when not ready (pipe it through `tee` and the exit code is
+  `tee`'s). NOT READY lists what the stores lack: a kind that could not be created, a request that was refused or changed
+  nothing. Fix those before a build, which would otherwise learn nothing about them.
 - **Read the lines marked GUESS** in `apps/myapp/app.toml`: values the description did not give, such as which kinds of a thing exist.
 - **When the app refuses a store**, `app-stores` prints its answer (status and error text). Fix the example value in `[values]`
   and run it again. Values are made unique per store (`"Example name 2.3"`); a refused name is tried again without spaces
