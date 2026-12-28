@@ -86,7 +86,7 @@ class HttpAppDriver:
             except httpx.HTTPError as e:
                 last = repr(e)
             time.sleep(0.25)
-        raise TimeoutError(f"{self.app.name} not ready after reset: {last}")
+        raise TimeoutError(f"{self.app.name} not ready after reset: GET {ready['path']} answered {last}; check [http] ready in the app file")
 
     def call(self, action: Action) -> Response:
         try:

@@ -58,7 +58,7 @@ def init(name: str,
     notes: list[str] = [f"From {len(ops)} of the {len(s.ops)} operations in the description ({s.title or 'untitled'} {s.version})."]
 
     settings: dict[str, dict] = {"http": {"base_url": url}}
-    lists = sorted((op.path for op in ops if op.method == "GET" and not op.path.rstrip("/").endswith("}")), key=len)
+    lists = sorted((p for op in ops if op.method == "GET" and "{" not in (p := D.fill_versions(op))), key=len)  # a plain list
     settings["http"]["ready"] = {"path": lists[0] if lists else "/"}
     auth: dict[str, str] = {}
     if login_path:

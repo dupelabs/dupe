@@ -113,7 +113,7 @@ def values_for(f: Field) -> list[Any]:
         return ["+15555550123", "phone"]
     if fmt == "email" or "email" in low:
         return ["new.person@example.com", "not-an-email"]
-    if fmt in ("date-time", "date") or re.search(r"(_at|date|time)$", f.name.lower()):
+    if fmt in ("date-time", "date") or re.search(r"(_at|date|time|since|until|expires?|deadline)$", snake(f.name)):
         return ["2031-05-01T10:00:00Z", "2020-05-01T10:00:00Z", "not-a-date"]
     first = f.example if isinstance(f.example, str) and f.example else f"Example {f.name.replace('_', ' ')}"
     return [first, ""]
@@ -145,15 +145,31 @@ def entity_ref(name: str, entities: Collection[str]) -> str:
     return inner[0] if inner else ""
 
 
+VERSION_PARAM = re.compile(r"(^|_)(api_)?version$")
+LEADING = re.compile(r"^(/(api|rest|v\d+(\.\d+)?|v?\{[^}]*\}))+(?=/)")  # /api/v1, /rest/v{version}: not part of what a path is about
+
+
+def fill_versions(op: SpecOp) -> str:
+    """The path with an API version part filled in: /rest/v{version}/tags -> /rest/v3/tags (the newest the description lists)."""
+    path = op.path
+    for p, values in op.param_enums:
+        if VERSION_PARAM.search(snake(p)) and values:
+            newest = max(values, key=lambda v: [int(x) for x in re.findall(r"\d+", str(v))] or [0])
+            path = path.replace("{%s}" % p, str(newest))
+    return path
+
+
 def select(spec: Spec, include: list[str] | None = None, exclude: list[str] | None = None) -> list[SpecOp]:
     """Operations whose path contains one of `include` (all when empty) and none of `exclude`."""
     base = _common_base([op.path for op in spec.ops])
 
     def under(path: str, parts: list[str]) -> bool:  # /projects matches /api/v1/projects/... but not /admin/projects
         rest = path[len(base):] if path.startswith(base) else path  # /repos/{owner}/{repo}$ matches only that path
+        bare = LEADING.sub("", path)  # /rest/v{version}/short-urls matches --include /short-urls too
         def one(p: str) -> bool:  # the whole path, with only a shared prefix such as /api/v1 before it
             return path.endswith(p) and base.startswith(path[:len(path) - len(p)])
-        return any(one(p[:-1]) if p.endswith("$") else rest.startswith(p) or path.startswith(p) for p in parts)
+        return any((one(p[:-1]) or bare == p[:-1]) if p.endswith("$") else rest.startswith(p) or path.startswith(p) or bare.startswith(p)
+                   for p in parts)
 
     def has(path: str, parts: list[str]) -> bool:
         return any(p in path for p in parts)
@@ -186,8 +202,21 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
             if p in op.params and not is_value_param(op, p):
                 named.setdefault(entity_of(op.path.split("/"), p, known), how)
 
+    # a path part named like a field of the create's answer, under that create's path: POST /short-urls answers shortCode,
+    # and /short-urls/{shortCode} names one by it
+    by_field: dict[str, str] = {}  # collection path -> the answer field its items are named by
+    for op in ops:
+        base = op.path.rstrip("/")
+        if op.method in ("POST", "PUT") and not base.split("/")[-1].startswith("{"):
+            for other in ops:
+                m = re.match(re.escape(base) + r"/\{([^}]+)\}", other.path)
+                if m and m.group(1) in op.answer_fields and m.group(1) != "id":
+                    by_field.setdefault(base, m.group(1))
+
     def new_key(op: SpecOp) -> str:
         """Where the answer to a create has what later paths use: its ID, or its name or number when paths use that."""
+        if op.path.rstrip("/") in by_field:
+            return by_field[op.path.rstrip("/")]
         kind = singular(snake(op.path.rstrip("/").split("/")[-1]))
         if kind in named:
             found = next((f for f in NAME_FIELDS[named[kind]] if f in op.answer_fields), "")
@@ -220,7 +249,10 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         return f"{near}_{kind}" if near else kind
 
     def param_kind(segs: list[str], p: str) -> str:
-        return qualify(entity_of(segs, p, known), segs, next(j for j, x in enumerate(segs) if "{%s}" % p in x))
+        i = next(j for j, x in enumerate(segs) if "{%s}" % p in x)
+        if by_field.get("/".join(segs[:i])) == p:  # /short-urls/{shortCode}: a short URL, named by its code
+            return qualify(singular(snake(segs[i - 1])), segs, i - 1)
+        return qualify(entity_of(segs, p, known), segs, i)
 
     def made_kind(op: SpecOp) -> str:
         segs = op.path.rstrip("/").split("/")
@@ -239,12 +271,16 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         if not op.json_body:
             d.skipped.append(f"{op.method} {op.path}: the body is a form or a file, not JSON")
             continue
-        if op.method == "GET" and not op.path.rstrip("/").endswith("}"):
+        if op.method == "GET" and not op.path.rstrip("/").endswith("}") and any(  # a list, and one of its items can be read
+                o.method == "GET" and o.path.rstrip("/").endswith("}") and
+                o.path.rstrip("/").split("/")[-2] == op.path.rstrip("/").split("/")[-1] for o in ops):
             d.skipped.append(f"{op.method} {op.path}: a list; reading single items is enough to see the state")
             continue
         segments = op.path.split("/")
-        path, seen = op.path, []
+        path, seen = fill_versions(op), []
         for p in op.params:
+            if "{%s}" % p not in path:  # an API version, filled in
+                continue
             if is_value_param(op, p):  # a fixed list of values, such as a relation kind
                 key = snake(p)
                 d.values.setdefault(key, [*dict(op.param_enums).get(p, ("GUESS: a real value",)), "nonsense"])

@@ -148,6 +148,8 @@ def id_style(admin_dsn: str, db: str, tables: dict[str, dict[str, Any]]) -> dict
         return {"style": "uuid", "pattern": UUID}
     if samples and all(re.fullmatch(ULID, s) for s in samples):
         return {"style": "ulid", "pattern": ULID}
+    if not types and not samples:  # no table to look at: plain numbers are the most common
+        return {"style": "serial", "numbers_in_body": True, "# GUESS": "no rows to look at; check the form of this app's IDs"}
     return {"style": "uuid", "pattern": UUID, "# GUESS": "no rows to look at; check the form of this app's IDs"}
 
 

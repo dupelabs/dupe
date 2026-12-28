@@ -196,7 +196,7 @@ def parse(doc: dict[str, Any]) -> Spec:
     v3 = "openapi" in doc
     if v3:
         servers = doc.get("servers") or [{}]
-        base = re.sub(r"^https?://[^/]+", "", servers[0].get("url", "")).rstrip("/")
+        base = re.sub(r"^[^/]*://[^/]*", "", servers[0].get("url", "")).rstrip("/")  # also {scheme}://{host}
     else:
         base = (doc.get("basePath") or "").rstrip("/")
     info = doc.get("info", {})

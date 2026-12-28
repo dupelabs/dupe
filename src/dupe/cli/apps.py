@@ -28,8 +28,8 @@ def app_check(name: str, seed_id: str = typer.Option("", help="Also reset to thi
     for table, rows in d.observe().entities.items():
         typer.echo(f"  table {table}: {len(rows)} rows")
     if spec.reset:
-        from dupe.adapters.outside import clear
-        clear({**spec.reset, "run": "true"})  # the container is there and Docker is reachable; the command itself runs on resets
+        from dupe.adapters.outside import reachable
+        reachable(spec.reset)  # the container is there and Docker answers; the command itself runs on resets
         typer.echo(f"  [reset] container {spec.reset['container']}: reachable")
     typer.echo("app file matches the running app")
 

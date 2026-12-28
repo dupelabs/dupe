@@ -89,6 +89,9 @@ def plan_store(d: HttpAppDriver, store: int, groups: int, existing: dict[str, li
     steps: list[dict[str, Any]] = []
     out_groups: list[dict[str, Any]] = []
     leaves = {k for k in order if not any(k in _needs(op, app) for op in make.values())}
+    exact = set(app.exact_values) | {  # [stores] exact may name a value ("tag") or a body field that uses one ("tags")
+        m.group(1) for op in app.operations.values() if isinstance(op.body, dict) for k, v in op.body.items()
+        if k in app.exact_values for m in re.finditer(r"\{(\w+)\}", json.dumps(v))}
     n = 0
     for g in range(groups):
         group: dict[str, Any] = {k: f"{k}{(g % len(ids)) + 1}" for k, ids in existing.items() if ids}
@@ -108,7 +111,7 @@ def plan_store(d: HttpAppDriver, store: int, groups: int, existing: dict[str, li
                             break
                         choice[p] = pool[1 if p.endswith("_2") and len(pool) > 1 else 0]
                     else:
-                        choice[p] = _value(app.values[p], store, n, kind in leaves, p in app.exact_values)
+                        choice[p] = _value(app.values[p], store, n, kind in leaves, p in exact)
                 else:
                     body = op.action(choice).body
                     also = {f"{x}{store}x{n}": path for x, path in op.creates.get("also", {}).items()}

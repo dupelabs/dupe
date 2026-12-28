@@ -5,7 +5,7 @@ from pathlib import Path
 from dupe.app import parse_app
 from dupe.onboard.draft import draft, entity_of, op_name, select, singular, values_for, write
 from dupe.onboard.probe import error_fields, pick_tables
-from dupe.onboard.spec import Field, SpecOp, parse
+from dupe.onboard.spec import Field, Spec, SpecOp, parse
 from dupe.onboard.stores import bodies_to_try
 
 TASK = {"type": "object", "required": ["title"], "properties": {
@@ -263,3 +263,20 @@ def test_django_tables_required_lists_and_parents():
     ops = {o["path"]: o for o in draft([view, tag]).operations}
     assert ops["/api/saved_views/"]["body"] == {"name": "{name}", "filter_rules": []}
     assert ops["/api/tags/"]["body"] == {"name": "{name}"}
+
+
+def test_versioned_paths_and_things_named_by_a_code_in_their_create_answer():
+    """Shlink's shape: /rest/v{version}/short-urls, created with an answer that has shortCode, read by /{shortCode}."""
+    v = (("version", ("1", "2", "3")),)
+    create = SpecOp("POST", "/rest/v{version}/short-urls", params=("version",), param_enums=v, new_id="",
+                    fields=(Field("longUrl", "string", required=True), Field("validSince", "string")),
+                    answer_fields=("shortCode", "shortUrl", "longUrl"))
+    read = SpecOp("GET", "/rest/v{version}/short-urls/{shortCode}", params=("version", "shortCode"), param_enums=v)
+    tags = SpecOp("GET", "/rest/v{version}/tags", params=("version",), param_enums=v)
+    health = SpecOp("GET", "/rest/health")
+    spec = Spec("t", "1", [create, read, tags, health, SpecOp("GET", "/{shortCode}", params=("shortCode",))])
+    assert {o.path for o in select(spec, ["/short-urls"])} == {create.path, read.path}
+    ops = {o["path"]: o for o in draft([create, read, tags]).operations}
+    assert ops["/rest/v3/short-urls"]["creates"] == {"entity": "short_url", "symbol": "short_url_new", "path": "shortCode"}
+    assert "/rest/v3/short-urls/{short_url}" in ops and "/rest/v3/tags" in ops   # a list with no single-item read is kept
+    assert values_for(Field("validSince", "string"))[0].startswith("2031")

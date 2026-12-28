@@ -247,6 +247,32 @@ bash scripts/build_with_agent.sh claude myapp
   (`"example-name-2.3"`). Fields that must stay as written, such as a branch name, go in `[stores] exact = ["default_branch"]`.
 - **Docker inside the command:** `$DUPE` also starts the judge container that later tests run in; that is expected.
 
+#### The app file
+
+`dupe init` writes `apps/<app>/app.toml`; these are the parts you are most likely to change by hand:
+
+```toml
+[http]
+base_url = "http://host.docker.internal:8080"
+ready = { path = "/api/v1/tags" }          # a GET that answers 200 when the app is up
+
+[[operations]]
+name = "create_tag"
+method = "POST"
+path = "/api/v1/tags"
+body = { name = "{name}", color = "{color}" }               # {name} takes a value from [values]
+creates = { entity = "tag", symbol = "tag_new", path = "id" }  # where the new thing's ID (or name, or code) is in the answer
+
+[values]
+name = ["Example name", ""]               # the first is used to make stores; the others are tried while recording
+color = ["#1973ff", "not-a-color"]
+
+[stores]
+exact = ["color"]                          # a value (or the body field that uses it) that must be sent exactly as written
+```
+
+A request may need a field that `init` left out: add it to its `body`, then run `app-stores` again.
+
 #### State outside the database
 
 Some apps keep part of their state on disk: Git repositories, uploaded files. Restoring the database does not undo those, so
@@ -258,6 +284,9 @@ after every database restore:
 container = "myapp-app-1"                 # as `docker ps` names it
 run = "rm -rf /data/git/repositories/*"   # a shell command, run inside that container
 ```
+
+Apps that keep database connections open after a restore (some PHP and Java servers) can hang or time out on the next
+request. Add `restart = true` to `[reset]` (with or without `run`) and Dupe restarts the container after every restore.
 
 The `dupe` service reaches Docker through its socket for this; the judge, which runs AI-written code, never gets it. Run
 `app-base` on a fresh install: anything on disk at that point is cleared on the next reset. Requests that need the files
