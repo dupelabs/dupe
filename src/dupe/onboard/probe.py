@@ -8,7 +8,20 @@ from typing import Any
 from dupe.onboard.draft import singular
 
 NOISE = re.compile(r"^(created|updated|modified|created_at|updated_at|update_at|modified_at|last_login.*|.*password.*|.*_hash|hash|"
-                   r".*token.*|.*secret.*|salt|search_vector|tsv|.*_tsv)$", re.I)
+                   r".*token.*|.*secret.*|salt|.*_salt|passwd|pwd|rands|private_key|.*api_key|otp_.*|totp.*|"
+                   r"(created|updated|deleted|last_login)_unix|search_vector|tsv|.*_tsv)$", re.I)
+SECRET = re.compile(r"^(.*password.*|passwd|pwd|.*salt|rands|.*token.*|.*secret.*|.*_hash|hash|private_key|.*api_key|otp_.*|totp.*)$", re.I)
+
+
+def scrub(v):  # type: ignore[no-untyped-def]
+    """The same data without fields that hold secrets (password hashes, salts, tokens): seed files go to the AI provider."""
+    if isinstance(v, dict):
+        return {k: scrub(x) for k, x in v.items() if not (isinstance(k, str) and SECRET.match(k))}
+    if isinstance(v, list):
+        return [scrub(x) for x in v]
+    return v
+
+
 IDENTIFYING = re.compile(r"^(username|user_name|login|handle|email|slug|code|sku)$")  # values that must name a real thing
 UUID = r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
 ULID = r"[a-z]+(?:[a-z_]*[a-z])?_[0-9A-HJKMNP-TV-Z]{26}"

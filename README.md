@@ -206,26 +206,60 @@ If it stops, run the last line again and it goes on where it was. The result is 
 
 ### Your own app
 
-Your app needs a JSON API with an OpenAPI description, a Postgres database, and a test copy you run yourself.
+Your app needs a JSON API with an OpenAPI (3.x) or Swagger (2.0) description, a Postgres database, and a test copy you run yourself.
 `dupe init` writes the app file from the description, the database and the app's own answers; `dupe app-stores` makes
 the starting stores through your app's API and finds which tables change.
+
+**Before you start: a test copy of your app.** Run it in Docker on this machine (see `apps/mealie/docker-compose.yml` for an
+example), then check:
+
+1. **It is a fresh install** you can wipe. Dupe restores its database over and over.
+2. **Its Postgres is reachable** with a user that may create databases (the image's default `POSTGRES_USER` can).
+3. **You can log in through the API**: a login request that returns a token, or a fixed API token made for an admin user.
+4. **Its state is in Postgres**, or what it keeps elsewhere can be cleared with one command (see *State outside the database*).
+
+From the repository root (Git Bash on Windows):
 
 ```bash
 DUPE="docker compose -f docker-compose.dev.yml run --rm dupe"
 export MSYS_NO_PATHCONV=1                  # Git Bash on Windows: keep /paths as they are
-# 1. A freshly installed test copy, with a login, running on this machine. Then:
+# a fixed token: put DUPE_APP_TOKEN=... in ./.env (git-ignored); it stays out of app.toml
 $DUPE init myapp --spec http://host.docker.internal:8080/openapi.json --url http://host.docker.internal:8080 \
   --dsn postgresql://user:pass@host.docker.internal:5432/postgres --db myapp \
   --include /orders --include /customers \
-  --login-path /api/login --login-body '{"username": "test", "password": "test"}'   # or --token for a fixed key
+  --login-path /api/login --login-body '{"username": "test", "password": "test"}'   # or: --token-env DUPE_APP_TOKEN
 $DUPE app-check myapp                      # does the running app agree with the file?
 $DUPE app-base myapp                       # save the fresh install; every store starts from it
-$DUPE app-stores myapp                     # 4 stores, and the tables to watch (about 10 to 20 minutes)
+$DUPE app-stores myapp                     # 4 stores, and the tables to watch (a few minutes); ends READY or NOT READY
 bash scripts/build_with_agent.sh claude myapp
 ```
 
-- **`--include` keeps the paths you care about.** A large API has hundreds of requests; 15 to 30 is a good start.
+- **`--include` keeps the paths you care about**: paths that start with it (after a common prefix such as `/api/v1`).
+  A large API has hundreds of requests; 15 to 30 is a good start, so add `--exclude` for parts such as `/git/` or `/avatar`.
+  End it with `$` for that one path only: `--include '/repos/{owner}/{repo}$'`.
+- **`app-stores` ends with READY or NOT READY.** NOT READY lists what the stores lack (a kind that could not be created, a
+  request with nothing to work on); fix those before a build, which would otherwise learn nothing about them.
 - **Read the lines marked GUESS** in `apps/myapp/app.toml`: values the description did not give, such as which kinds of a thing exist.
+- **When the app refuses a store**, `app-stores` prints its answer (status and error text). Fix the example value in `[values]`
+  and run it again. Values are made unique per store (`"Example name 2.3"`); a refused name is tried again without spaces
+  (`"example-name-2.3"`). Fields that must stay as written, such as a branch name, go in `[stores] exact = ["default_branch"]`.
+- **Docker inside the command:** `$DUPE` also starts the judge container that later tests run in; that is expected.
+
+#### State outside the database
+
+Some apps keep part of their state on disk: Git repositories, uploaded files. Restoring the database does not undo those, so
+the second store fails ("already exists"). Tell Dupe how to clear them, and it runs that command in your app's container
+after every database restore:
+
+```toml
+[reset]
+container = "myapp-app-1"                 # as `docker ps` names it
+run = "rm -rf /data/git/repositories/*"   # a shell command, run inside that container
+```
+
+The `dupe` service reaches Docker through its socket for this; the judge, which runs AI-written code, never gets it. Run
+`app-base` on a fresh install: anything on disk at that point is cleared on the next reset. Requests that need the files
+themselves (a repository's Git contents) will not work on the stores; leave them out with `--exclude`.
 - **Tried on an app we had never set up:** Mealie 3.33 (recipes; shopping lists, labels, tags, foods, units), with nothing written by
   hand. Claude Code's copy passed 201 of 210 strict tests on a store it never saw (`apps/mealie/`). Vikunja from its description alone: 462 of 462.
 - **What it finds by itself:** the login, the form of IDs, where errors keep their text, values that must name something real

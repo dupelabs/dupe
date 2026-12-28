@@ -3,6 +3,7 @@
 from __future__ import annotations
 
 import json
+import os
 import time
 from pathlib import Path
 from typing import Any
@@ -41,15 +42,27 @@ class HttpAppDriver:
                 r = self.http.request(req["method"], req["path"], json=req.get("body"), data=req.get("form"))  # form: OAuth2 password logins
                 r.raise_for_status()
                 token = dig(r.json(), rule["token"])
+            elif "token_env" in rule:  # a fixed token kept out of the app file
+                if not os.environ.get(rule["token_env"]):
+                    raise RuntimeError(f"auth.{actor}: the environment variable {rule['token_env']} is empty. Put {rule['token_env']}=<token> in ./.env "
+                                       "(DUPE_APP_TOKEN is passed into the dupe container), or add -e NAME to the docker compose run")
+                token = os.environ[rule["token_env"]]
             else:
                 token = rule["token"]  # a fixed token
             self._auth[actor] = {rule["header"]: rule["value"].replace("{token}", str(token))}
         return self._auth[actor]
 
     # -- AppDriver ---------------------------------------------------------
+    def restore(self, template: str) -> None:
+        """The database back to a saved state, and what the app keeps outside it cleared ([reset] in the app file)."""
+        self.db.restore(template)
+        if self.app.reset:
+            from dupe.adapters.outside import clear
+            clear(self.app.reset)
+
     def reset(self, seed_id: str) -> None:
         seed = load_seed_file(self.app, seed_id)
-        self.db.restore(seed["template"])
+        self.restore(seed["template"])
         self.bindings = dict(seed["bindings"])
         for actor, rule in self.app.auth.items():
             if rule.get("after_reset"):  # the login is kept in the database that was just replaced
@@ -112,7 +125,8 @@ def save_seed_state(driver: HttpAppDriver, seed_id: str) -> Path:
     """The real seed state, the starting state of every replica."""
     driver.reset(seed_id)
     path = driver.app.seeds_dir / f"{seed_id}.state.json"
-    path.write_text(json.dumps(driver.observe().entities, indent=1) + "\n")
+    from dupe.onboard.probe import scrub
+    path.write_text(json.dumps({t: scrub(rows) for t, rows in driver.observe().entities.items()}, indent=1) + "\n")
     return path
 
 
@@ -157,6 +171,8 @@ def save_seed_facts(driver: HttpAppDriver, seed_id: str) -> Path:
     rows = driver.db.full_rows()
     facts = {name: ask_fact(driver, rule, rows) for name, rule in app.facts.items()}
     path = app.seeds_dir / f"{seed_id}.facts.json"
-    path.write_text(json.dumps({"reads": reads, "rows": rows, "facts": facts,
-                                **({"last_numbers": driver.db.last_numbers()} if app.ids.style == "serial" else {})}, indent=1) + "\n")
+    from dupe.onboard.probe import scrub
+    kept = {"reads": {p: scrub(b) for p, b in reads.items()}, "rows": {t: scrub(r) for t, r in rows.items()}, "facts": scrub(facts)}
+    path.write_text(json.dumps({**kept, **({"last_numbers": driver.db.last_numbers()} if app.ids.style == "serial" else {})},
+                               indent=1) + "\n")
     return path

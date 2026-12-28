@@ -24,15 +24,16 @@ def _login(url: str, path: str, body: str, token_path: str, form: bool = False) 
 
 @app.command("init", rich_help_panel="Set up an app")
 def init(name: str,
-         spec: str = typer.Option(..., help="The app's OpenAPI description: a file or a URL (JSON or YAML)."),
+         spec: str = typer.Option(..., help="The app's OpenAPI 3 or Swagger 2.0 description: a file or a URL (JSON or YAML)."),
          url: str = typer.Option(..., help="Where the running app answers, as seen from where Dupe runs."),
          dsn: str = typer.Option("", help="Postgres DSN to the maintenance database (postgres), with rights to create databases."),
          db: str = typer.Option("", help="The app's database name."),
-         include: list[str] = typer.Option([], help="Keep only paths that start with this (after the common prefix); repeatable."),
+         include: list[str] = typer.Option([], help="Keep only paths that start with this (after the common prefix, such as /api/v1); end it with $ for that one path only; repeatable."),
          exclude: list[str] = typer.Option([], help="Leave out paths that contain this; repeatable."),
          header: str = typer.Option("Authorization", help="The header that carries the login."),
          value: str = typer.Option("Bearer {token}", help="The header's value; {token} is replaced."),
-         token: str = typer.Option("", help="A fixed token for a local test instance."),
+         token: str = typer.Option("", help="A fixed token for a local test instance (written into app.toml; see --token-env)."),
+         token_env: str = typer.Option("", help="Or: the name of an environment variable that holds the token; app.toml keeps only the name."),
          login_path: str = typer.Option("", help="Or: a path that answers a login with a token, such as /api/v1/login."),
          login_body: str = typer.Option("", help="The login's JSON body."),
          login_form: bool = typer.Option(False, help="Send the login body as a form (OAuth2 password logins), not as JSON."),
@@ -65,9 +66,16 @@ def init(name: str,
         settings["auth.admin"] = {"request": {"method": "POST", "path": login_path, ("form" if login_form else "body"): sent},
                                   "token": token_path, "header": header, "value": value, "after_reset": True}
         auth = {header: value.replace("{token}", _login(url, login_path, login_body or "{}", token_path, login_form))}
+    elif token_env:
+        import os
+        if not os.environ.get(token_env):
+            raise typer.BadParameter(f"the environment variable {token_env} is empty: set it to the app's token first")
+        settings["auth.admin"] = {"token_env": token_env, "header": header, "value": value}
+        auth = {header: value.replace("{token}", os.environ[token_env])}
     elif token:
         settings["auth.admin"] = {"token": token, "header": header, "value": value}
         auth = {header: value.replace("{token}", token)}
+        notes.append("The token is written in app.toml: keep the file private, or use --token-env instead.")
     else:
         notes.append("No login given: every request is sent without one. Add [auth.admin] if the app needs it.")
 
@@ -128,21 +136,34 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
 
     spec = load_app(name)
     d = HttpAppDriver(spec)
+    problems: list[str] = []
+
+    def say(line: str) -> None:  # every line is shown; the ones that mean "the stores lack something" are summed up at the end
+        typer.echo(line)
+        if re.search(r"skipped, the store has no|cannot be created|refused every way|no \w+ in this group|refused on the store|changed no table", line):
+            problems.append(line.strip())
     if not d.db.has_snapshot(base_name(name)):
         raise typer.BadParameter(f"run `dupe app-base {name}` on the freshly installed app first")
     found = P.db_tables(spec.setting("PG", spec.database["admin_dsn"]), spec.database["name"])
     typer.echo("kinds that no operation creates:")
-    existing = S.existing_ids(d, list(found), typer.echo)
+    existing = S.existing_ids(d, list(found), say)
     spec.seeds_dir.mkdir(parents=True, exist_ok=True)
     for k in range(1, stores + 1) if not watch_only else ():
-        plan = S.plan_store(d, k, 2 + k % 2, existing, typer.echo)
+        plan = S.plan_store(d, k, 2 + k % 2, existing, say)
         if not plan["steps"]:
             raise typer.BadParameter("no entity could be created: check the create operations and their bodies")
         (spec.seeds_dir / f"s{k}.plan.toml").write_text(T.plan_toml(plan), encoding="utf-8")
-        build_seed(d, f"s{k}")
+        try:
+            build_seed(d, f"s{k}")
+        except RuntimeError as e:
+            raise typer.BadParameter(
+                f"s{k}: the plan worked once but not when replayed from the base state: {e}\n"
+                "Usually the app keeps something outside its database (files on disk, a cache, a search index), so restoring "
+                "the database does not undo it. Such state has to be cleared on every reset; see 'State outside the database' "
+                "in the README.") from None
         typer.echo(f"s{k}: {plan['description']}")
     typer.echo(f"trying every operation twice on {watch_store}:")
-    changed, restless, noisy = S.watch(d, watch_store, list(found), typer.echo)
+    changed, restless, noisy = S.watch(d, watch_store, list(found), say)
     tables = S.watched(found, changed, restless)
     path = spec.root / "app.toml"
     path.write_text(T.set_ignored(T.rewrite_tables(path.read_text(encoding="utf-8"), tables), noisy), encoding="utf-8")
@@ -157,4 +178,12 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
         save_seed_facts(d, f"s{k}")
     dropped = {t: sorted(c) for t, c in restless.items() if t in tables and c}
     typer.echo(f"watching {len(tables)} tables: {', '.join(tables)}" + (f"; left out because they change by themselves: {dropped}" if dropped else ""))
-    typer.echo(f"next: dupe build {name}")
+    problems = list(dict.fromkeys(problems))
+    if problems:
+        typer.echo(f"\nNOT READY: {len(problems)} problems, so a build would learn nothing about these requests:")
+        for p in problems[:30]:
+            typer.echo(f"  - {p}")
+        typer.echo("Fix the values or operations in app.toml (or leave such operations out), then run app-stores again.")
+        raise typer.Exit(1)
+    typer.echo(f"READY: every operation was tried on the stores and did something. next: bash scripts/build_with_agent.sh claude {name}"
+               f"  (or: dupe build {name} --model ..., which uses your API key)")

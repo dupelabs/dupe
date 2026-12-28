@@ -43,8 +43,10 @@ services:
     environment:
       DUPE_EXCHANGE: /exchange
       PYTHONUNBUFFERED: "1"
+      DUPE_APP_TOKEN: ${DUPE_APP_TOKEN:-}   # your app's token for `dupe init --token-env DUPE_APP_TOKEN`; put it in ./.env
     volumes:
       - exchange:/exchange
+      - /var/run/docker.sock:/var/run/docker.sock   # only for [reset] in an app file: a command in your app's container
     entrypoint: ["sh", "-c", "uv sync -q --extra dev && exec /opt/venv/bin/dupe \"$$@\"", "dupe"]
     command: ["--help"]
 

@@ -43,7 +43,7 @@ def build_seed(d: HttpAppDriver, seed_id: str) -> dict[str, Any]:
     base = base_name(app.name)
     if not d.db.has_snapshot(base):
         raise LookupError(f"run `dupe app-base {app.name}` on a freshly installed app first")
-    d.db.restore(base)
+    d.restore(base)
     d.wait_ready()
     d.bindings = {k: str(v) for k, v in plan.get("bindings", {}).items()}
     for i, s in enumerate(plan["steps"], 1):

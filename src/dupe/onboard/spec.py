@@ -29,6 +29,7 @@ class Field:
     format: str = ""
     example: Any = None
     required: bool = False
+    items: str = ""  # for an array: the type of its items (only arrays of plain values are kept)
 
 
 @dataclass(frozen=True)
@@ -44,6 +45,8 @@ class SpecOp:
     json_body: bool = True  # False when the body is a form or a file
     new_id: str = ""  # dotted path of the new ID in a successful answer, when the answer is an object with an ID
     deprecated: bool = False
+    name_params: tuple[tuple[str, str], ...] = ()  # path parameters that are a name ("name") or a number inside a parent ("number"), not an ID
+    answer_fields: tuple[str, ...] = ()  # scalar fields of a successful answer, and of objects one level in ("owner.login")
 
 
 @dataclass
@@ -127,9 +130,10 @@ def _fields(schema: dict[str, Any], refs: _Refs) -> tuple[Field, ...]:
     for name, raw in schema.get("properties", {}).items():
         s = refs.schema(raw)
         t = _type(s)
-        if t not in ("string", "integer", "number", "boolean") or s.get("readOnly"):
+        items = (_type(refs.schema(s.get("items", {}))) or "any") if t == "array" else ""  # items: {} is a list of anything
+        if s.get("readOnly") or (t not in ("string", "integer", "number", "boolean") and items not in ("string", "integer", "any")):
             continue
-        out.append(Field(name, t, tuple(s.get("enum", ())), s.get("format", ""), s.get("example"), name in required))
+        out.append(Field(name, t, tuple(s.get("enum", ())), s.get("format", ""), s.get("example"), name in required, items))
     return tuple(out)
 
 
@@ -156,6 +160,34 @@ def _new_id(schema: dict[str, Any], refs: _Refs, prefix: str = "", depth: int = 
     return ""
 
 
+def _answer_fields(schema: dict[str, Any], refs: _Refs) -> tuple[str, ...]:
+    out = []
+    for name, raw in schema.get("properties", {}).items():
+        s = refs.schema(raw)
+        if _type(s) in ("string", "integer", "number"):
+            out.append(name)
+        elif _type(s) == "object" or s.get("properties"):
+            out += [f"{name}.{k}" for k, v in s.get("properties", {}).items() if _type(refs.schema(v)) in ("string", "integer")]
+    return tuple(out)
+
+
+NUMBER_PARAM = re.compile(r"(index|number|num|iid)$", re.I)
+
+
+def _name_param(p: dict[str, Any], refs: _Refs) -> str:
+    """"name" for a path parameter that holds a name (/repos/{owner}/{repo}), "number" for a number counted inside its
+    parent (an issue's {index}); "" for an ID or a fixed value. Only what the description says: its type and format."""
+    s = refs.schema(p.get("schema", {})) if "schema" in p else p
+    t, fmt = _type(s), str(s.get("format", "")).lower()
+    if s.get("enum") or "uuid" in fmt:
+        return ""
+    if t == "integer" and NUMBER_PARAM.search(p["name"]):
+        return "number"
+    if t == "string" and not re.search(r"id$", p["name"], re.I):
+        return "name"
+    return ""
+
+
 def parse(doc: dict[str, Any]) -> Spec:
     if "paths" not in doc:
         raise SpecError("this is not an OpenAPI description: it has no paths")
@@ -179,6 +211,7 @@ def parse(doc: dict[str, Any]) -> Spec:
             enums = tuple((p["name"], tuple(p.get("enum") or refs.schema(p.get("schema", {})).get("enum", ())))
                           for p in params if p.get("in") == "path")
             enums = tuple(e for e in enums if e[1])
+            names = tuple((p["name"], k) for p in params if p.get("in") == "path" and (k := _name_param(p, refs)))
             body: dict[str, Any] = {}
             json_body = True
             if v3 and "requestBody" in op:
@@ -206,5 +239,6 @@ def parse(doc: dict[str, Any]) -> Spec:
                     break
             spec.ops.append(SpecOp(
                 method.upper(), base + path, op.get("operationId", ""), op.get("summary", ""), tuple(op.get("tags", ())),
-                path_params, enums, _fields(body, refs), json_body, _new_id(answer, refs), bool(op.get("deprecated"))))
+                path_params, enums, _fields(body, refs), json_body, _new_id(answer, refs), bool(op.get("deprecated")),
+                names, _answer_fields(answer, refs)))
     return spec

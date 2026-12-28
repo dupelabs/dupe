@@ -13,13 +13,17 @@ from typing import Any
 from dupe.onboard.spec import Field, Spec, SpecOp
 from dupe.onboard.toml import toml_key, toml_value
 
-MAX_FIELDS = 5  # body fields per operation: more makes recordings longer without teaching much more
+MAX_FIELDS = 8  # body fields per operation: more makes recordings longer without teaching much more
 SKIP_FIELDS = re.compile(r"^(id|uuid|uid|created|updated|created_at|updated_at|update_at|deleted_at|created_by|updated_by|"
                          r"identifier|hash|password.*|token|secret|.*_hash|etag|version|position|index)$", re.I)
-WANTED = ("title", "name", "status", "done", "amount", "quantity", "email", "description", "priority", "type", "reason")
+WANTED = ("title", "name", "status", "done", "amount", "quantity", "email", "description", "priority", "type", "reason", "private",
+          "visibility", "state", "body", "content", "color", "due_date")
 VERBS_S = {"creates", "gets", "updates", "deletes", "adds", "removes", "returns", "lists", "sets", "marks", "changes", "moves"}
 VALUE_PARAM = re.compile(r"(kind|type|status|slug|name|key|provider|format|lang|locale)$")  # a path part that is a value, not an ID
-GENERIC = {"item", "obj", "object", "resource", "entity", "record", "pk", "uuid", "key", "ref"}
+GENERIC = {"item", "obj", "object", "resource", "entity", "record", "pk", "uuid", "key", "ref", "index", "number", "num", "iid"}
+NAME_FIELDS = {"name": ("name", "username", "login", "slug", "key"), "number": ("number", "index", "iid")}
+OWNER_FIELDS = ("login", "username", "name")
+AUTO_OP_ID = re.compile(r"(_|^)(get|post|put|patch|delete)$|_api_|__")  # made up by a framework: read_one_api_groups_labels_post
 ARTICLES = {"a", "an", "the", "of", "for", "to", "by", "its", "all", "one", "new", "existing", "given", "specific"}
 
 
@@ -56,7 +60,7 @@ def entity_of(segments: list[str], param: str, known: set[str] = frozenset()) ->
     own = singular(re.sub(r"_?id$", "", own)) if own != "id" else ""
     if own in GENERIC:  # {item_id} under /labels is a label
         own = ""
-    i = segments.index("{%s}" % param)
+    i = next(j for j, s in enumerate(segments) if "{%s}" % param in s)  # also /commits/{sha}.{diff_type}
     before = singular(snake(next((s for s in reversed(segments[:i]) if not s.startswith("{")), "item"))) or "item"
     if own and own in known:
         return own
@@ -69,7 +73,11 @@ def entity_of(segments: list[str], param: str, known: set[str] = frozenset()) ->
 
 
 def op_name(op: SpecOp) -> str:
+    """The description's own operationId (repoCreateIssue -> repo_create_issue), unless a framework made it up; else from
+    the summary ("Creates a project" -> create_project); else from the method and path."""
     resource = next((singular(snake(s)) for s in reversed(op.path.split("/")) if s and not s.startswith("{")), "")
+    if op.op_id and not AUTO_OP_ID.search(snake(op.op_id)):
+        return snake(op.op_id)
     if op.summary:
         words = [w for w in snake(op.summary).split("_") if w and w not in ARTICLES]
         if words and words[0] in VERBS_S:  # "Creates a project" -> create_project
@@ -142,8 +150,10 @@ def select(spec: Spec, include: list[str] | None = None, exclude: list[str] | No
     base = _common_base([op.path for op in spec.ops])
 
     def under(path: str, parts: list[str]) -> bool:  # /projects matches /api/v1/projects/... but not /admin/projects
-        rest = path[len(base):] if path.startswith(base) else path
-        return any(rest.startswith(p) or path.startswith(p) for p in parts)
+        rest = path[len(base):] if path.startswith(base) else path  # /repos/{owner}/{repo}$ matches only that path
+        def one(p: str) -> bool:  # the whole path, with only a shared prefix such as /api/v1 before it
+            return path.endswith(p) and base.startswith(path[:len(path) - len(p)])
+        return any(one(p[:-1]) if p.endswith("$") else rest.startswith(p) or path.startswith(p) for p in parts)
 
     def has(path: str, parts: list[str]) -> bool:
         return any(p in path for p in parts)
@@ -170,9 +180,26 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
     known = resources([op.path for op in ops])
     posted = {op.path for op in ops if op.method == "POST"}
 
+    named: dict[str, str] = {}  # kinds that paths name by a name or a number, not an ID: {"repo": "name", "issue": "number"}
+    for op in ops:
+        for p, how in op.name_params:
+            if p in op.params and not is_value_param(op, p):
+                named.setdefault(entity_of(op.path.split("/"), p, known), how)
+
+    def new_key(op: SpecOp) -> str:
+        """Where the answer to a create has what later paths use: its ID, or its name or number when paths use that."""
+        kind = singular(snake(op.path.rstrip("/").split("/")[-1]))
+        if kind in named:
+            found = next((f for f in NAME_FIELDS[named[kind]] if f in op.answer_fields), "")
+            if found:
+                return found
+        return op.new_id
+
     def creates(op: SpecOp) -> bool:  # PUT creates only where nothing is POSTed (Vikunja); else PUT replaces (Mealie)
         last = op.path.rstrip("/").split("/")[-1]
-        return bool(op.new_id) and not last.startswith("{") and (op.method == "POST" or (op.method == "PUT" and op.path not in posted))
+        return bool(new_key(op)) and not last.startswith("{") and (op.method == "POST" or (op.method == "PUT" and op.path not in posted))
+    made = {singular(snake(op.path.rstrip("/").split("/")[-1])) for op in ops if creates(op)}
+    owners = {k for k in named if k not in made}  # named by paths, created by nothing: /repos/{owner}/{repo}
     for op in ops:  # every entity first, so that a body field such as project_id is known to name one
         for p in op.params:
             if not is_value_param(op, p):
@@ -216,6 +243,13 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
                     body[f.name] = "{%s}" % own
                 continue
             ref = entity_ref(f.name, d.entities)
+            plural = singular(snake(f.name))  # "labels": [1, 2] and "milestone": 3 name rows of those kinds
+            if f.type == "array":
+                if ref or plural in d.entities:
+                    body[f.name] = ["{%s}" % (ref or plural)]
+                continue  # a list of plain values: too little is known to fill it
+            if not ref and f.type == "integer" and plural in d.entities:
+                ref = plural
             if ref:
                 body[f.name] = "{%s}" % ref
                 continue
@@ -237,7 +271,10 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         if creates(op):
             kind = singular(snake(op.path.rstrip("/").split("/")[-1]))
             d.entities.setdefault(kind, [])
-            entry["creates"] = {"entity": kind, "symbol": f"{kind}_new", "path": op.new_id}
+            entry["creates"] = {"entity": kind, "symbol": f"{kind}_new", "path": new_key(op)}
+            also = {o: f for o in sorted(owners) if (f := next((f"{o}.{x}" for x in OWNER_FIELDS if f"{o}.{x}" in op.answer_fields), ""))}
+            if also:  # the answer also names what it belongs to: a new repository's owner.login fills {owner}
+                entry["creates"]["also"] = also
         d.operations.append(entry)
     return d
 

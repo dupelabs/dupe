@@ -35,7 +35,10 @@ def creators(app: AppSpec) -> dict[str, Operation]:
 
 
 def _needs(op: Operation, app: AppSpec) -> set[str]:
-    return {kind_of(p) for p in op.placeholders if kind_of(p) in app.entities}
+    """Kinds that must exist first. A kind that comes with another one's answer (a repository's owner) needs that one."""
+    comes_with = {x: o.creates["entity"] for o in app.operations.values() if o.creates for x in o.creates.get("also", {})}
+    own = op.creates["entity"] if op.creates else None
+    return {comes_with.get(k, k) for p in op.placeholders if (k := kind_of(p)) in app.entities} - {own}
 
 
 def _order(make: dict[str, Operation], have: set[str], app: AppSpec, log: Log) -> list[str]:
@@ -58,13 +61,17 @@ def _table_of(kind: str, tables: list[str]) -> str | None:
     return next((t for t in sorted(tables, key=len) if singular(t) == kind or t == f"{kind}_entity"), None)
 
 
-def _value(vals: list[Any], store: int, n: int, leaf: bool) -> Any:
+def _value(vals: list[Any], store: int, n: int, leaf: bool, exact: bool = False) -> Any:
     """A value that the app should accept: the first of the list, made a little different per entity. A yes/no field is
-    no, except on entities nothing else goes into: an archived project takes no tasks, a done task is still a task."""
+    no, except on entities nothing else goes into: an archived project takes no tasks, a done task is still a task.
+    Fields listed in [stores] exact keep their value as written (a branch name, a language)."""
     v = vals[0]
     if isinstance(v, bool):
         return leaf and (store + n) % 2 == 0
-    if isinstance(v, str) and v and not re.search(r"@|\d{4}-\d\d-\d\d|nonsense", v):
+    if exact:
+        return v
+    fixed = "nonsense" in vals or re.fullmatch(r"#?[0-9a-fA-F]{3,8}", str(v)) or re.search(r"@|://|\d{4}-\d\d-\d\d|nonsense", str(v))
+    if isinstance(v, str) and v and not fixed:  # never a color, link, date, address or one of a fixed list of values
         return f"{v} {store}.{n}"
     return v
 
@@ -74,7 +81,7 @@ def plan_store(d: HttpAppDriver, store: int, groups: int, existing: dict[str, li
     app = d.app
     make = creators(app)
     order = _order({k: v for k, v in make.items()}, set(existing), app, log)
-    d.db.restore(base_name(app.name))
+    d.restore(base_name(app.name))
     d._auth.clear()
     d.wait_ready()
     bindings = {f"{k}{i + 1}": v for k, ids in existing.items() for i, v in enumerate(ids)}
@@ -101,13 +108,18 @@ def plan_store(d: HttpAppDriver, store: int, groups: int, existing: dict[str, li
                             break
                         choice[p] = pool[1 if p.endswith("_2") and len(pool) > 1 else 0]
                     else:
-                        choice[p] = _value(app.values[p], store, n, kind in leaves)
+                        choice[p] = _value(app.values[p], store, n, kind in leaves, p in app.exact_values)
                 else:
                     body = op.action(choice).body
-                    step = _try(d, op, choice, body, sym)
+                    also = {f"{x}{store}x{n}": path for x, path in op.creates.get("also", {}).items()}
+                    step, refusal = _try(d, op, choice, body, sym, also)
                     if step:
                         steps.append(step)
                         made.append(sym)
+                        for x_sym in also:
+                            group[re.sub(r"\d+x\d+$", "", x_sym)] = x_sym
+                    else:
+                        log(f"  {kind}: {op.method} {op.action(choice).path} was refused every way it was tried; the app said {refusal}")
                     continue
                 log(f"  {kind}: no {k} in this group to put it in")
             if made:
@@ -122,23 +134,46 @@ def plan_store(d: HttpAppDriver, store: int, groups: int, existing: dict[str, li
             "steps": steps, "groups": out_groups}
 
 
-def _try(d: HttpAppDriver, op: Operation, choice: dict[str, Any], body: Any, sym: str) -> dict[str, Any] | None:
+def _try(d: HttpAppDriver, op: Operation, choice: dict[str, Any], body: Any, sym: str,
+         also: dict[str, str] | None = None) -> tuple[dict[str, Any] | None, str]:
+    """The step that created one, or None and the app's last answer (status and its error text), to show what it refused.
+    `also` names more of the answer, such as the new repository's owner."""
     path = op.action(choice).path
+    bind = {sym: op.creates["path"], **(also or {})}
+    refusal = ""
     for b in bodies_to_try(body):
-        a = Action(method=op.method, path=path, body=b, bind={sym: op.creates["path"]}, label="store")
+        a = Action(method=op.method, path=path, body=b, bind=bind, label="store")
         r = d.call(a)
         if 200 <= r.status < 300 and sym in d.bindings:
-            return {"method": op.method, "path": path, "body": b, "bind": {sym: op.creates["path"]}}
-    return None
+            return {"method": op.method, "path": path, "body": b, "bind": bind}, ""
+        if not refusal:  # the answer to the full body says what is wrong; later tries leave fields out and say less
+            _, text = d.app.error_of(r.body)
+            refusal = f"{r.status} {str(text if text is not None else r.body)[:300]}, to body {json.dumps(b, default=str)[:300]}"
+            if 200 <= r.status < 300:
+                refusal += f" (answered, but {op.creates['path']!r} was not in the answer: check creates.path)"
+    return None, refusal or "none"
+
+
+def slug(v: Any) -> Any:
+    """Plain strings as names that most apps accept: no spaces or symbols ("Example name 1.2" -> "example-name-1.2")."""
+    if isinstance(v, dict):
+        return {k: slug(x) for k, x in v.items()}
+    if isinstance(v, list):
+        return [slug(x) for x in v]
+    if isinstance(v, str) and not v.startswith("{") and not re.search(r"@|://|\d{4}-\d\d-\d\d", v):
+        return re.sub(r"[^a-z0-9._-]+", "-", v.lower()).strip("-") or v
+    return v
 
 
 def bodies_to_try(body: Any) -> list[Any]:
-    """The body, then without one field, then with one field only, then with the IDs only: the first the app accepts wins."""
+    """The body; then with names that have no spaces or symbols; then without one field, with one field only, and with the
+    IDs only: the first the app accepts wins."""
     if not isinstance(body, dict):
         return [body]
+    first, body = body, slug(body)
     ids = {k: v for k, v in body.items() if isinstance(v, str) and v.startswith("{")}
     plain = [k for k in body if k not in ids]
-    out = [body] + [{k: v for k, v in body.items() if k != drop} for drop in plain]
+    out = [first, body] + [{k: v for k, v in body.items() if k != drop} for drop in plain]
     out += [{**ids, k: body[k]} for k in plain] + [ids]
     seen, unique = set(), []
     for b in out:
@@ -153,12 +188,13 @@ def existing_ids(d: HttpAppDriver, all_tables: list[str], log: Log) -> dict[str,
     """IDs of the base state for kinds that no operation creates (users, say)."""
     app = d.app
     out: dict[str, list[str]] = {}
-    d.db.restore(base_name(app.name))
+    d.restore(base_name(app.name))
     make = creators(app)
+    comes_with = {x for o in app.operations.values() if o.creates for x in o.creates.get("also", {})}
     for kind in app.entities:
         table = _table_of(kind, all_tables)
         if not table:
-            if kind not in make:
+            if kind not in make and kind not in comes_with:
                 log(f"  {kind}: no operation creates one and no table is called {kind}s; operations with {{{kind}}} will fail")
             continue
         rows = d.db.query(f'SELECT "id" FROM "{table}" ORDER BY "id" LIMIT 3')
@@ -202,6 +238,7 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
     changed: set[str] = set()
     restless: dict[str, set[str]] = {}
     noisy: set[str] = set()
+    results: dict[str, tuple[str, int, set[str]]] = {}
 
     def twice(action: Action) -> None:
         bodies = []
@@ -245,6 +282,7 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
                 changed |= diff
             noisy.update(p for p, _, _ in differences(*answers, IdMap(app.ids, app.time_fields)))
             log(f"  {op.name}: {r.status}, changes {', '.join(sorted(diff)) or 'nothing'}")
+            results[op.name] = (op.method, r.status, diff)
             for t in tables:
                 if after[0][t] != after[1][t]:
                     a = [json.loads(x) for x in after[0][t]]
@@ -253,6 +291,15 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
                         restless.setdefault(t, set()).update(c for c in ra if ra.get(c) != rb.get(c))
             continue
         log(f"  {op.name}: skipped, the store has no {k}")
+    # tables that every request changes (a token's "last used") say nothing about what a request does
+    everywhere = set.intersection(*(diff for _, _, diff in results.values())) if results else set()
+    for name, (method, status, diff) in results.items():
+        if method == "GET":
+            continue
+        if status >= 400:
+            log(f"  {name}: refused on the store ({status}): no recording of it would show a change")
+        elif not diff - everywhere:
+            log(f"  {name}: answered {status} but changed no table: its body or path is probably wrong")
     return changed, restless, noisy
 
 

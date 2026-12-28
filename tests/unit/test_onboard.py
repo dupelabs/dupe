@@ -103,6 +103,14 @@ def test_tables_errors_and_retries():
     assert {"project_id": "{p1}", "title": "a"} in tries and tries[-1] == {"project_id": "{p1}"}
 
 
+def test_names_the_app_refuses_are_tried_again_without_spaces_and_exact_fields_stay_as_written():
+    from dupe.onboard.stores import _value
+    tries = bodies_to_try({"name": "Example name 1.2", "email": "a@b.co", "owner": "{u1}"})
+    assert tries[0]["name"] == "Example name 1.2" and tries[1] == {"name": "example-name-1.2", "email": "a@b.co", "owner": "{u1}"}
+    assert _value(["Example name"], 2, 3, False) == "Example name 2.3"
+    assert _value(["main"], 2, 3, False, exact=True) == "main"
+
+
 def test_an_enum_behind_allof_stays_an_enum_and_fills_a_path_part():
     doc = {"swagger": "2.0", "basePath": "/api", "definitions": {
         "Kind": {"type": "string", "enum": ["unknown", "subtask", "related"]},
@@ -149,3 +157,70 @@ def test_rows_added_together_are_numbered_by_what_they_hold():
     one = fixture_from_trace(trace("00000000-0000-4000-8000-00000000000a", "ffffffff-0000-4000-8000-00000000000b"), scope, ids)
     two = fixture_from_trace(trace("ffffffff-0000-4000-8000-00000000000a", "00000000-0000-4000-8000-00000000000b"), scope, ids)
     assert one["steps"][0]["changes"] == two["steps"][0]["changes"]
+
+
+def test_paths_that_name_things_bind_names_owners_and_numbers_from_the_answers():
+    """Gitea's shape: /repos/{owner}/{repo}/issues/{index}, where owner and repo are names and index counts issues in a repo."""
+    s = {"type": "string"}
+    doc = {"swagger": "2.0", "basePath": "/api/v1", "definitions": {
+        "User": {"type": "object", "properties": {"id": {"type": "integer"}, "login": s}},
+        "Org": {"type": "object", "properties": {"id": {"type": "integer"}, "name": s, "username": s}},
+        "Repo": {"type": "object", "properties": {"id": {"type": "integer"}, "name": s, "owner": {"$ref": "#/definitions/User"}}},
+        "Issue": {"type": "object", "properties": {"id": {"type": "integer"}, "number": {"type": "integer"}, "title": s}}},
+        "paths": {
+            "/orgs": {"post": {"operationId": "orgCreate", "summary": "Create an organization", "parameters": [
+                {"name": "body", "in": "body", "schema": {"type": "object", "required": ["username"], "properties": {"username": s}}}],
+                "responses": {"201": {"schema": {"$ref": "#/definitions/Org"}}}}},
+            "/orgs/{org}": {"get": {"operationId": "orgGet", "parameters": [{"name": "org", "in": "path", "type": "string"}],
+                                    "responses": {"200": {"schema": {"$ref": "#/definitions/Org"}}}}},
+            "/user/repos": {"post": {"operationId": "createCurrentUserRepo", "parameters": [
+                {"name": "body", "in": "body", "schema": {"type": "object", "required": ["name"],
+                                                          "properties": {"name": s, "private": {"type": "boolean"}}}}],
+                "responses": {"201": {"schema": {"$ref": "#/definitions/Repo"}}}}},
+            "/repos/{owner}/{repo}/issues": {"post": {"operationId": "issueCreateIssue", "parameters": [
+                {"name": "owner", "in": "path", "type": "string"}, {"name": "repo", "in": "path", "type": "string"},
+                {"name": "body", "in": "body", "schema": {"type": "object", "required": ["title"], "properties": {"title": s}}}],
+                "responses": {"201": {"schema": {"$ref": "#/definitions/Issue"}}}}},
+            "/repos/{owner}/{repo}/issues/{index}": {"get": {"operationId": "issueGetIssue", "parameters": [
+                {"name": "owner", "in": "path", "type": "string"}, {"name": "repo", "in": "path", "type": "string"},
+                {"name": "index", "in": "path", "type": "integer", "format": "int64"}],
+                "responses": {"200": {"schema": {"$ref": "#/definitions/Issue"}}}}}}}
+    ops = {o["name"]: o for o in draft(parse(doc).ops).operations}
+    assert set(ops) == {"org_create", "org_get", "create_current_user_repo", "issue_create_issue", "issue_get_issue"}
+    assert ops["org_create"]["creates"]["path"] == "name"
+    assert ops["create_current_user_repo"]["creates"] == {"entity": "repo", "symbol": "repo_new", "path": "name",
+                                                          "also": {"owner": "owner.login"}}
+    assert ops["create_current_user_repo"]["body"] == {"name": "{name}", "private": "{private}"}
+    assert ops["issue_create_issue"]["creates"]["path"] == "number"
+    assert ops["issue_get_issue"]["path"] == "/api/v1/repos/{owner}/{repo}/issues/{issue}"
+
+
+def test_a_path_segment_with_two_parameters_secrets_and_lists_of_references():
+    from dupe.adapters.outside import _plain
+    from dupe.onboard.probe import NOISE
+    assert entity_of("/repos/{owner}/{repo}/git/commits/{sha}.{diffType}".split("/"), "sha") == "sha"  # no crash
+    assert all(NOISE.match(c) for c in ("passwd", "rands", "salt", "created_unix", "api_key"))
+    assert not any(NOISE.match(c) for c in ("name", "deadline_unix", "lower_name"))
+    issue = SpecOp("POST", "/repos/{owner}/{repo}/issues", params=("owner", "repo"), new_id="id", fields=(
+        Field("title", "string", required=True), Field("labels", "array", items="integer"), Field("milestone", "integer"),
+        Field("assignees", "array", items="string")))
+    labels = SpecOp("POST", "/labels", new_id="id", fields=(Field("name", "string", required=True),))
+    milestones = SpecOp("POST", "/milestones", new_id="id", fields=(Field("title", "string", required=True),))
+    gitea = SpecOp("POST", "/repos/{owner}/{repo}/issues/{index}/labels", params=("owner", "repo", "index"), fields=(Field("labels", "array", items="any"),))
+    assert next(o for o in draft([labels, gitea]).operations if o["path"].endswith("/labels") and "{" in o["path"])["body"] == {"labels": ["{label}"]}
+    body = next(o for o in draft([labels, milestones, issue]).operations if o["path"].endswith("/issues"))["body"]
+    assert body == {"title": "{title}", "labels": ["{label}"], "milestone": "{milestone}"}
+    assert _plain(b"\x01\x00\x00\x00\x00\x00\x00\x02ok") == "ok"
+
+
+def test_formats_stay_exact_secrets_leave_seed_files_and_include_can_match_one_path():
+    from dupe.onboard.probe import scrub
+    from dupe.onboard.spec import Spec
+    from dupe.onboard.stores import _value
+    assert _value(["1973ff", "not-a-color"], 1, 3, False) == "1973ff"
+    assert _value(["https://example.com/page", "not a link"], 1, 3, False) == "https://example.com/page"
+    assert _value(["open", "closed", "nonsense"], 1, 3, False) == "open"
+    assert scrub({"user": [{"id": 1, "name": "a", "passwd": "x", "salt": "y", "rands": "z"}], "token_hash": "h"}) == \
+        {"user": [{"id": 1, "name": "a"}]}
+    spec = Spec("t", "1", [SpecOp("GET", "/api/v1/repos/{owner}/{repo}"), SpecOp("GET", "/api/v1/repos/{owner}/{repo}/issues")])
+    assert [o.path for o in select(spec, ["/repos/{owner}/{repo}$"])] == ["/api/v1/repos/{owner}/{repo}"]
