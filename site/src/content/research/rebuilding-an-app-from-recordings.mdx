@@ -1,7 +1,7 @@
 ---
 title: Rebuilding an app from recordings alone
-summary: An AI wrote working copies of three real apps after seeing only their requests and answers. We examined each copy on data it had never seen, and this is what it got right and wrong.
-searchTitle: "Can AI rebuild an app from API recordings?"
+summary: We asked an AI to write working copies of three real apps after seeing only their requests and answers, then examined each copy on data it had never seen. This post describes what the copies got right and what they got wrong.
+searchTitle: "Rebuilding an app from API recordings alone"
 searchSummary: "An AI wrote working copies of three real apps from recorded API requests and answers alone. We tested each copy on data it had never seen."
 date: 2026-12-23
 kind: Research
@@ -12,42 +12,34 @@ featured: true
 ---
 import Learned from '../../components/Learned.astro';
 import Bars from '../../components/Bars.astro';
-import Facts from '../../components/Facts.astro';
-import Points from '../../components/Points.astro';
 import Pair from '../../components/Pair.astro';
 import Results from '../../components/Results.astro';
 
-<Facts items={[["3 apps","a newsletter tool, a to-do list and an online shop"],["798 of 800","answers from Codex's shop copy equal the real shop's in every value"],["3 to 17 min","for the AI to write each of the first copies"]]} />
+AI agents need a place to practise before they work in a real app. A test copy of the real app behaves correctly, but it is slow to reset and hard to run a thousand times at once. A hand-written imitation is fast, but usually nobody checks whether it is right. We wanted something that is fast and also checked, so we asked whether an AI can write a copy of an app when all it ever sees is how the app answers.
 
-## The question
-
-AI agents need a place to practise before they work in a real app. A test copy of the real app behaves correctly, but it is slow to reset and hard to run a thousand times at once. A hand-written imitation is fast, but usually nobody checks whether it is right.
-
-We wanted something fast that is also checked. So we asked: can an AI write a copy of an app if all it ever sees is how the app answers?
-
-We tried three open-source apps: [listmonk](https://listmonk.app) (newsletters), [Vikunja](https://vikunja.io) (to-do lists) and [Medusa](https://medusajs.com) (an online shop).
+We tried this on three open-source apps: [listmonk](https://listmonk.app), a newsletter tool; [Vikunja](https://vikunja.io), a to-do list; and [Medusa](https://medusajs.com), an online shop. The AI took between 3 and 17 minutes to write each of the first copies, and we then examined every copy on a store it had never seen. Counting single answers, Codex's copy of Medusa gave the same answer as the real shop, equal in every value, 798 times out of 800. We found that a copy is wrong where its recordings were silent, which makes the recorder as important as the model.
 
 ## How a copy is made
 
-We send requests to the real app and record every answer, with the database rows that changed. From those recordings alone, an AI writes the copy, tests it and repairs it. It has no access to the app, its source code or its documentation. Then comes the exam.
+We send requests to the real app and record every answer, together with the database rows that changed. From those recordings alone, an AI writes the copy, tests it and repairs it. It has no access to the app, its source code or its documentation. Then the copy takes an exam.
 
-<Learned><b>Figure 1.</b> The online shop Medusa and its copy by Codex, both quoted from our public files. The recording is from an exam on an unseen store; the AI had learned the rule from recordings of other stores.</Learned>
+<Learned>The online shop Medusa and its copy by Codex, both quoted from our public files, answering a request recorded in an exam on an unseen store after the AI had learned the rule from recordings of other stores.</Learned>
 
-The recorder chooses the requests that teach the most, including odd ones such as unknown IDs and empty lists. Some recordings are kept back during testing, to catch a copy that has only memorised the others.
+The recorder chooses the requests that teach the most, including unusual ones such as unknown IDs and empty lists. Some recordings are held back during testing, to catch a copy that has only memorised the others.
 
 A strict test compares the status, the error, the changed database rows and every value in the answer. Only generated times and random IDs may differ.
 
-### From a third to all of them in about a minute
+### How the AI repairs its first draft
 
-The first version of a copy is a rough draft. What matters is what the AI does with its mistakes. In this run it handed in a draft, then repaired it in three batches and ran the tests after each one.
+The first version of a copy is a rough draft, and what matters is what the AI does with its mistakes. In the run shown below, it handed in a draft that passed 371 of 1,069 tests, then repaired it in three batches and ran the tests after each one, reaching all 1,069 about a minute later. The hardest part was linking tasks to each other, where the draft passed 87 of the 354 tests.
 
 <Bars steps label="Tests passed at each of the four test runs" groups={[{ name: "", bars: [["First draft, 3:03","371/1,069"],["Batch 1, 3:31","1,041/1,069"],["Batch 2, 3:53","1,061/1,069"],["Batch 3, 4:16","1,069/1,069"]] }]}>
-  <b>Figure 2.</b> Tests passed on Vikunja, with the time into the run. Written by Codex with GPT-6.3 Astra. The hardest part was linking tasks to each other: the draft passed 87 of those 354 tests.
+  Tests passed on Vikunja at each test run, with the time into the run, for a copy written by Codex with GPT-6.3 Astra.
 </Bars>
 
-## The exam is a store it has never seen
+## Examining each copy on a store it has never seen
 
-We ran two rounds. Claude wrote the first set of copies. Codex, with GPT-6.3 Astra, wrote the second set from new recordings. Each copy then took two exams on the same unseen store, and Medusa's were recorded again after we fixed a fault in our own database reader.
+We ran two rounds. Claude wrote the first set of copies, and Codex, with GPT-6.3 Astra, wrote the second set from new recordings. Each copy then took two exams on the same unseen store. Medusa's exams were recorded again after we fixed a fault in our own database reader.
 
 <Results
   label="Strict tests passed in the exams"
@@ -58,45 +50,37 @@ We ran two rounds. Claude wrote the first set of copies. Codex, with GPT-6.3 Ast
     ["Medusa, new exams","273/289","249/285","285/289","285/285"],
   ]}
 >
-  <b>Table 1.</b> Strict tests passed. Green means every test passed. This does not compare the two models: each learned from its own recordings, and Codex's were better, because our recorder had improved in between. On Medusa's older exam, recorded with the faulty reader, the copies pass 340/353 and 337/353.
+  Strict tests passed by each copy in its two exams, with green marking an exam in which every test passed.
 </Results>
+
+These results do not compare the two models. Each learned from its own recordings, and Codex's recordings were better, because our recorder had improved in between. On Medusa's older exam, recorded with the faulty reader, the copies pass 340 of 353 and 337 of 353.
 
 Counting single answers instead of strict tests, Codex's Medusa copy gave the same answer as the real shop 798 times out of 800.
 
-## A perfect score can be too kind
+## Two ways a perfect score misled us
 
-Perfect scores misled us twice.
-
-**Familiar data.** The first Vikunja and Medusa copies passed every hidden test on the stores they had learned from. On a new store they did much worse. Medusa's had never seen a decimal price, and Vikunja's had to guess who a project is shared with. We recorded those cases and gave the AI one more round.
+Perfect scores misled us twice. The first time involved familiar data. The first Vikunja and Medusa copies passed every hidden test on the stores they had learned from, but did much worse on a new store. Medusa's copy had never seen a decimal price, and Vikunja's had to guess who a project is shared with. We recorded those cases and gave the AI one more round.
 
 <Bars label="Exam results on a new store before and after one more round" groups={[
   { name: "Vikunja", bars: [["Familiar data only","174/225"],["One more round","225/225"]] },
   { name: "Medusa", bars: [["Familiar data only","64/362"],["One more round","340/353"]] },
 ]}>
-  <b>Figure 3.</b> Strict tests passed on a store the copies had not learned from. Medusa's two totals differ slightly.
+  Strict tests passed on a store the copies had not learned from, before and after one more round; Medusa's two totals differ slightly.
 </Bars>
 
-**One exam.** Claude's listmonk copy passed its first exam completely and then missed 24 tests in the second. All 24 are one rule: adding people to lists fails when the same person or list is named twice. Neither its recordings nor its first exam contained such a request. Every copy now takes two exams.
+The second time involved relying on a single exam. Claude's listmonk copy passed its first exam completely and then missed 24 tests in the second. All 24 come from one rule: adding people to lists fails when the same person or list is named twice. Neither its recordings nor its first exam contained such a request. Since then, every copy takes two exams.
 
 ## What the copies still get wrong
 
 <Pair name="restore">
-  <b>Figure 4.</b> A mistake in Codex's Vikunja copy. A project inside an archived project was deleted. The real app says it cannot be restored; the copy says it can. The recordings never showed this case, and it accounts for all three missed tests in each exam.
+  A mistake in Codex's Vikunja copy, in which a project inside an archived project was deleted and the real app says it cannot be restored while the copy says it can.
 </Pair>
 
-The other misses are just as specific:
+The case shown above never appeared in the recordings, and it accounts for all three missed tests in each exam of Codex's Vikunja copy. The other misses are just as specific. All 20 misses of Claude's Vikunja copy come from one rule: after a task moves to another project, the copy gives its number out again, and the real app does not. Of the 52 misses of Claude's Medusa copy, 50 are in the database rows, around the deleted rows Medusa leaves behind, and 799 of its 800 answers are right. Codex's Medusa copy gave two wrong answers. One names the wrong product in an error message. The other cannot be predicted: sent 15 times from the same starting point, the real shop gave one error 10 times and another 5 times.
 
-<Points>
+In each case, the copy is wrong where its recordings were silent. That makes the recorder as important as the model.
 
-- **Vikunja, Claude's copy.** All 20 misses are one rule. After a task moves to another project, the copy gives its number out again; the real app does not.
-- **Medusa, Claude's copy.** 50 of its 52 misses are in the database rows, around the deleted rows Medusa leaves behind. Of its answers, 799 of 800 are right.
-- **Medusa, Codex's copy.** One of the two wrong answers names the wrong product in an error message. The other cannot be predicted: sent 15 times from the same starting point, the real shop gave one error 10 times and another 5 times.
-
-</Points>
-
-A copy is wrong where its recordings were silent. That makes the recorder as important as the model.
-
-## What a copy costs
+## The size and writing time of each copy
 
 <Results
   label="Recordings, code and time per app"
@@ -107,21 +91,22 @@ A copy is wrong where its recordings were silent. That makes the recorder as imp
     ["Medusa","5,260","837","17 min","256,000"],
   ]}
 >
-  <b>Table 2.</b> The first round, written by Claude. Recording the real app comes on top of the writing time: about 20 minutes for listmonk with the current tool.
+  The recordings, code, writing time and tokens for each copy in the first round, written by Claude.
 </Results>
 
-## What this does not show
+Recording the real app comes on top of the writing time shown in the table. With the current tool, it takes about 20 minutes for listmonk.
 
-<Points limits>
+## Limitations
 
-- **These are not whole apps.** Each copy covers the 16 to 18 kinds of request we recorded. An agent that wanders outside them will notice.
-- **The models may know these apps.** All three are open source, so their code may have been in the training data.
-- **People still prepare the ground.** We choose by hand which requests and database tables matter, and we build the starting stores.
-- **Nothing here is about learning.** We have not yet shown that practising on a copy makes an agent better at the real app.
+These copies are not whole apps. Each covers the 16 to 18 kinds of request we recorded, and an agent that wanders outside them will notice.
 
-</Points>
+The models may already know these apps. All three are open source, so their code may have been in the models' training data.
 
-## Check it yourself
+People still prepare the ground. We choose by hand which requests and database tables matter, and we build the starting stores.
+
+Finally, this post says nothing about learning. We have not yet shown that practising on a copy makes an agent better at the real app.
+
+## Reproducing the results
 
 The exams replay recordings, so you need Docker but not the real apps:
 

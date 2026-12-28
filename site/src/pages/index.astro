@@ -9,10 +9,10 @@ const news = (await everything()).filter((p) => p.href !== lead.href).slice(0, 3
 const work = await projects();
 const more = [
   ...work.map((p) => ({ tag: p.kind, href: p.href, title: p.title, text: p.summary, art: p.art, tone: p.tone })),
-  { tag: 'Lab', href: '/about/', title: 'About the lab', text: 'Who we are, what we study, and how we keep our results honest.', art: 'butterfly', tone: 'stone' },
+  { tag: 'Lab', href: '/about/', title: 'About the lab', text: 'Who we are, what we study, and how we check and report our results.', art: 'butterfly', tone: 'stone' },
 ].slice(0, 4);
 ---
-<Base title="Dupe Labs: realistic environments for training AI agents" description="Dupe Labs is an AI research lab. We build simulated environments: faithful copies of real software where AI agents can practise without breaking anything.">
+<Base title="Dupe Labs: realistic environments for training AI agents" description="Dupe Labs is an AI research lab. We build simulated environments, which are faithful copies of real software where AI agents can practise without breaking anything.">
 <div class="home">
   <section class="wrap hero">
     <h1><b>Dupe Labs is an AI research lab.</b> We study how AI agents learn to work in real software, and how to make that safe.</h1>
@@ -47,13 +47,13 @@ const more = [
 
   <section class="part wrap proof" aria-labelledby="proof">
     <div class="say">
-      <p class="eyebrow">The evidence</p>
-      <h2 id="proof">One request, two answers</h2>
-      <p>What the real app said, and what a copy written by an AI said, on data it had never seen. We compare them line by line, thousands of times. This time the copy got one line wrong.</p>
+      <p class="eyebrow">How we check a copy</p>
+      <h2 id="proof">Comparing a copy with the real app</h2>
+      <p>The table shows what the real app answered and what a copy written by an AI answered, on data the AI had never seen. We compare answers like these line by line, thousands of times. In this example the copy got one line wrong.</p>
       <dl>
-        <div><dt>798<small> of 800</small></dt><dd>answers equal to the real shop’s, on a store the AI had never seen</dd></div>
-        <div><dt>201<small> of 210</small></dt><dd>tests passed by a copy of Mealie, set up with nothing written by hand</dd></div>
-        <div><dt>126<small> → 161</small></dt><dd>tasks passed on the real shop after practice on a copy</dd></div>
+        <div><dt>798<small> of 800</small></dt><dd>answers from a copy of the shop that matched the real shop’s, on a store the AI had never seen</dd></div>
+        <div><dt>201<small> of 210</small></dt><dd>tests passed by a copy of Mealie that was set up without anything written by hand</dd></div>
+        <div><dt>126<small> → 161</small></dt><dd>test runs passed on the real shop, before and after the model practised on a copy</dd></div>
       </dl>
       <p class="links"><a href="/research/rebuilding-an-app-from-recordings/">How we test a copy</a></p>
     </div>

@@ -1,6 +1,6 @@
 ---
 title: "Introducing dupe init: copy your own app"
-summary: Point Dupe at your app's API description and database. It writes the setup itself, and we tried it on Mealie, an app we had never set up.
+summary: Point Dupe at your app's API description and database, and it writes the setup itself. We tried it on Mealie, an app we had never set up.
 searchTitle: "dupe init: set up your own app for an AI-built copy"
 searchSummary: "dupe init reads an OpenAPI description and a Postgres database and sets up an app for Dupe. Mealie's copy passed 201 of 210 tests on a store it never saw."
 date: 2026-12-26
@@ -8,39 +8,29 @@ kind: Release
 art: prints
 tone: stone
 ---
-import Facts from '../../components/Facts.astro';
-import Points from '../../components/Points.astro';
 
-<Facts items={[["201 of 210","strict tests Mealie's copy passed on a store it never saw, with no setup written by hand"],["462 of 462","for Vikunja, set up from its API description alone"],["0","changes to the earlier Medusa exams"]]} />
+Today we're releasing two commands that set up your own app for Dupe. Until now, every app we copied had a setup file that we wrote by hand, describing its requests, its IDs, its login and the tables that change. That took us a day per app. The new commands write it for you:
 
-## What is new
+- `dupe init` reads the app's OpenAPI description, its Postgres database and the app's own answers, and writes the setup file.
+- `dupe app-stores` makes the starting stores through the app's own API, then sends every request twice to see which tables change and which values change by themselves.
 
-Until now, every app we copied had a setup file that we wrote by hand: its requests, its IDs, its login, the tables that change. That took us a day per app. Two new commands do it for you.
+After that, `dupe build` works the same as it does for our own apps.
 
-- **`dupe init`** reads the app's OpenAPI description, its Postgres database and the app's own answers, and writes the setup file.
-- **`dupe app-stores`** makes the starting stores through the app's own API, then sends every request twice to see which tables change and which values change by themselves.
+## Results on an app we had never set up
 
-After that, `dupe build` works the same as for our own apps.
+To test the commands, we used [Mealie](https://mealie.io) 3.33, a recipe manager with shopping lists, labels, tags, foods and units. We ran the two commands without writing anything by hand, and let Claude Code write the copy. On a store it never saw, the copy passed 201 of 210 strict tests, and 798 of 800 of its answers matched the real app's.
 
-## Tried on an app we had never set up
+The nine failed tests come from a real mistake in the copy: list items should be ordered by position, then by when they were made. Catching that kind of mistake is what the exam is for.
 
-[Mealie](https://mealie.io) 3.33 is a recipe manager: shopping lists, labels, tags, foods and units. We ran the two commands, nothing written by hand, and let Claude Code write the copy. It passed 201 of 210 strict tests on a store it never saw, and 798 of 800 answers matched the real app's.
+We also set up Vikunja from its API description alone, and it scored 462 of 462. None of the earlier Medusa exams changed.
 
-The nine misses are a real mistake in the copy: list items should be ordered by position, then by when they were made. The exam caught it, which is its job.
+## How it works
 
-## What it finds by itself
+`dupe init` works out several things about an app by itself. It detects how the app logs in, whether with JSON, a form or a fixed key. It finds the form the app's IDs take, whether numbers, UUIDs or ULIDs, and where a new ID comes back in the answer. It learns where errors keep their text, so that a refused request is compared on what matters.
 
-<Points>
+It also finds values that must name something real, such as a username, and takes them from the database. Columns that change by themselves, such as random tokens and clock times, are left out of the comparison.
 
-- **The login:** JSON, a form, or a fixed key.
-- **The form of IDs:** numbers, UUIDs or ULIDs, and where a new ID comes back in the answer.
-- **Where errors keep their text,** so a refused request is compared on what matters.
-- **Values that must name something real,** such as a username, taken from the database.
-- **Columns that change by themselves,** such as random tokens and clock times, which are left out of the comparison.
-
-</Points>
-
-## Try it
+## Getting started
 
 You need a JSON API with an OpenAPI description, a Postgres database, and a test copy of the app running on your machine. The steps are in the [README](https://github.com/dupelabs/dupe#your-own-app).
 

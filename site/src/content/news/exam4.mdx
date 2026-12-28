@@ -1,28 +1,33 @@
 ---
 title: A repaired shop copy and a fourth Medusa exam
-summary: Practice found a request our Medusa copy got wrong. Codex repaired it from new recordings, and the new exam that checks it is now in the repository.
+summary: Practice found a request that our Medusa copy got wrong. Codex repaired the copy from new recordings, and the new exam that checks it is now in the repository.
 searchTitle: "Repaired Medusa copy and a new exam, exam4"
 date: 2026-12-25
 kind: Release
 art: ripples
 tone: stone
 ---
-import Facts from '../../components/Facts.astro';
 
-<Facts items={[["152 → 275","strict tests passed in the new exam, of 283, before and after the repair"],["237 of 237","real runs that the repaired copy replays with the real shop's result"],["0","tests lost in the three earlier exams"]]} />
+We've published a repaired copy of the Medusa shop, along with a fourth exam that checks the repair. Before the repair, the copy passed 152 of the 283 strict tests in the new exam. After it, the copy passes 275.
 
 ## What changed
 
-A model that practised on our Medusa copy learned to send an amount when capturing a payment. The copy ignored the amount; the real shop does not. Our recordings had never included that request, so we added it, recorded the real shop again with the new `dupe build-more` command, and let Codex repair the copy from those recordings.
+A model that practised on our Medusa copy learned to send an amount when capturing a payment. The copy ignored the amount, but the real shop does not. Our recordings had never included that request, so we added it, recorded the real shop again with the new `dupe build-more` command, and let Codex repair the copy from those recordings.
 
-## In the repository
+The repaired copy replays all 237 of 237 real runs with the real shop's result, and it lost no tests in the three earlier exams.
 
-- `apps/medusa/dupe_codex_more.py`: the repaired copy.
-- `apps/medusa/exam4.jsonl.gz`: 18 recorded sequences on a store Codex never saw, with captures of part of a payment, all of it, too much, and a word instead of a number.
-- `dupe build-more`: gives a finished build one more round of recordings, a repair if they show a mistake, and one more exam.
+## What's in the repository
+
+- `apps/medusa/dupe_codex_more.py` is the repaired copy.
+- `apps/medusa/exam4.jsonl.gz` holds 18 recorded sequences on a store Codex never saw, with captures of part of a payment, all of it, too much, and a word instead of a number.
+- `dupe build-more` gives a finished build one more round of recordings, a repair if they show a mistake, and one more exam.
+
+## Getting started
+
+To run the new exam against the repaired copy:
 
 ```bash
 docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe exam medusa --dupe apps/medusa/dupe_codex_more.py
 ```
 
-What the repair did for the model that practised on it is in the [research post](/research/practice-on-a-copy/).
+What the repair did for the model that practised on it is described in the [research post](/research/practice-on-a-copy/).

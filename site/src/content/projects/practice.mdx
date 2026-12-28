@@ -1,43 +1,32 @@
 ---
 title: Practice
-summary: "Does an agent that practises on a copy get better at the real app? On two apps so far, yes: Medusa 126 to 161 of 237 test runs, Mealie 189 to 235 of 291."
+summary: "We are testing whether an agent that practises on an AI-built copy of an app gets better at the real app. On both apps tried so far it did: from 126 to 161 of 237 test runs on Medusa, and from 189 to 235 of 291 on Mealie."
 searchTitle: "Does practice in a simulation improve AI agents?"
 kind: Experiment
-status: Two apps, December 2026
+status: Results on two apps, December 2026
 order: 3
 art: sea
 tone: ink
 ---
-import Points from '../../components/Points.astro';
 
+This experiment asks whether an AI agent that practises on a copy of an app becomes better at using the real app. We can already show that a copy answers like the real app, but that is only a means to an end. What we want is an agent that works better in the real app because of its practice on the copy, and that claim should not be believed until it has been measured.
 
-## The question
+## Approach
 
-We can show that a copy answers like the real app. That is not the goal. The goal is an agent that works better in the real app because it practised on the copy, and nobody should believe that until it has been measured.
+A small open model works as the operator of an online shop, handling tasks such as refunds, returns and changes to orders. It is given a task in plain English, such as refunding a damaged item, and it solves the task by sending requests to the shop's admin API. It is told which requests exist, but never whether it is working on a copy or on the real shop.
 
-## The plan
+The model practises on a copy of Medusa that an AI wrote from recordings. It is then tested in the real shop, on tasks it has not met during practice. We also have an older copy of the shop that we wrote by hand, which is wrong on 14 of our 176 tasks. Comparing practice on the two copies should show whether the faithfulness of a copy matters, or only the practice itself.
 
-<Points>
+## How we decide whether it worked
 
-- **Practise on a copy.** A small open model runs an online shop: refunds, returns, changed orders.
-- **Decide on the real app.** The test uses tasks the model has not met, in the real shop.
+Our first plan kept four whole kinds of task out of practice, such as an order with two returns. That design showed no gain. Most of what the model practised were short tasks, and it learned to stop early. The test now uses different tasks of every kind, with other quantities, damage and fees, together with all 26 hand-written tasks. None of these tasks is practised. The deciding measurement is always taken on the real app.
 
-</Points>
+## Results so far
 
-A small open model works as the operator of an online shop. It gets a task in plain English, such as refunding a damaged item, and solves it by sending requests to the shop's admin API. It is told which requests exist. It is never told whether it is working on a copy or on the real shop.
+We reported the first result on 25 December 2026. After practising on the AI-built copy, the model passed 161 of 237 test runs on the real shop, up from 126. Compared task by task, that is an improvement of 14.8 points (p = 0.019). In the first attempt, practice made the model worse at cancelling orders. We traced the problem to one request that the copy got wrong, repaired the copy from new recordings and practised again, and the loss went away. The [research post](/research/practice-on-a-copy/) tells the full story.
 
-It practises on a copy of Medusa that an AI wrote from recordings. We also have an older copy that we wrote by hand, which is wrong on 14 of our 176 tasks. Comparing the two should show whether faithfulness matters, or only practice.
+On 28 December 2026 we reported the same experiment on a second app, Mealie, with the whole protocol written down before any training. Practice on an AI-built copy raised the score on the real app from 189 to 235 of 291 test runs, a gain of 15.8 points (p = 0.000002). Practice on the first copy, before it was repaired, gave 231, so in this first training run there was no clear difference between the two copies. Two more training runs per copy are under way. The [research post](/research/practice-on-mealie/) has the details.
 
-## What would count as success
+## What's next
 
-Our first plan kept four whole kinds of task out of practice, such as an order with two returns. That gave no gain: the model learned to stop early, because most of what it practised were short tasks. The test now uses other tasks of every kind, with other quantities, damage and fees, and all 26 hand-written tasks. None of them is practised.
-
-The deciding test is on the real app.
-
-## Where it stands
-
-**First result (25 December 2026).** After practising on the AI-built copy, the model passed 161 of 237 test runs on the real shop, up from 126: 14.8 points better, compared task by task (p = 0.019). On the first try, practice made it worse at cancelling orders. We traced that to one request the copy got wrong, repaired the copy from new recordings, practised again, and the loss went away. The whole story is in the [research post](/research/practice-on-a-copy/).
-
-**Second app (28 December 2026).** On Mealie, written down before any training: practice on an AI-built copy raised the real app's score from 189 to 235 of 291 test runs, 15.8 points (p = 0.000002). Practice on the first copy, before it was repaired, gave 231: no clear difference from the repaired copy in this first training run. Two more training runs per copy are under way. The [research post](/research/practice-on-mealie/) has the details.
-
-Next: those training runs, the kinds of task that stay hard, and whole new kinds of task in the test.
+We will report those additional training runs, look into the kinds of task that remain hard, and add whole new kinds of task to the test.

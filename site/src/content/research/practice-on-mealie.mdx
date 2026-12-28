@@ -1,6 +1,6 @@
 ---
-title: "A second app: practice on a copy of Mealie carried over too"
-summary: A small model practised on AI-built copies of Mealie and passed 15.8 points more test runs on the real app. Practising on the repaired copy instead of the first one made no clear difference in this first training run.
+title: "Practice on a copy of Mealie carried over to the real app"
+summary: We trained a small model on AI-built copies of Mealie, a recipe app, and tested it on the real one. It passed 235 of 291 test runs, up from 189. A copy repaired for fidelity trained about as well as the first copy.
 searchTitle: "Practice on an AI-built copy transfers to a second app"
 searchSummary: "A 4B model practised on an AI-built copy of Mealie and gained 15.8 points on the real app. A first and a repaired copy trained about equally well."
 date: 2026-12-28
@@ -10,63 +10,46 @@ art: leaf
 tone: stone
 ---
 import Bars from '../../components/Bars.astro';
-import Facts from '../../components/Facts.astro';
-import Points from '../../components/Points.astro';
 import Note from '../../components/Note.astro';
 
-<Facts items={[["189 → 235","test runs passed on the real Mealie, of 291, before and after practice on the repaired copy"],["231","after practice on the first copy, before any repair: almost the same"],["242 vs 235","the copy's score and the real app's, for the same trained model"]]} />
+Three days ago we reported that a small model trained on an AI-built copy of the [Medusa shop](/research/practice-on-a-copy/) got better at the real shop. A single result on a single app does not tell us much, so we ran the experiment again on a second app, Mealie, an open-source recipe manager. This time we also asked a second question: whether a more faithful copy makes for better practice.
 
-## Two questions
+The first answer is the same as on Medusa. After practising on a copy of Mealie, the model passed 235 of the 291 test runs on the real app, up from 189. The second answer, for now, is no clear difference. A copy that we had repaired to agree more closely with the real app trained the model about as well as the copy we started with. Below we describe how we ran the experiment, what we found, and what it leaves open.
 
-On the [Medusa shop](/research/practice-on-a-copy/), a small model that practised on an AI-built copy got better at the real shop. One result on one app proves little, so we asked again on a second app, and added a question.
+## The experimental setup
 
-<Points>
+We wrote the whole experiment down before training anything, and fixed it in a commit: the model, the tasks, both copies, the training settings, the number of tries, the statistics we would compute, and a rule that we would report every result. We also agreed not to use any test run to repair a copy or to adjust anything until all of them had been scored.
 
-- **Transfer.** Does practice on an AI-built copy of Mealie make a small model better at the real Mealie?
-- **Fidelity.** Does practice on a more faithful copy make it better still?
+The model is Qwen3.5-4B, a small open model, run with thinking switched off and allowed up to 15 requests per task. It receives a task in plain English, such as "add a unit called gram", along with the list of requests the app accepts, and it works by sending those requests. It is never told whether it is talking to a copy or to the real app.
 
-</Points>
+The tasks come from recordings of Mealie itself. The `dupe tasks` command turns every recorded request that changed something into a task: the requests before it become the setup, and the change it made becomes the goal. This gave us 107 practice tasks from three stores of data, and 97 test tasks from a fourth store that practice never touches. We set Mealie up with [`dupe init`](/news/dupe-init/), without writing any part of its configuration by hand.
 
-[Mealie](https://mealie.io) is an open-source recipe app: shopping lists, foods, units, labels, tags. We set it up with [`dupe init`](/news/dupe-init/), with nothing written by hand.
+We compared two copies. The first is the copy Claude Code wrote from recordings. The second is the same copy after a repair. We had run the model on the first copy, replayed each of its runs on the real app, and found 17 runs where the two disagreed, mostly requests with malformed input that the real app refuses and the first copy accepted. Claude Code repaired the copy from those runs, and the repaired copy agreed with the real app on all 106 replayed runs.
 
-## Written down first
+For each copy, the model practised in two rounds: it attempted every practice task several times and was fine-tuned (with LoRA) on its own successful attempts. Everything about training was identical for the two copies. We then tested the untrained model and both trained models on the real Mealie, three tries per test task, and let the real app's database decide whether each run succeeded.
 
-Before any training, we wrote the whole test down and fixed it in a commit: the model, the tasks, both copies, the settings, how many tries, which statistics, and that every result is reported whichever way it goes. Test runs may not be used to repair a copy or to tune anything until all of them are scored.
-
-## The setup
-
-<Points>
-
-- **The model.** Qwen3.5-4B, thinking switched off, 15 requests per task. It is told the task in plain English and the requests that exist. It is never told whether it works on a copy or on the real app.
-- **Tasks from recordings.** `dupe tasks` turns every recorded request that changed something into a task: the steps before it are the setup, and the change it made is the goal. 107 practice tasks come from three stores. 97 test tasks come from a fourth store that practice never touches.
-- **Two copies.** The *first* copy is the one Claude Code wrote from recordings. The *repaired* copy is the same copy, repaired after [`dupe practice-replay`](/projects/practice/) found 17 runs where the first copy had answered differently from the real app: mostly bad input that the real app refuses with 422 and the first copy accepted.
-- **Practice.** Two rounds. The model tries every practice task several times and learns from its own successes (LoRA), the same way for both copies.
-- **The test.** The 97 test tasks, three tries each: 291 runs on the real Mealie, which decides pass or fail from its own database.
-
-</Points>
-
-## Transfer: yes, again
+## Practice carried over to the real app
 
 <Bars label="Test runs passed on the real Mealie, out of 291" steps={false} groups={[
   { name: "", bars: [["No practice","189/291"],["Practised on the first copy","231/291"],["Practised on the repaired copy","235/291"]] },
 ]}>
-  <b>Figure 1.</b> Test runs passed on the real Mealie: 97 tasks the model never practised on, three tries each.
+  Test runs passed on the real Mealie by the untrained model and by the model after practice on each copy: 97 tasks it never practised on, three tries each.
 </Bars>
 
-After practice on the repaired copy, 32 tasks got better, 4 worse and 61 stayed the same, compared task by task with the untrained model: 15.8 points.<Note n="1">95% interval 8.2 to 22.3 points. Sign test p = 0.000002; paired permutation test p = 0.0001, the smallest it can show with 10,000 shuffles.</Note> Practice on the first copy gave 14.4 points.<Note n="2">29 tasks better, 6 worse. 95% interval 6.9 to 21.0 points; sign test p = 0.0001.</Note> The trained model also got more direct: 1.5 requests per task instead of 2.2.
+Practice on the repaired copy raised the pass rate on the real app from 65% to 81%. Compared task by task with the untrained model, 32 tasks improved, 4 got worse and 61 were unchanged, a gain of 15.8 percentage points.<Note n="1">95% bootstrap interval 8.2 to 22.3 points. Sign test p = 0.000002; paired permutation test p = 0.0001, the smallest value 10,000 permutations can show.</Note> Practice on the first copy gave a gain of 14.4 points.<Note n="2">29 tasks improved and 6 got worse. 95% interval 6.9 to 21.0 points; sign test p = 0.0001.</Note> The trained model also became more direct, using 1.5 requests per task on average instead of 2.2.
 
-The copy was a good guide to the real app. The same trained model passed 242 runs on the repaired copy and 235 on the real Mealie.
+The copy turned out to be a good guide to the real app. The model trained on the repaired copy passed 242 of the 291 runs when tested on that copy and 235 when tested on the real Mealie.
 
-## Fidelity: no clear difference yet
+## A more faithful copy did not clearly help
 
-Practice on the repaired copy beat practice on the first copy by 4 runs, 235 against 231. Task by task, 10 were better and 5 worse. That is 1.4 points, and chance explains it easily.<Note n="3">95% interval −2.7 to 5.2 points; sign test p = 0.30, permutation p = 0.61.</Note>
+The model trained on the repaired copy passed four more test runs than the one trained on the first copy, 235 against 231. Task by task, 10 tasks were better and 5 were worse. That difference of 1.4 points is well within what chance alone would produce.<Note n="3">95% interval −2.7 to 5.2 points; sign test p = 0.30; permutation p = 0.61.</Note>
 
-The one kind of task where the copies pulled apart is creating a unit: 17 of 18 after practice on the repaired copy, 13 on the first. That is the kind of difference the repair should make, but one kind is not a result.
+The table below breaks the results down by kind of task. The one kind where the two copies clearly differed was creating a unit, which the model got right 17 times out of 18 after practising on the repaired copy and 13 times after practising on the first. That is the kind of difference we would expect the repair to make, but a single kind of task is not enough to establish an effect.
 
 | Kind of task (runs) | No practice | First copy | Repaired copy |
 |---|---:|---:|---:|
 | Create a food (18) | 8 | 17 | 17 |
-| Create a unit (18) | 7 | 13 | **17** |
+| Create a unit (18) | 7 | 13 | 17 |
 | Delete a shopping list item (18) | 11 | 17 | 17 |
 | Delete a shopping list (18) | 13 | 18 | 18 |
 | Delete a unit (18) | 13 | 18 | 18 |
@@ -78,22 +61,17 @@ The one kind of task where the copies pulled apart is creating a unit: 17 of 18 
 | Create a shopping list item (18) | 12 | 12 | 12 |
 | Seven other kinds (102) | 100 | 100 | 101 |
 
-Why so little? The repair changed how the copy answers bad input, and a model that is trying to succeed rarely sends bad input. On Medusa the gap was different: the copy ignored an amount the model sent on purpose, and that taught a habit that cost a whole skill. Our reading so far is that fidelity matters where the copy is wrong about what agents actually do. That is a guess, and the next runs can test it.
+We think the reason is in what the repair changed. It mostly changed how the copy answers malformed input, and a model that is trying to complete a task rarely sends malformed input, so the two copies gave it nearly the same practice. On Medusa the gap was of a different sort: the copy ignored an amount that the model sent deliberately, and practising against that taught the model a habit that cost it an entire skill on the real shop. Our working hypothesis is that fidelity matters most where a copy is wrong about things agents actually do. We have not yet tested that hypothesis directly.
 
-## What this does not show
+## Limitations
 
-<Points limits>
+Each copy was used for a single training run so far. Training involves random choices, so part of any difference between the two trained models is chance, and the statistics above count tasks rather than training runs. Two further training runs per copy are under way, as set out in the protocol, and we will add their results to this post.
 
-- **One training run per copy.** Training starts from random choices, so part of every difference is chance. Two more training runs per copy are under way, exactly as written down before, and we will add them here.
-- **Unseen tasks, familiar kinds.** The test tasks were never practised, but every kind of task was.
-- **Updates stay hard.** Updating a food or a unit stayed at 6 of 18 or below. We have not yet looked at why.
-- **One model, two apps.** Both apps are small. Neither result says how a larger model, or a larger app, would do.
+The test tasks were never practised, but every kind of task in the test also appeared in practice. Whole new kinds of task are harder, and this experiment does not measure them. Updating a food or a unit remained difficult for every model, with at most 6 successes out of 18, and we have not yet looked into why. Finally, both Mealie and Medusa are small apps, and we have tested only one model, so these results say nothing yet about larger models or larger applications.
 
-</Points>
+## Reproducing the results
 
-## Check it yourself
-
-The copies and both sets of tasks are in the repository. The reference solutions pass every task on the real Mealie and on both copies:
+The copies and both sets of tasks are in the [repository](https://github.com/dupelabs/dupe). The reference solutions pass every test task on the real Mealie and on both copies, which can be checked without a GPU:
 
 ```bash
 docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe practice mealie --part test

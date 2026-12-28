@@ -1,39 +1,37 @@
 ---
 title: Dupe
-summary: An open-source tool that records a real app, has an AI write a copy of it, and measures how close the copy is.
+summary: An open-source tool that records a real app, has an AI write a copy of it from the recordings, and measures how closely the copy matches the original.
 searchTitle: "Dupe: open-source simulated environments for AI agents"
 searchSummary: "Dupe records a real app, has an AI write a fast simulation of it for training and testing AI agents, and measures how close the copy is."
 kind: Tool
-status: Open source, early development
+status: Open source, in early development
 order: 1
 art: leaf
 tone: mist
 ---
 import Learned from '../../components/Learned.astro';
-import Facts from '../../components/Facts.astro';
-import Points from '../../components/Points.astro';
 import Film from '../../components/Film.astro';
 import Results from '../../components/Results.astro';
 
-## What it is for
+Dupe is an open-source tool for making copies of real software that AI agents can practise on. It records how a real app answers requests, has an AI write a copy of the app from those recordings, and then measures how closely the copy matches the original.
 
-An agent needs to practise thousands of times. The real app is too slow for that, and mistakes in it are permanent. Dupe gives the agent a copy that runs in memory, starts again in an instant and answers like the original.
+## Why agents need a copy
+
+An agent needs to practise thousands of times before it can be trusted with a real system. The real app is too slow for that, and the mistakes an agent makes there are permanent. Dupe gives the agent a copy instead: one that runs in memory, can start again from a clean state almost instantly, and answers the way the original does.
 
 <Film />
 
-## How it works
+## How a copy is made
 
-Dupe records how the real app answers, has an AI write a copy from the recordings, and examines the copy on data its writer has never seen.
+Dupe records how the real app answers, has an AI write a copy from those recordings, tests and repairs the copy, and then examines it on data that the AI writing it has never seen. The figure below shows one rule the AI had to work out for itself.
 
 <Learned>The online shop Medusa and its copy by Codex, both quoted from our public files. The recording is from an exam on an unseen store; the AI had learned the rule from recordings of other stores.</Learned>
 
-One command does all four. The [research post](/research/rebuilding-an-app-from-recordings/) explains each step and the results.
+A single command runs all four steps. Our [research post](/research/rebuilding-an-app-from-recordings/) describes each step in detail and reports the results.
 
 ## Speed
 
-<Facts items={[["330×","as many steps per second as the real shop"],["0.12 ms","to start again from a clean shop, instead of 258 ms"]]} />
-
-We ran the same 26 tasks on the real shop and on our reference copy of it:
+We ran the same 26 tasks on the real shop and on our reference copy of it. The copy completed about 330 times as many steps per second as the real shop, and it started again from a clean shop in 0.12 ms, where the real shop took 258 ms. The table gives the full measurements.
 
 <Results
   label="Speed of the real app and the reference copy"
@@ -47,16 +45,16 @@ We ran the same 26 tasks on the real shop and on our reference copy of it:
   Measured on one laptop with Medusa 2.24.1. The real app ran in development mode and was called over HTTP, while the copy ran inside the calling program, which favours the copy. The reference copy was written by hand and repaired against the real app.
 </Results>
 
-## Try it
+## Trying it
 
-You need Docker and git, but not the real app. This opens a Python prompt:
+To try Dupe you need Docker and git, but not the real app. The following commands open a Python prompt:
 
 ```
 git clone https://github.com/dupelabs/dupe && cd dupe
 docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev python
 ```
 
-There, start a task:
+From that prompt, you can start a task:
 
 ```
 import json
@@ -67,18 +65,16 @@ obs, info = env.reset(seed=0)
 print(json.loads(obs)["task"])
 ```
 
-There are 176 such tasks, and each is rewarded for the final state of the shop, not for a model's opinion of the work. The full guide is in the [code repository on GitHub](https://github.com/dupelabs/dupe).
+There are 176 tasks like this one. Each is rewarded according to the final state of the shop, rather than a model's opinion of the work. The full guide is in the [code repository on GitHub](https://github.com/dupelabs/dupe).
 
-## Your own app
+## Using Dupe on your own app
 
-`dupe init` sets up an app from its OpenAPI description and its Postgres database, and `dupe app-stores` makes the starting stores through the app itself. On Mealie, an app we had never set up, the copy passed 201 of 210 strict tests with nothing written by hand. [What it finds by itself](/news/dupe-init/).
+`dupe init` sets up an app from its OpenAPI description and its Postgres database, and `dupe app-stores` creates the starting stores by working through the app itself. We tried this on Mealie, an app we had never set up before, and the resulting copy passed 201 of 210 strict tests without anything written by hand. A separate post describes [what `dupe init` finds by itself](/news/dupe-init/).
 
-## Limits
+## Limitations
 
-<Points limits>
+Dupe has been used on four apps so far. We set up Medusa, listmonk and Vikunja by hand, and Mealie with `dupe init`. Tasks with rewards exist only for Medusa.
 
-- **Four apps so far.** Medusa, listmonk and Vikunja, set up by hand, and Mealie, set up by `dupe init`. Tasks with rewards exist for Medusa only.
-- **No search options.** Filters and paging, for example, are not modelled.
-- **Your app needs a JSON API, an OpenAPI description and a Postgres database.** Values the description does not give are marked GUESS for you to check.
+The copies do not yet model search options, such as filters and paging.
 
-</Points>
+Dupe also needs the app to have a JSON API, an OpenAPI description and a Postgres database. Where the description does not give a value that Dupe needs, Dupe marks its own choice as GUESS so that you can check it.

@@ -1,6 +1,6 @@
 ---
 title: "dupe init, round two: tested by someone who had never seen it"
-summary: An agent playing a newcomer onboarded Gitea, an app we had never set up, from the README alone. It got stuck three times; each time we fixed Dupe, not the app file. The third time it got to READY.
+summary: An agent playing a newcomer onboarded Gitea, an app we had never set up, from the README alone. It got stuck three times, and each time we fixed Dupe rather than the app file. On the third attempt it reached READY.
 searchTitle: "dupe init: onboarding Gitea with no help"
 searchSummary: "Dupe now onboards apps that name things in paths, keep files on disk or refuse example values. Tested on Gitea from the README alone."
 date: 2026-12-28
@@ -8,27 +8,29 @@ kind: Release
 art: ripples
 tone: stone
 ---
-import Points from '../../components/Points.astro';
 
-## The test
+This week we tested whether [`dupe init`](/news/dupe-init/) works for someone who has never seen it, and released the fixes that the test called for. Until now it had worked on apps we had set up ourselves, which does not tell us whether it works for anyone else.
 
-[`dupe init`](/news/dupe-init/) worked on apps we had set up ourselves. The real question is whether it works for you. So we gave an agent the README and nothing else, no code and no hints, and asked it to onboard [Gitea](https://about.gitea.com), a self-hosted Git service we had never touched. It reported every place a newcomer would get stuck. We fixed Dupe, threw its setup away, and sent a fresh agent in again.
+## How we tested it
 
-The first time, it could not make a single store. The third time, it got to READY in about 35 minutes, with one line of the app file changed, the one the README tells you to change.
+We gave an agent the README and nothing else, with no code and no hints, and asked it to onboard [Gitea](https://about.gitea.com), a self-hosted Git service we had never touched. It reported every place where a newcomer would get stuck. Each time, we fixed Dupe, threw its setup away, and sent a fresh agent in again.
 
-## What changed
+On the first attempt, the agent could not make a single store. On the third, it reached READY in about 35 minutes, with one line of the app file changed: the one the README tells you to change.
 
-<Points>
+## What's new
 
-- **Paths that name things.** Gitea finds a repository by its owner and name, `/repos/{owner}/{repo}`, and an issue by its number in the repository. Dupe now reads that from the API description and binds names and numbers from the app's answers, not only IDs.
-- **Files outside the database.** Gitea keeps repositories on disk, so restoring the database left them behind. A `[reset]` command in the app file now clears such state in the app's container on every reset.
-- **Refusals in plain sight.** When the app refuses a request, you see its answer and the body that was sent, not "no entity could be created". Names the app refuses are tried again without spaces; colors, links and dates are never changed.
-- **READY or NOT READY.** `dupe app-stores` now ends by saying whether the stores are fit to record from, and lists what is missing. A request that is refused, or that changes nothing, is not ready.
-- **No secrets in seed files.** Password hashes, salts and token hashes are left out of everything that may go to an AI provider.
-- **Swagger 2.0, operation names from the description, and tokens kept out of the app file** (`--token-env`).
+Gitea finds a repository by its owner and name, `/repos/{owner}/{repo}`, and an issue by its number in the repository. Dupe now reads paths like these from the API description, and binds names and numbers from the app's answers, not only IDs.
 
-</Points>
+Gitea also keeps repositories on disk, so restoring the database left them behind. A `[reset]` command in the app file now clears such state in the app's container on every reset.
 
-## Still open
+When the app refuses a request, you now see its answer and the body that was sent, rather than "no entity could be created". Names the app refuses are tried again without spaces, while colours, links and dates are never changed.
 
-Gitea has labels on organizations and labels on repositories, and Dupe still treats them as one kind. That is next.
+`dupe app-stores` now ends by saying READY or NOT READY, that is, whether the stores are fit to record from, and lists anything that is missing. A request that is refused, or that changes nothing, counts as not ready.
+
+Password hashes, salts and token hashes are now left out of the seed files and everything else that may go to an AI provider.
+
+Dupe also now accepts Swagger 2.0 descriptions, takes operation names from the description, and keeps tokens out of the app file with `--token-env`.
+
+## What's next
+
+Gitea has labels on organizations and labels on repositories, and in this round Dupe still treated them as one kind. We have since changed that: when the same kind of thing is created under two different parents, Dupe now treats it as one kind per parent, and a fourth newcomer run created organization labels, repository labels and labels on issues. Next we are trying the same test on other apps, starting with a document manager whose API is described in OpenAPI 3 and uses a login request rather than a fixed token.
