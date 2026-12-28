@@ -270,12 +270,19 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
                 continue
             ref = entity_ref(f.name, kinds)
             plural = singular(snake(f.name))  # "labels": [1, 2] and "milestone": 3 name rows of those kinds
+            if f.type == "object":
+                body[f.name] = {}  # required, but nothing is known about what goes in it
+                continue
+            if snake(f.name) in ("parent", "parent_id") and creates(op) and not f.required:
+                continue  # a new one at the top: a made-up number would name whatever row has it
             if f.type == "array":
                 if creates(op) and not f.required:
                     continue  # a new issue without labels: adding them is its own request, which then changes something
-                if ref or plural in kinds:
+                if f.items in ("string", "integer", "any") and (ref or plural in kinds):
                     body[f.name] = ["{%s}" % qualify(ref or plural, segments, len(segments))]
-                continue  # a list of plain values: too little is known to fill it
+                elif f.required:
+                    body[f.name] = []  # a required list nothing is known about (a saved view's filter rules): empty
+                continue
             if not ref and f.type == "integer" and plural in kinds:
                 ref = plural
             ref = qualify(ref, segments, len(segments)) if ref else ref

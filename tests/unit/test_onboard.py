@@ -246,3 +246,20 @@ def test_a_kind_created_under_two_parents_becomes_one_kind_per_parent():
     assert by[("POST", "/repos/{owner}/{repo}/issues/{issue}/labels")]["body"] == {"labels": ["{repo_label}"]}
     assert by[("POST", "/repos/{owner}/{repo}/issues")]["body"]["labels"] == ["{repo_label}"]
     assert "label" not in d.entities
+
+
+def test_django_tables_required_lists_and_parents():
+    from dupe.onboard.probe import pick_tables
+    t = {"columns": ["id", "name"], "key": ["id"]}
+    tables = {n: t for n in ("documents_document", "documents_tag", "documents_documenttype", "documents_document_tags",
+                             "documents_workflowtrigger_filter_has_tags", "documents_note", "auditlog_logentry",
+                             "documents_savedview", "auth_user", "auth_group", "auth_permission")}
+    picked = set(pick_tables(tables, ["tag", "document_type", "saved_view", "document"]))
+    assert {"documents_tag", "documents_documenttype", "documents_savedview", "documents_document_tags"} <= picked
+    assert not picked & {"documents_workflowtrigger_filter_has_tags", "auditlog_logentry", "auth_group"}
+    view = SpecOp("POST", "/api/saved_views/", new_id="id", fields=(
+        Field("name", "string", required=True), Field("filter_rules", "array", required=True, items="object")))
+    tag = SpecOp("POST", "/api/tags/", new_id="id", fields=(Field("name", "string", required=True), Field("parent", "integer")))
+    ops = {o["path"]: o for o in draft([view, tag]).operations}
+    assert ops["/api/saved_views/"]["body"] == {"name": "{name}", "filter_rules": []}
+    assert ops["/api/tags/"]["body"] == {"name": "{name}"}

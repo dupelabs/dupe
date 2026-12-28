@@ -131,7 +131,8 @@ def _fields(schema: dict[str, Any], refs: _Refs) -> tuple[Field, ...]:
         s = refs.schema(raw)
         t = _type(s)
         items = (_type(refs.schema(s.get("items", {}))) or "any") if t == "array" else ""  # items: {} is a list of anything
-        if s.get("readOnly") or (t not in ("string", "integer", "number", "boolean") and items not in ("string", "integer", "any")):
+        needed = name in required and t in ("array", "object")  # a required list of rules or settings: sent empty
+        if s.get("readOnly") or (t not in ("string", "integer", "number", "boolean") and items not in ("string", "integer", "any") and not needed):
             continue
         out.append(Field(name, t, tuple(s.get("enum", ())), s.get("format", ""), s.get("example"), name in required, items))
     return tuple(out)

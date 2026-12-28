@@ -13,6 +13,7 @@ dependencies = [
     "anthropic>=1.0",
     "google-genai",
     "gymnasium>=1.0",
+    "pyyaml>=6",  # OpenAPI descriptions served as YAML (Django REST Framework's default)
 ]
 
 [project.optional-dependencies]

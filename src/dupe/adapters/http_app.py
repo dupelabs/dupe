@@ -126,7 +126,7 @@ def save_seed_state(driver: HttpAppDriver, seed_id: str) -> Path:
     driver.reset(seed_id)
     path = driver.app.seeds_dir / f"{seed_id}.state.json"
     from dupe.onboard.probe import scrub
-    path.write_text(json.dumps({t: scrub(rows) for t, rows in driver.observe().entities.items()}, indent=1) + "\n")
+    path.write_text(json.dumps({t: scrub(rows) for t, rows in driver.observe().entities.items()}, indent=1, default=str) + "\n")
     return path
 
 
@@ -174,5 +174,5 @@ def save_seed_facts(driver: HttpAppDriver, seed_id: str) -> Path:
     from dupe.onboard.probe import scrub
     kept = {"reads": {p: scrub(b) for p, b in reads.items()}, "rows": {t: scrub(r) for t, r in rows.items()}, "facts": scrub(facts)}
     path.write_text(json.dumps({**kept, **({"last_numbers": driver.db.last_numbers()} if app.ids.style == "serial" else {})},
-                               indent=1) + "\n")
+                               indent=1, default=str) + "\n")  # default=str: an IP address or any other Postgres type
     return path

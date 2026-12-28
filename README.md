@@ -231,7 +231,7 @@ $DUPE init myapp --spec http://host.docker.internal:8080/openapi.json --url http
   --login-path /api/login --login-body '{"username": "test", "password": "test"}'   # or: --token-env DUPE_APP_TOKEN
 $DUPE app-check myapp                      # does the running app agree with the file?
 $DUPE app-base myapp                       # save the fresh install; every store starts from it
-$DUPE app-stores myapp                     # 4 stores, and the tables to watch (a few minutes); ends READY or NOT READY
+$DUPE app-stores myapp                     # 4 stores and the tables to watch (about a minute per request); READY or NOT READY
 bash scripts/build_with_agent.sh claude myapp
 ```
 

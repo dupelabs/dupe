@@ -100,13 +100,25 @@ def pick_tables(tables: dict[str, dict[str, Any]], entities: list[str]) -> dict[
     def words(name: str) -> list[str]:
         return [singular(w) for w in re.split(r"[_\W]+", name.lower()) if w]
 
+    def squash(name: str) -> str:  # documents_documenttype and document_type meet as "documenttype"
+        return singular(re.sub(r"[_\W]+", "", name.lower()))
+
     kinds = set(entities)
+    squashed = {k.replace("_", "") for k in kinds}
+    firsts = [n.lower().split("_")[0] for n in tables if "_" in n]
+    apps = {p for p in set(firsts) if firsts.count(p) >= 3 and singular(p) not in kinds}  # Django's documents_..., auth_...
     picked: dict[str, dict[str, Any]] = {}
     for name, t in sorted(tables.items()):
-        ws = words(name)
-        if not ws or "migration" in name.lower() or not (set(ws) & kinds):
+        low = name.lower()
+        if "migration" in low or re.search(r"audit|logentry|(^|_)logs?$|celery|session", low):
             continue
-        picked[name] = table_entry(t)
+        head, _, rest = low.partition("_")
+        rest = rest if head in apps and rest else low
+        ws = words(rest)
+        own = squash(rest) in squashed or squash(low) in squashed  # the table of one kind
+        between = len(ws) <= 3 and bool(set(ws) & kinds)  # tasks, label_tasks, document_tags
+        if ws and (own or between):
+            picked[name] = table_entry(t)
     return picked
 
 
