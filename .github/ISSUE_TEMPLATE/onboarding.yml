@@ -1,0 +1,49 @@
+name: Setting up my own app
+description: Tell us where Dupe got stuck on your app (dupe init, app-check, app-base, app-stores or build).
+title: "Onboarding: <your app>"
+labels: [onboarding]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        Thank you for trying Dupe on your own app. Every report like this has led to a change that makes the next app easier.
+        Please leave out tokens, passwords and private data.
+  - type: input
+    id: app
+    attributes:
+      label: Your app
+      description: Its name and version, and the framework if you know it (for example "Gitea 1.22, Go").
+    validations:
+      required: true
+  - type: dropdown
+    id: step
+    attributes:
+      label: The step that went wrong
+      options: [dupe init, app-check, app-base, app-stores, build, something else]
+    validations:
+      required: true
+  - type: textarea
+    id: command
+    attributes:
+      label: The command you ran
+      render: bash
+    validations:
+      required: true
+  - type: textarea
+    id: output
+    attributes:
+      label: What it printed
+      description: The last 30 lines or so, or the whole error.
+      render: text
+    validations:
+      required: true
+  - type: textarea
+    id: expected
+    attributes:
+      label: What you expected, or what you tried
+  - type: textarea
+    id: apptoml
+    attributes:
+      label: Your apps/<app>/app.toml (optional)
+      description: Remove any token first. It helps us see what dupe init guessed.
+      render: toml

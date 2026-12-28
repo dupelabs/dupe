@@ -206,6 +206,9 @@ If it stops, run the last line again and it goes on where it was. The result is 
 
 ### Your own app
 
+A short guide is also on the website: [Try Dupe on your own app](https://dupelabs.dev/try/). If you get stuck, please
+[open an issue](https://github.com/dupelabs/dupe/issues/new?template=onboarding.yml); every report so far has led to a fix.
+
 Your app needs a JSON API with an OpenAPI (3.x) or Swagger (2.0) description, a Postgres database, and a test copy you run yourself.
 `dupe init` writes the app file from the description, the database and the app's own answers; `dupe app-stores` makes
 the starting stores through your app's API and finds which tables change.

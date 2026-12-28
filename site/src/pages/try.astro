@@ -1,0 +1,55 @@
+---
+import Base from '../layouts/Base.astro';
+
+const REPO = 'https://github.com/dupelabs/dupe';
+const ISSUE = `${REPO}/issues/new?template=onboarding.yml`;
+const setup = `git clone https://github.com/dupelabs/dupe && cd dupe
+DUPE="docker compose -f docker-compose.dev.yml run --rm dupe"
+export MSYS_NO_PATHCONV=1   # only in Git Bash on Windows`;
+const steps = `$DUPE init myapp \\
+  --spec http://host.docker.internal:8080/openapi.json \\
+  --url http://host.docker.internal:8080 \\
+  --dsn postgresql://user:pass@host.docker.internal:5432/postgres \\
+  --db myapp --include /orders --include /customers \\
+  --login-path /api/login \\
+  --login-body '{"username": "test", "password": "test"}'
+
+$DUPE app-check myapp    # does the running app agree with the file?
+$DUPE app-base myapp     # save the fresh install
+$DUPE app-stores myapp   # four stores; ends READY or NOT READY`;
+const build = `bash scripts/build_with_agent.sh claude myapp   # or: codex myapp`;
+---
+<Base title="Try Dupe on your own app | Dupe Labs" description="How to set up your own app for Dupe: what you need, the four commands, what leaves your machine, and what does not work yet.">
+  <div class="wrap">
+    <header class="page-head">
+      <h1>Try Dupe on your own app</h1>
+      <p>Dupe records how your app behaves through its API, has an AI write a copy of it that runs in memory, and measures how faithful that copy is. This page explains how to set up an app of your own, and what to expect.</p>
+    </header>
+    <div class="prose">
+      <h2>What you need</h2>
+      <p>Your app needs a JSON API with an OpenAPI 3 or Swagger 2.0 description, and it needs to keep its data in Postgres. You run a test copy of it yourself, in Docker on your own machine, that you are willing to wipe: Dupe restores its database many times while it records. You also need Docker and git. Setting up an app usually takes about an hour, most of it waiting while Dupe tries every request.</p>
+      <p>If your app keeps part of its state outside the database, such as uploaded files or Git repositories, or holds its database connections open, Dupe can clear that state or restart the app's container after every restore. The <a href={`${REPO}#state-outside-the-database`}>README</a> explains how.</p>
+
+      <h2>Setting it up</h2>
+      <p>Clone the repository. Everything runs in Docker, so you do not need Python on your machine:</p>
+      <pre><code set:text={setup} /></pre>
+      <p>Then four commands. <code>dupe init</code> reads your API description, your database and your app's own answers, and writes a setup file, <code>apps/myapp/app.toml</code>. Use <code>--include</code> to keep the requests you care about; 15 to 30 is a good start. If your app uses a fixed token instead of a login request, put it in <code>./.env</code> as <code>DUPE_APP_TOKEN</code> and pass <code>--token-env DUPE_APP_TOKEN</code>, so it never ends up in the setup file.</p>
+      <pre><code set:text={steps} /></pre>
+      <p>When <code>app-stores</code> ends with NOT READY, it lists what is missing: a kind of thing your app refused to create, with the app's own reason, or a request that changed nothing. Most of these are fixed by changing an example value in the setup file and running the command again. The README's section on <a href={`${REPO}#the-app-file`}>the app file</a> shows the parts you are most likely to change.</p>
+      <p>Once it says READY, one command records your app, has an AI write the copy, tests it, has it repaired, and examines it on data the AI never saw:</p>
+      <pre><code set:text={build} /></pre>
+
+      <h2>What leaves your machine</h2>
+      <p>The setup commands talk only to your app and its database. Building the copy sends recordings of your test copy to the AI provider you choose, so fill the test copy with made-up data. Dupe leaves password hashes, salts and tokens out of the files that describe your stores, and the code the AI writes is tested in a container without network access or keys.</p>
+
+      <h2>Apps it has been tried on</h2>
+      <p>We set up Mealie, Vikunja, listmonk and Medusa ourselves. To find out where a newcomer gets stuck, we also gave an agent nothing but the README and asked it to set up apps we had never touched: Gitea (a Git service, written in Go), Paperless-ngx (a document manager, Django) and Shlink (a URL shortener, PHP). Each one reached READY, and every place the agent got stuck became a change to Dupe. Our <a href="/news/dupe-init-round-two/">release note</a> describes the first of these tests.</p>
+
+      <h2>What does not work yet</h2>
+      <p>Dupe needs Postgres; MySQL, SQLite and other databases are not supported. It needs a JSON API with a description, so GraphQL and apps without an OpenAPI or Swagger description are out of reach for now. It does not record file uploads, and requests that depend on background jobs or webhooks are recorded only as far as the database shows their effect.</p>
+
+      <h2 id="stuck">If you get stuck</h2>
+      <p>We would like to hear about it, whatever the reason. Please <a href={ISSUE}>open an issue</a> with the name of your app, the command you ran and what it printed. Leave out tokens and passwords. Every report like this has so far led to a change that makes the next app easier.</p>
+    </div>
+  </div>
+</Base>
