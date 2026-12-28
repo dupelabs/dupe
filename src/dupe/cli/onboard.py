@@ -33,7 +33,7 @@ def init(name: str,
          header: str = typer.Option("Authorization", help="The header that carries the login."),
          value: str = typer.Option("Bearer {token}", help="The header's value; {token} is replaced."),
          token: str = typer.Option("", help="A fixed token for a local test instance (written into app.toml; see --token-env)."),
-         token_env: str = typer.Option("", help="Or: the name of an environment variable that holds the token; app.toml keeps only the name."),
+         token_env: str = typer.Option("", help="Or: the environment variable that holds the token (app.toml keeps only its name). DUPE_APP_TOKEN in ./.env reaches the container by itself; for another name add -e NAME to docker compose run."),
          login_path: str = typer.Option("", help="Or: a path that answers a login with a token, such as /api/v1/login."),
          login_body: str = typer.Option("", help="The login's JSON body."),
          login_form: bool = typer.Option(False, help="Send the login body as a form (OAuth2 password logins), not as JSON."),
@@ -69,7 +69,8 @@ def init(name: str,
     elif token_env:
         import os
         if not os.environ.get(token_env):
-            raise typer.BadParameter(f"the environment variable {token_env} is empty: set it to the app's token first")
+            raise typer.BadParameter(f"the environment variable {token_env} is empty inside the Dupe container. Put DUPE_APP_TOKEN=<token> in "
+                                     f"./.env and use --token-env DUPE_APP_TOKEN, or add -e {token_env} to the docker compose run command")
         settings["auth.admin"] = {"token_env": token_env, "header": header, "value": value}
         auth = {header: value.replace("{token}", os.environ[token_env])}
     elif token:

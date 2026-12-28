@@ -49,6 +49,7 @@ class Operation:
     creates: dict[str, str] | None = None  # {"entity": kind, "symbol": prefix, "path": where the new ID is}
     numbers: bool = False  # a made-up numeric ID in the body is sent as a number
     entities: frozenset[str] = frozenset()  # which placeholders are filled with symbols; the others get plain values
+    query: Any = None  # query parameters, filled like the body: {"tags[]": ["{tag}"]} sends ?tags[]=...
 
     @property
     def placeholders(self) -> list[str]:
@@ -65,6 +66,7 @@ class Operation:
                     walk(x)
 
         walk(self.path)
+        walk(self.query)
         walk(self.body)
         return found
 
@@ -109,8 +111,8 @@ class Operation:
             return v
 
         bind = {new_symbol: self.creates["path"]} if self.creates and new_symbol else {}
-        return Action(method=self.method, path=fill(self.path), body=fill(self.body), actor=self.actor, bind=bind,
-                      label=self.name)
+        return Action(method=self.method, path=fill(self.path), params=fill(self.query) or {}, body=fill(self.body),
+                      actor=self.actor, bind=bind, label=self.name)
 
 
 @dataclass(frozen=True)
@@ -180,7 +182,8 @@ def parse_app(text: str, root: Path) -> AppSpec:
                 raise AppFileError(f"operation {o['name']} is listed twice")
             method = o.get("method", "POST")
             ops[o["name"]] = Operation(o["name"], method, o["path"], o.get("body", None if method == "GET" else {}),
-                                       o.get("actor", "admin"), o.get("creates"), bool(ids.get("numbers_in_body", False)), frozenset(d.get("entities", {})))
+                                       o.get("actor", "admin"), o.get("creates"), bool(ids.get("numbers_in_body", False)), frozenset(d.get("entities", {})),
+                                       o.get("query"))
         spec = AppSpec(name=d["name"], version=d["version"], root=root, http=d["http"], database=d["database"],
                        auth=d.get("auth", {}), ids=IdFormat(ids.get("pattern"), ids.get("style", "serial"), bool(ids.get("numbers_in_body", False))), tables=tables,
                        operations=ops, entities=d.get("entities", {}), values=d.get("values", {}),

@@ -238,6 +238,8 @@ $DUPE app-stores myapp                     # 4 stores and the tables to watch (a
 bash scripts/build_with_agent.sh claude myapp
 ```
 
+- **`--spec` takes a URL or a file**, JSON or YAML. If your app does not serve its description, download it into `apps/` and pass the path.
+- **Logins other than `Authorization: Bearer`:** `--header X-Api-Key --value '{token}'` sends the token in another header.
 - **`--include` keeps the paths you care about**: paths that start with it (after a common prefix such as `/api/v1`).
   A large API has hundreds of requests; 15 to 30 is a good start, so add `--exclude` for parts such as `/git/` or `/avatar`.
   End it with `$` for that one path only: `--include '/repos/{owner}/{repo}$'`.

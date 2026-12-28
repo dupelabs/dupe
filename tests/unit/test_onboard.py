@@ -279,4 +279,15 @@ def test_versioned_paths_and_things_named_by_a_code_in_their_create_answer():
     ops = {o["path"]: o for o in draft([create, read, tags]).operations}
     assert ops["/rest/v3/short-urls"]["creates"] == {"entity": "short_url", "symbol": "short_url_new", "path": "shortCode"}
     assert "/rest/v3/short-urls/{short_url}" in ops and "/rest/v3/tags" in ops   # a list with no single-item read is kept
-    assert values_for(Field("validSince", "string"))[0].startswith("2031")
+    assert values_for(Field("validSince", "string"))[0].startswith("2020")  # a start in the past
+
+
+def test_required_query_parameters_counts_and_dates_that_open_now():
+    from dupe.app import Operation
+    q = SpecOp("DELETE", "/rest/v3/tags", query=(Field("tags[]", "array", required=True, items="string"),))
+    entry = draft([q]).operations[0]
+    assert entry["query"] == {"tags[]": ["{tags}"]}
+    op = Operation("delete_tags", "DELETE", "/rest/v3/tags", query={"tags[]": ["{tags}"]})
+    assert op.placeholders == ["tags"] and op.action({"tags": "a"}).params == {"tags[]": ["a"]}
+    assert values_for(Field("maxVisits", "number"))[0] == 1
+    assert values_for(Field("validSince", "string"))[0] < values_for(Field("validUntil", "string"))[0]

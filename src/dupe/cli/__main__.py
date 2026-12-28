@@ -1,3 +1,3 @@
-from dupe.cli import app
+from dupe.cli import main
 
-app()
+main()

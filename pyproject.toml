@@ -25,7 +25,7 @@ dev = [
 ]
 
 [project.scripts]
-dupe = "dupe.cli:app"
+dupe = "dupe.cli:main"
 
 [build-system]
 requires = ["hatchling"]

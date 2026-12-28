@@ -11,4 +11,19 @@
 from dupe.cli import onboard, apps, build, practice, tasks, bench, medusa  # noqa: F401, I001  (each adds its commands; this order is the order in --help)
 from dupe.cli.root import app
 
-__all__ = ["app"]
+__all__ = ["app", "main"]
+
+
+def main() -> None:
+    """The `dupe` command: Dupe's own errors (an app that does not answer, a [reset] that fails, a broken app file) end
+    with one plain line instead of a traceback. Anything else is a bug and keeps its traceback."""
+    import sys
+
+    from dupe.adapters.http_app import AppUnreachable
+    from dupe.adapters.outside import OutsideStateError
+    from dupe.app import AppFileError
+    try:
+        app()
+    except (AppUnreachable, OutsideStateError, AppFileError) as e:
+        print(f"error: {e}", file=sys.stderr)
+        sys.exit(1)

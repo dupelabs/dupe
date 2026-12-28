@@ -47,6 +47,7 @@ class SpecOp:
     deprecated: bool = False
     name_params: tuple[tuple[str, str], ...] = ()  # path parameters that are a name ("name") or a number inside a parent ("number"), not an ID
     answer_fields: tuple[str, ...] = ()  # scalar fields of a successful answer, and of objects one level in ("owner.login")
+    query: tuple[Field, ...] = ()  # required query parameters, such as Shlink's tags[] on DELETE /tags
 
 
 @dataclass
@@ -172,6 +173,17 @@ def _answer_fields(schema: dict[str, Any], refs: _Refs) -> tuple[str, ...]:
     return tuple(out)
 
 
+def _query(params: list[dict[str, Any]], refs: _Refs) -> tuple[Field, ...]:
+    out = []
+    for p in params:
+        if p.get("in") == "query" and p.get("required"):
+            s = refs.schema(p.get("schema", {})) if "schema" in p else p
+            t = _type(s) or "string"
+            items = (_type(refs.schema(s.get("items", {}))) or "any") if t == "array" else ""
+            out.append(Field(p["name"], t, tuple(s.get("enum", ())), s.get("format", ""), s.get("example"), True, items))
+    return tuple(out)
+
+
 NUMBER_PARAM = re.compile(r"(index|number|num|iid)$", re.I)
 
 
@@ -241,5 +253,5 @@ def parse(doc: dict[str, Any]) -> Spec:
             spec.ops.append(SpecOp(
                 method.upper(), base + path, op.get("operationId", ""), op.get("summary", ""), tuple(op.get("tags", ())),
                 path_params, enums, _fields(body, refs), json_body, _new_id(answer, refs), bool(op.get("deprecated")),
-                names, _answer_fields(answer, refs)))
+                names, _answer_fields(answer, refs), _query(params, refs)))
     return spec

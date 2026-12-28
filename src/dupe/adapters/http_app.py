@@ -21,6 +21,10 @@ def load_seed_file(app: AppSpec, seed_id: str) -> dict[str, Any]:
     return json.loads((app.seeds_dir / f"{seed_id}.json").read_text())
 
 
+class AppUnreachable(TimeoutError):
+    """The app does not answer, or not in time."""
+
+
 class HttpAppDriver:
     def __init__(self, app: AppSpec, timeout_s: float = 30.0) -> None:
         self.app = app
@@ -86,7 +90,7 @@ class HttpAppDriver:
             except httpx.HTTPError as e:
                 last = repr(e)
             time.sleep(0.25)
-        raise TimeoutError(f"{self.app.name} not ready after reset: GET {ready['path']} answered {last}; check [http] ready in the app file")
+        raise AppUnreachable(f"{self.app.name} not ready after reset: GET {ready['path']} answered {last}; check [http] ready in the app file")
 
     def call(self, action: Action) -> Response:
         try:
@@ -96,7 +100,12 @@ class HttpAppDriver:
         except KeyError as e:
             # An earlier step that should have created this entity failed; nothing is sent to the app.
             return Response(status=0, body={"message": str(e)}, error_type="dupe_unbound_symbol")
-        r = self.http.request(action.method, path, params=params, json=body, headers=self._headers(action.actor))
+        try:
+            r = self.http.request(action.method, path, params=params, json=body, headers=self._headers(action.actor))
+        except httpx.TimeoutException:
+            raise AppUnreachable(f"{action.method} {path} got no answer from {self.app.name} in time. If this happens right after a "
+                                 "reset, the app may still hold its old database connections: add restart = true to [reset] "
+                                 "in the app file (see 'State outside the database' in the README).") from None
         try:
             payload = r.json()
         except ValueError:

@@ -98,7 +98,7 @@ def values_for(f: Field) -> list[Any]:
         return [*enum, "nonsense"] if f.type == "string" else enum
     if f.type == "boolean":
         return [True, False]
-    if f.type == "integer":
+    if f.type == "integer" or (f.type == "number" and re.search(r"(max|min|count|visits|limit|quantity|size|total|page)", snake(f.name))):
         return [1, 0, -1, 999999]
     if f.type == "number":
         return [1.5, 0, -1]
@@ -114,6 +114,8 @@ def values_for(f: Field) -> list[Any]:
     if fmt == "email" or "email" in low:
         return ["new.person@example.com", "not-an-email"]
     if fmt in ("date-time", "date") or re.search(r"(_at|date|time|since|until|expires?|deadline)$", snake(f.name)):
+        if re.search(r"(since|from|start|begin)", snake(f.name)):  # a start in the past, so what it opens is open now
+            return ["2020-05-01T10:00:00Z", "2031-05-01T10:00:00Z", "not-a-date"]
         return ["2031-05-01T10:00:00Z", "2020-05-01T10:00:00Z", "not-a-date"]
     first = f.example if isinstance(f.example, str) and f.example else f"Example {f.name.replace('_', ' ')}"
     return [first, ""]
@@ -338,6 +340,18 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
             name, n = f"{base}_{n}", n + 1
         names.add(name)
         entry: dict[str, Any] = {"name": name, "method": op.method, "path": path}
+        if op.query:  # required query parameters: ?tags[]=... takes a value list like a body field
+            query: dict[str, Any] = {}
+            for q in op.query:
+                key = snake(q.name.replace("[]", ""))
+                ref = entity_ref(q.name, kinds) or (singular(key) if singular(key) in kinds else "")
+                if ref:
+                    query[q.name] = ["{%s}" % ref] if q.type == "array" else "{%s}" % ref
+                    continue
+                d.values.setdefault(key, values_for(Field(key, q.items if q.type == "array" and q.items in ("string", "integer") else q.type,
+                                                          q.enum, q.format, q.example)))
+                query[q.name] = ["{%s}" % key] if q.type == "array" else "{%s}" % key
+            entry["query"] = query
         if op.method != "GET" and (body or op.method != "DELETE"):
             entry["body"] = body
         if creates(op):
