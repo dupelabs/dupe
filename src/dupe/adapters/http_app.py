@@ -116,6 +116,10 @@ class HttpAppDriver:
         return Response(status=r.status_code, body=payload, error_type=error_type)
 
     def observe(self) -> Observation:
+        if self.app.observe.get("mode") == "api":  # state as the app's API shows it, not its database
+            from dupe.adapters.api_observe import ApiObserver, http_get
+            reads = self.app.observe.get("reads", [])
+            return ApiObserver(http_get(self.http, lambda: self._headers("admin")), reads, self.app.ignore_fields).observe(self.bindings)
         return Observation(entities=self.db.observe())
 
     def settle(self, timeout_s: float = 2.0, interval_s: float = 0.15) -> None:

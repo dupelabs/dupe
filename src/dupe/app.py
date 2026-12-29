@@ -134,6 +134,7 @@ class AppSpec:
     ignore_fields: tuple[str, ...] = ()  # answer fields that differ between two identical requests, such as a quoted clock
     exact_values: tuple[str, ...] = ()  # [stores] exact: fields whose example value is sent as written, never made unique per store
     reset: dict[str, str] = field(default_factory=dict)  # [reset] container, run: clears state kept outside the database
+    observe: dict[str, Any] = field(default_factory=dict)  # [observe] mode = "api" and its reads: state from the API (docs/API-ONLY.md)
     facts: dict[str, dict[str, str]] = field(default_factory=dict)  # name -> {"path": GET path, "value": where in the answer, "each": table}; see ask_fact
 
     def error_of(self, body: Any) -> tuple[str | None, Any]:
@@ -191,7 +192,7 @@ def parse_app(text: str, root: Path) -> AppSpec:
                        error_message=d.get("errors", {}).get("message", "message"),
                        time_fields=tuple(d.get("responses", {}).get("time_fields", ())),
                        ignore_fields=tuple(d.get("responses", {}).get("ignore", ())), facts=d.get("facts", {}),
-                       exact_values=tuple(d.get("stores", {}).get("exact", ())), reset=d.get("reset", {}))
+                       exact_values=tuple(d.get("stores", {}).get("exact", ())), reset=d.get("reset", {}), observe=d.get("observe", {}))
     except KeyError as e:
         raise AppFileError(f"{root / 'app.toml'}: missing {e}") from None
     except (tomllib.TOMLDecodeError, re.error) as e:

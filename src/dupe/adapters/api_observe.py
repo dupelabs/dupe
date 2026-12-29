@@ -1,0 +1,127 @@
+"""State as the app's own API shows it, for apps whose database Dupe cannot read (see docs/API-ONLY.md).
+
+The app file names the reads:
+
+    [observe]
+    mode = "api"
+    [[observe.reads]]
+    kind = "food"
+    path = "/api/foods"        # a list; `items` says where the list is in the answer (default: the answer, or its
+    items = "items"            # "items" or "data")
+    key = "id"                 # what names one item (default "id")
+    [[observe.reads]]
+    kind = "unit"
+    path = "/api/units/{unit}" # no list: every known unit is read one by one
+
+The result has the same shape as the database observation: "table" -> rows. A table is named after its read
+("api:/api/foods"), a row is one item of the answer. Everything after observe (diffs, comparisons, tasks, exams) then
+works unchanged. What the reads cannot show stays invisible; comparisons must report that as unverified, never as matched.
+"""
+
+from __future__ import annotations
+
+import re
+from typing import Any, Callable
+
+import httpx
+
+from dupe.contracts import Observation
+from dupe.symbols import dig
+
+Get = Callable[[str, Any], tuple[int, Any]]  # (path, query) -> (status, answer); None for an answer that is not JSON
+PLACEHOLDER = re.compile(r"\{(\w+)\}")
+
+
+def kind_of_symbol(symbol: str) -> str:
+    """The kind a bound symbol stands for: food_new1, food1x3 and food2 are foods."""
+    return re.sub(r"(_new)?\d+(x\d+)?$", "", symbol)
+
+
+def _items(answer: Any, where: str) -> list[Any]:
+    if where:
+        found = dig(answer, where)
+    elif isinstance(answer, list):
+        found = answer
+    else:
+        found = next((answer[k] for k in ("items", "data", "results") if isinstance(answer, dict) and isinstance(answer.get(k), list)),
+                     [answer])
+    return found if isinstance(found, list) else [found]
+
+
+def _unordered(v: Any, ignore: tuple[str, ...]) -> Any:
+    """Lists of things with IDs (a shopping list's items) sorted by ID: the order of an answer is not state, as rows in
+    a database have none. Differences in order are the answer comparison's business, not the state's."""
+    if isinstance(v, dict):
+        return {k: _unordered(x, ignore) for k, x in v.items() if k not in ignore}
+    if isinstance(v, list):
+        items = [_unordered(x, ignore) for x in v]
+        if items and all(isinstance(x, dict) and "id" in x for x in items):
+            items.sort(key=lambda x: str(x["id"]))
+        return items
+    return v
+
+
+def _row(item: Any, ignore: tuple[str, ...], key: str) -> dict[str, Any]:
+    """One item as a row; the diff names rows by "id", so another key (shortCode) is also given as id."""
+    if not isinstance(item, dict):
+        return {"id": item, "value": item}
+    row = _unordered(item, ignore)
+    if key != "id" and key in item:
+        row["id"] = item[key]
+    return row
+
+
+def http_get(http: httpx.Client, headers: Callable[[], dict[str, str]]) -> Get:
+    """Reads from a running app."""
+    def get(path: str, params: Any) -> tuple[int, Any]:
+        r = http.get(path, params=params, headers=headers())
+        try:
+            return r.status_code, r.json()
+        except ValueError:
+            return r.status_code, None
+    return get
+
+
+def copy_get(replica: Any) -> Get:
+    """Reads from a copy, through the same requests as from the real app, so both are seen the same way."""
+    from dupe.contracts import Action
+
+    def get(path: str, params: Any) -> tuple[int, Any]:
+        r = replica.call(Action(method="GET", path=path, params=params or {}))
+        return r.status, r.body
+    return get
+
+
+class ApiObserver:
+    def __init__(self, get: Get, reads: list[dict[str, Any]], ignore: tuple[str, ...] = ()):
+        self.get, self.reads, self.ignore = get, reads, ignore
+
+    def observe(self, bindings: dict[str, str]) -> Observation:
+        entities: dict[str, list[dict[str, Any]]] = {}
+        complete = True
+        for read in self.reads:
+            table = f"api:{read['path']}"
+            key = read.get("key", "id")
+            names = PLACEHOLDER.findall(read["path"])
+            if names:  # one item per known ID of that kind
+                kind = read.get("kind") or names[-1]
+                ids = sorted({v for s, v in bindings.items() if kind_of_symbol(s) == kind})
+                paths = [read["path"].replace("{%s}" % names[-1], i) for i in ids]
+            else:
+                paths = [read["path"]]
+            rows: list[dict[str, Any]] = []
+            for path in paths:
+                try:
+                    status, answer = self.get(path, read.get("params"))
+                except httpx.HTTPError:
+                    complete = False
+                    continue
+                if status == 404 and names:
+                    continue  # that one is gone: deleted things simply leave the table
+                if status >= 400 or answer is None:
+                    complete = False
+                    continue
+                rows += [_row(item, self.ignore, key) for item in _items(answer, read.get("items", ""))]
+            rows.sort(key=lambda row: str(row.get("id", "")))
+            entities[table] = rows
+        return Observation(entities=entities, complete=complete)

@@ -57,3 +57,22 @@ def first_divergence(real_fx: dict[str, Any], replica_fx: dict[str, Any]) -> Div
         if state:
             return Divergence(i, label, "state", state[1], f"{label}|state|{state[0]}")
     return None
+
+
+def hidden_steps(real_fx: dict[str, Any]) -> list[int]:
+    """Writes the real app accepted while its observation showed no change. Through a database that is a fact (nothing
+    changed); through the API it may only mean the reads cannot show it."""
+    return [i for i, s in enumerate(real_fx["steps"])
+            if s.get("action", {}).get("method", "GET") != "GET" and 200 <= s["status"] < 300 and not s["changes"]]
+
+
+def verdict(real_fx: dict[str, Any], replica_fx: dict[str, Any], api_only: bool = False) -> tuple[str, Divergence | None, list[int]]:
+    """"matched", "differed" or "unverified", the first divergence, and the steps that could not be checked.
+
+    With api_only, a sequence with no divergence is "unverified" when one of its writes showed no change in any read: the
+    copy may be wrong there, and nobody can tell. Unverified is never counted as matched (docs/API-ONLY.md)."""
+    div = first_divergence(real_fx, replica_fx)
+    hidden = hidden_steps(real_fx) if api_only else []
+    if div is not None:
+        return "differed", div, [i for i in hidden if i < div.step]
+    return ("unverified" if hidden else "matched"), None, hidden
