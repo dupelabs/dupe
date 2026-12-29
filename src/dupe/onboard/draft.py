@@ -369,19 +369,42 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
     return d
 
 
+NOT_A_LIST = {"empty", "stats", "status", "health", "count", "search", "export", "settings", "me", "self", "about", "config"}
+
+
+def api_reads(d: Draft, ops: list[SpecOp]) -> list[dict[str, str]]:
+    """The reads an API-only app is observed through, one per kind: its list (GET /api/foods finds every food, also ones
+    Dupe did not make), or else its single-item read (one request per food Dupe knows of)."""
+    lists: dict[str, str] = {}
+    for op in ops:
+        path = fill_versions(op).rstrip("/")
+        last = path.split("/")[-1]
+        if op.method == "GET" and "{" not in path and last.endswith("s") and last.lower() not in NOT_A_LIST:
+            lists.setdefault(singular(snake(last)), path)
+    reads: list[dict[str, str]] = []
+    for kind in d.entities:
+        item = next((o["path"] for o in d.operations if o["method"] == "GET" and o["path"].rstrip("/").endswith("{%s}" % kind)), "")
+        if kind in lists:
+            reads.append({"kind": kind, "path": lists.pop(kind)})
+        elif item:
+            reads.append({"kind": kind, "path": item})
+    return reads + [{"kind": k, "path": p} for k, p in lists.items() if any(o["path"] == p for o in d.operations)]
+
+
 def write(name: str, version: str, d: Draft, settings: dict[str, Any], tables: dict[str, dict[str, Any]],
           notes: list[str]) -> str:
     """The app file. `settings` holds the [http], [database], [auth.admin], [ids] and [errors] tables."""
     out = [f"# {name} {version}: written by `dupe init`. Check every line marked GUESS, then run `dupe app-check {name}`."]
     out += [f"# {n}" for n in notes]
     out += [f"name = {toml_value(name)}", f"version = {toml_value(version)}", ""]
-    for section in ("http", "database", "auth.admin", "ids", "errors"):
+    for section in ("http", "database", "observe", "auth.admin", "ids", "errors"):
         if section in settings:
             out.append(f"[{section}]")
             out += [f"{toml_key(k)} = {toml_value(v)}" for k, v in settings[section].items()]
             out.append("")
-    out.append("[tables]   # GUESS: the tables these operations change; columns that only hold times or secrets are left out")
-    out += [f"{toml_key(t)} = {toml_value(v)}" for t, v in tables.items()]
+    if "observe" not in settings:
+        out.append("[tables]   # GUESS: the tables these operations change; columns that only hold times or secrets are left out")
+        out += [f"{toml_key(t)} = {toml_value(v)}" for t, v in tables.items()]
     out += ["", "[entities]"] + [f"{toml_key(k)} = []" for k in d.entities]
     out += ["", "[values]   # GUESS: a typical value, then ones the app should refuse or treat differently"]
     out += [f"{toml_key(k)} = {toml_value(v)}" for k, v in d.values.items()]

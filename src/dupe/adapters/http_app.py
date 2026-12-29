@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import json
 import os
+import re
 import time
 from pathlib import Path
 from typing import Any
@@ -29,9 +30,13 @@ class HttpAppDriver:
     def __init__(self, app: AppSpec, timeout_s: float = 30.0) -> None:
         self.app = app
         self.bindings: dict[str, str] = {}
-        self.db = PgDatabase(app.setting("PG", app.database["admin_dsn"]), app.database["name"], app.tables)
+        # an API-only app ([observe] mode = "api") has no database Dupe can read or restore
+        self.db = PgDatabase(app.setting("PG", app.database["admin_dsn"]), app.database["name"], app.tables) if app.database else None
         self.http = httpx.Client(base_url=app.setting("URL", app.http["base_url"]), timeout=timeout_s)
         self._auth: dict[str, dict[str, str]] = {}
+        # API-only: what Dupe made in the app, so that a reset can take exactly that away again (and nothing else)
+        self.ledger = app.root / ".created.json"
+        self.created: list[list[str]] = json.loads(self.ledger.read_text()) if self.db is None and self.ledger.exists() else []
 
     # -- auth ------------------------------------------------------------
     def _headers(self, actor: str) -> dict[str, str]:
@@ -58,13 +63,23 @@ class HttpAppDriver:
 
     # -- AppDriver ---------------------------------------------------------
     def restore(self, template: str) -> None:
-        """The database back to a saved state, and what the app keeps outside it cleared ([reset] in the app file)."""
+        """The database back to a saved state, and what the app keeps outside it cleared ([reset] in the app file).
+        An API-only app has no saved state to go back to: everything Dupe made in it is deleted instead (see take_back)."""
+        if self.db is None:
+            self.take_back()
+            return
         self.db.restore(template)
         if self.app.reset:
             from dupe.adapters.outside import clear
             clear(self.app.reset)
 
     def reset(self, seed_id: str) -> None:
+        if self.db is None:  # API-only: take back what Dupe made, then make the seed again with the requests of its plan
+            self.take_back()
+            self.bindings = {}
+            self.play_plan(seed_id)
+            self.wait_ready()
+            return
         seed = load_seed_file(self.app, seed_id)
         self.restore(seed["template"])
         self.bindings = dict(seed["bindings"])
@@ -113,7 +128,61 @@ class HttpAppDriver:
         error_type = self.app.error_of(payload)[0] if r.status_code >= 400 else None
         if r.status_code < 400:
             bind_symbols(self.bindings, action.bind, payload)
+            if self.db is None and action.method == "POST":
+                self._remember(path, payload)
         return Response(status=r.status_code, body=payload, error_type=error_type)
+
+    # -- API-only reset ------------------------------------------------------
+    def _remember(self, path: str, payload: Any) -> None:
+        """A POST that made something: its ID goes in the ledger (written at once, so a crash leaks nothing)."""
+        for op in self.app.operations.values():
+            if op.method == "POST" and op.creates and re.fullmatch(re.sub(r"\\\{\w+\\\}", "[^/]+", re.escape(op.path)), path):
+                try:
+                    new_id = str(dig(payload, op.creates.get("path", "id")))
+                except (KeyError, IndexError, TypeError, ValueError):
+                    return  # nothing new (Mealie merges an equal shopping item into the one already there)
+                self.created.append([op.creates["entity"], new_id])
+                self.ledger.write_text(json.dumps(self.created))
+                return
+
+    def take_back(self) -> None:
+        """Deletes everything Dupe made, newest first, through the app's own DELETE operations. Nothing else in the app
+        is touched: an API-only app may be someone's real account. Something that cannot be deleted stops the reset,
+        since every later comparison would start from the wrong state."""
+        deletes = {op.path.rsplit("/", 1)[0]: op for op in self.app.operations.values()
+                   if op.method == "DELETE" and re.search(r"/\{\w+\}$", op.path)}
+        by_kind: dict[str, Any] = {}
+        for op in self.app.operations.values():
+            if op.method == "POST" and op.creates and op.path in deletes:
+                by_kind[op.creates["entity"]] = deletes[op.path]
+        left = []
+        for kind, new_id in reversed(self.created):
+            op = by_kind.get(kind)
+            if op is None:
+                left.append([kind, new_id])
+                continue
+            path = re.sub(r"\{\w+\}$", lambda _: new_id, op.path)
+            r = self.http.request("DELETE", path, headers=self._headers(op.actor))
+            if r.status_code >= 400 and r.status_code != 404:  # 404: gone already (deleted by a run, or with its parent)
+                left.append([kind, new_id])
+        self.created = left[::-1]
+        self.ledger.write_text(json.dumps(self.created))
+        if left:
+            from dupe.app import AppFileError
+            raise AppFileError(f"{self.app.name}: {len(left)} things Dupe made could not be deleted ({', '.join(k for k, _ in left[:5])}); "
+                               "the app file needs a DELETE operation for each kind a POST creates (path ending in /{id}). "
+                               f"They are listed in {self.ledger}")
+
+    def play_plan(self, seed_id: str) -> None:
+        """The seed made again, by the requests `dupe app-stores` found for it (seeds/<id>.plan.toml)."""
+        import tomllib
+        plan = tomllib.loads((self.app.seeds_dir / f"{seed_id}.plan.toml").read_text())
+        for step in plan.get("steps", []):
+            action = Action(method=step["method"], path=step["path"], params=step.get("params", {}), body=step.get("body"),
+                            actor=step.get("actor", "admin"), bind=step.get("bind", {}), label="seed")
+            r = self.call(action)
+            if not 200 <= r.status < 300:
+                raise RuntimeError(f"seed {seed_id}: {action.method} {action.path} was refused ({r.status}): {str(r.body)[:300]}")
 
     def observe(self) -> Observation:
         if self.app.observe.get("mode") == "api":  # state as the app's API shows it, not its database
@@ -125,10 +194,11 @@ class HttpAppDriver:
     def settle(self, timeout_s: float = 2.0, interval_s: float = 0.15) -> None:
         """Wait until two consecutive observations are identical (async effects done) or time out."""
         deadline = time.monotonic() + timeout_s
-        prev = canonicalize(self.db.observe(), self.app.ids)
+        look = (lambda: self.observe().entities) if self.db is None else self.db.observe  # API-only: settle on what the reads show
+        prev = canonicalize(look(), self.app.ids)
         while time.monotonic() < deadline:
             time.sleep(interval_s)
-            cur = canonicalize(self.db.observe(), self.app.ids)
+            cur = canonicalize(look(), self.app.ids)
             if cur == prev:
                 return
             prev = cur

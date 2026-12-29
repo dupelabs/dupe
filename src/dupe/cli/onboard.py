@@ -53,6 +53,7 @@ def init(name: str,
          url: str = typer.Option(..., help="Where the running app answers, as seen from where Dupe runs."),
          dsn: str = typer.Option("", help="Postgres DSN to the maintenance database (postgres), with rights to create databases."),
          db: str = typer.Option("", help="The app's database name."),
+         no_database: bool = typer.Option(False, "--no-database", help="An app whose database Dupe cannot read: observe it through its own GET requests (docs/API-ONLY.md). Stores and recordings still need a database for now."),
          include: list[str] = typer.Option([], help="Keep only paths that start with this (after the common prefix, such as /api/v1); end it with $ for that one path only; repeatable."),
          exclude: list[str] = typer.Option([], help="Leave out paths that contain this; repeatable."),
          header: str = typer.Option("Authorization", help="The header that carries the login."),
@@ -112,7 +113,11 @@ def init(name: str,
         notes.append("No login given: every request is sent without one. Add [auth.admin] if the app needs it.")
 
     tables: dict[str, dict] = {}
-    if dsn and db:
+    if no_database:
+        settings["observe"] = {"mode": "api", "reads": D.api_reads(d, ops)}
+        notes.append(f"API-only: observed through {len(settings['observe']['reads'])} reads, no database. Writes no read shows are "
+                     "reported as unverified, never as matched.")
+    elif dsn and db:
         settings["database"] = {"admin_dsn": dsn, "name": db}
         found = P.db_tables(dsn, db)
         tables = P.pick_tables(found, list(d.entities))

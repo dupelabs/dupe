@@ -54,6 +54,12 @@ def test_the_order_of_nested_items_is_not_state():
     reads = [{"kind": "list", "path": "/lists/{list}"}]
     seen = [ApiObserver(http_get(client(s), dict), reads).observe({"list1": "l"}).entities for s in (a, b)]
     assert seen[0] == seen[1]
+    # new items get different random IDs on the real app and on a copy: content, not ID, decides the order on both
+    real = {"lists": {"l": {"id": "l", "labels": [{"id": "f3", "name": "b"}, {"id": "a9", "name": "a"}]}}}
+    copy = {"lists": {"l": {"id": "l", "labels": [{"id": "07", "name": "b"}, {"id": "c1", "name": "a"}]}}}
+    names = [[x["name"] for x in ApiObserver(http_get(client(s), dict), reads).observe({"list1": "l"}).entities["api:/lists/{list}"][0]["labels"]]
+             for s in (real, copy)]
+    assert names == [["a", "b"], ["a", "b"]]
 
 
 def step(method, status, changes):
@@ -69,3 +75,82 @@ def test_three_verdicts_a_write_nobody_can_see_is_unverified_only_without_a_data
     assert verdict(real, same)[0] == "matched"                       # with a database, no change is a fact
     assert verdict(real, same, api_only=True)[:3:2] == ("unverified", [1])
     assert verdict(real, other, api_only=True)[0] == "differed"
+
+
+def test_an_api_only_app_file_has_reads_and_no_tables():
+    from pathlib import Path
+
+    from dupe.app import parse_app
+    from dupe.onboard.draft import api_reads, draft, write
+    from dupe.onboard.spec import Field, SpecOp
+    ops = [SpecOp("POST", "/api/foods", new_id="id", fields=(Field("name", "string", required=True),)),
+           SpecOp("GET", "/api/foods/{id}", params=("id",)), SpecOp("GET", "/api/tags"), SpecOp("GET", "/api/foods/empty"),
+           SpecOp("POST", "/api/units", new_id="id", fields=(Field("name", "string", required=True),)),
+           SpecOp("GET", "/api/units/{id}", params=("id",)), SpecOp("GET", "/api/units")]
+    d = draft(ops)
+    reads = api_reads(d, ops)
+    assert reads == [{"kind": "food", "path": "/api/foods/{food}"},   # no list: one read per known food
+                     {"kind": "unit", "path": "/api/units"},          # a list finds every unit
+                     {"kind": "tag", "path": "/api/tags"}]            # /api/foods/empty is not a list
+    text = write("shop", "1", d, {"http": {"base_url": "http://app", "ready": {"path": "/api/tags"}},
+                                  "observe": {"mode": "api", "reads": reads},
+                                  "auth.admin": {"token": "t", "header": "Authorization", "value": "Bearer {token}"}}, {}, [])
+    assert "[tables]" not in text
+    app = parse_app(text, Path("apps/shop"))
+    assert app.observe["mode"] == "api" and not app.database and not app.tables
+
+
+def test_an_api_only_reset_deletes_only_what_dupe_made_and_makes_the_seed_again(tmp_path):
+    import json
+
+    from dupe.adapters.http_app import HttpAppDriver
+    from dupe.app import parse_app
+    from dupe.contracts import Action
+    (tmp_path / "seeds").mkdir()
+    (tmp_path / "seeds" / "s1.plan.toml").write_text(
+        '[[steps]]\nmethod = "POST"\npath = "/api/foods"\nbody = { name = "salt" }\nbind = { food1 = "id" }\n')
+    app = parse_app("""name = "shop"
+version = "1"
+[http]
+base_url = "http://app"
+ready = { path = "/api/foods" }
+[observe]
+mode = "api"
+reads = [{ kind = "food", path = "/api/foods" }]
+[entities]
+food = []
+[[operations]]
+name = "create_food"
+method = "POST"
+path = "/api/foods"
+body = { name = "x" }
+actor = "anonymous"
+creates = { entity = "food", symbol = "food_new", path = "id" }
+[[operations]]
+name = "delete_food"
+method = "DELETE"
+path = "/api/foods/{food}"
+actor = "anonymous"
+""", tmp_path)
+    foods = {"old": {"id": "old", "name": "not ours"}}   # was in the account before Dupe came
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        if req.method == "POST":
+            new = {"id": f"f{len(foods)}", **json.loads(req.content)}
+            foods[new["id"]] = new
+            return httpx.Response(201, json=new)
+        if req.method == "DELETE":
+            return httpx.Response(200, json=foods.pop(req.url.path.rsplit("/", 1)[1])) if req.url.path.rsplit("/", 1)[1] in foods \
+                else httpx.Response(404, json={})
+        return httpx.Response(200, json=list(foods.values()))
+
+    d = HttpAppDriver(app)
+    d.http = httpx.Client(base_url="http://app", transport=httpx.MockTransport(handle))
+    d.reset("s1")
+    assert d.bindings == {"food1": "f1"} and set(foods) == {"old", "f1"}
+    d.call(Action(method="POST", path="/api/foods", body={"name": "pepper"}))          # a run makes one more
+    d.call(Action(method="DELETE", path="/api/foods/f1"))                               # and deletes the seed's
+    assert json.loads((tmp_path / ".created.json").read_text()) == [["food", "f1"], ["food", "f2"]]
+    d.reset("s1")
+    assert [f["name"] for f in foods.values()] == ["not ours", "salt"]                  # only Dupe's own were deleted
+    assert HttpAppDriver(app).created == [["food", d.bindings["food1"]]]               # the ledger outlives the driver

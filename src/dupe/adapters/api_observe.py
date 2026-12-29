@@ -20,6 +20,7 @@ works unchanged. What the reads cannot show stays invisible; comparisons must re
 
 from __future__ import annotations
 
+import json
 import re
 from typing import Any, Callable
 
@@ -49,15 +50,25 @@ def _items(answer: Any, where: str) -> list[Any]:
 
 
 def _unordered(v: Any, ignore: tuple[str, ...]) -> Any:
-    """Lists of things with IDs (a shopping list's items) sorted by ID: the order of an answer is not state, as rows in
+    """Lists of things with IDs (a shopping list's items) sorted by what they say: the order of an answer is not state, as rows in
     a database have none. Differences in order are the answer comparison's business, not the state's."""
     if isinstance(v, dict):
         return {k: _unordered(x, ignore) for k, x in v.items() if k not in ignore}
     if isinstance(v, list):
         items = [_unordered(x, ignore) for x in v]
         if items and all(isinstance(x, dict) and "id" in x for x in items):
-            items.sort(key=lambda x: str(x["id"]))
+            items.sort(key=lambda x: (json.dumps(_without_ids(x), sort_keys=True, default=str), str(x["id"])))
         return items
+    return v
+
+
+def _without_ids(v: Any) -> Any:
+    """What an item says apart from IDs. New things get different IDs on the real app and on a copy (random UUIDs), so
+    sorting by ID would put the same items in different orders; their content sorts them the same way on both."""
+    if isinstance(v, dict):
+        return {k: _without_ids(x) for k, x in v.items() if k != "id" and not k.endswith(("Id", "_id"))}
+    if isinstance(v, list):
+        return [_without_ids(x) for x in v]
     return v
 
 

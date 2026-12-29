@@ -40,3 +40,6 @@ experiments/*.log
 
 # Private exam stores of DupeBench: publishing them would give the answers away
 apps/*/seeds/x*
+
+# What Dupe made in an API-only app, so a reset can delete it again
+apps/*/.created.json

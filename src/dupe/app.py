@@ -176,7 +176,9 @@ def parse_app(text: str, root: Path) -> AppSpec:
         d = tomllib.loads(text)
         ids = d.get("ids", {})
         tables = {t: TableScope(tuple(v["columns"]), tuple(v.get("key", ("id",))), tuple(v.get("latest_version_of", ())))
-                  for t, v in d["tables"].items()}
+                  for t, v in d.get("tables", {}).items()}
+        if not d.get("database") and d.get("observe", {}).get("mode") != "api":
+            raise AppFileError(f"{root / 'app.toml'}: needs [database], or [observe] mode = \"api\" for an app whose database Dupe cannot read")
         ops: dict[str, Operation] = {}
         for o in d.get("operations", []):
             if o["name"] in ops:
@@ -185,7 +187,7 @@ def parse_app(text: str, root: Path) -> AppSpec:
             ops[o["name"]] = Operation(o["name"], method, o["path"], o.get("body", None if method == "GET" else {}),
                                        o.get("actor", "admin"), o.get("creates"), bool(ids.get("numbers_in_body", False)), frozenset(d.get("entities", {})),
                                        o.get("query"))
-        spec = AppSpec(name=d["name"], version=d["version"], root=root, http=d["http"], database=d["database"],
+        spec = AppSpec(name=d["name"], version=d["version"], root=root, http=d["http"], database=d.get("database", {}),
                        auth=d.get("auth", {}), ids=IdFormat(ids.get("pattern"), ids.get("style", "serial"), bool(ids.get("numbers_in_body", False))), tables=tables,
                        operations=ops, entities=d.get("entities", {}), values=d.get("values", {}),
                        error_type=d.get("errors", {}).get("type", "type"),
