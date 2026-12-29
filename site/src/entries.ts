@@ -6,7 +6,7 @@ export const X = 'https://x.com/Garvit1000';
 // The line above the header on every page. Set to null to take it down.
 export const ANNOUNCE: { tag: string; text: string; href: string; link: string } | null = {
   tag: 'New research',
-  text: 'Practice on an AI-built copy also helped on a second app, raising a small model from 189 to 235 of 291 test runs on the real Mealie.',
+  text: 'On a second app, all six models trained on AI-built copies beat the untrained model on the real Mealie; repairing the copy made no difference.',
   href: '/research/practice-on-mealie/',
   link: 'Read the post',
 };

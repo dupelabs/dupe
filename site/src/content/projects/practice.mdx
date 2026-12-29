@@ -1,6 +1,6 @@
 ---
 title: Practice
-summary: "We are testing whether an agent that practises on an AI-built copy of an app gets better at the real app. On both apps tried so far it did: from 126 to 161 of 237 test runs on Medusa, and from 189 to 235 of 291 on Mealie."
+summary: "We are testing whether an agent that practises on an AI-built copy of an app gets better at the real app. On both apps tried so far it did: from 126 to 161 of 237 test runs on Medusa, and on Mealie, where all six trained models beat the untrained one on the real app."
 searchTitle: "Does practice in a simulation improve AI agents?"
 kind: Experiment
 status: Results on two apps, December 2026
@@ -25,7 +25,7 @@ Our first plan kept four whole kinds of task out of practice, such as an order w
 
 We reported the first result on 25 December 2026. After practising on the AI-built copy, the model passed 161 of 237 test runs on the real shop, up from 126. Compared task by task, that is an improvement of 14.8 points (p = 0.019). In the first attempt, practice made the model worse at cancelling orders. We traced the problem to one request that the copy got wrong, repaired the copy from new recordings and practised again, and the loss went away. The [research post](/research/practice-on-a-copy/) tells the full story.
 
-On 28 December 2026 we reported the same experiment on a second app, Mealie, with the whole protocol written down before any training. Practice on an AI-built copy raised the score on the real app from 189 to 235 of 291 test runs, a gain of 15.8 points (p = 0.000002). Practice on the first copy, before it was repaired, gave 231, so in this first training run there was no clear difference between the two copies. Two more training runs per copy are under way. The [research post](/research/practice-on-mealie/) has the details.
+On 28 December 2026 we reported the same experiment on a second app, Mealie, with the whole protocol written down before any training. We trained three times on each of two copies, the first copy and a copy repaired for fidelity. All six trained models passed more test runs on the real app than the untrained model, which passed 189 of 291: pooled over the three training runs, practice gained 14.1 points on the first copy and 12.7 on the repaired one (p = 0.0001 each). The repaired copy trained no better than the first one, 1.4 points behind and within chance. The [research post](/research/practice-on-mealie/) has the details. Next we test fidelity directly, with a copy that has three realistic mistakes planted on purpose.
 
 ## What's next
 

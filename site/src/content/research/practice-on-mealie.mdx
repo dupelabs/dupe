@@ -1,8 +1,8 @@
 ---
 title: "Practice on a copy of Mealie carried over to the real app"
-summary: We trained a small model on AI-built copies of Mealie, a recipe app, and tested it on the real one. It passed 235 of 291 test runs, up from 189. A copy repaired for fidelity trained about as well as the first copy.
+summary: We trained a small model on AI-built copies of Mealie, a recipe app, three times for each copy, and tested it on the real app. Every trained model did better than the untrained one. A copy repaired for fidelity trained no better than the first copy.
 searchTitle: "Practice on an AI-built copy transfers to a second app"
-searchSummary: "A 4B model practised on an AI-built copy of Mealie and gained 15.8 points on the real app. A first and a repaired copy trained about equally well."
+searchSummary: "Over three training runs per copy, practice on an AI-built copy of Mealie raised a 4B model's real-app score by 13 to 14 points. Repairing it did not help."
 date: 2026-12-28
 kind: Research
 area: learning
@@ -12,9 +12,11 @@ tone: stone
 import Bars from '../../components/Bars.astro';
 import Note from '../../components/Note.astro';
 
+*Updated 29 December 2026 with all three training runs per copy, as the protocol set out. The first version of this post reported one training run per copy.*
+
 Three days ago we reported that a small model trained on an AI-built copy of the [Medusa shop](/research/practice-on-a-copy/) got better at the real shop. A single result on a single app does not tell us much, so we ran the experiment again on a second app, Mealie, an open-source recipe manager. This time we also asked a second question: whether a more faithful copy makes for better practice.
 
-The first answer is the same as on Medusa. After practising on a copy of Mealie, the model passed 235 of the 291 test runs on the real app, up from 189. The second answer, for now, is no clear difference. A copy that we had repaired to agree more closely with the real app trained the model about as well as the copy we started with. Below we describe how we ran the experiment, what we found, and what it leaves open.
+The first answer is the same as on Medusa. We trained the model three times on each of two copies of Mealie, and all six trained models passed more test runs on the real app than the untrained model, which passed 189 of 291. Over the three training runs, practice gained 14.1 percentage points on the first copy and 12.7 on the repaired one. The second answer is no. A copy that we had repaired to agree more closely with the real app trained the model no better than the copy we started with: pooled over the three training runs it was 1.4 points behind, well within chance. Below we describe how we ran the experiment, what we found, and what it leaves open.
 
 ## The experimental setup
 
@@ -26,48 +28,53 @@ The tasks come from recordings of Mealie itself. The `dupe tasks` command turns 
 
 We compared two copies. The first is the copy Claude Code wrote from recordings. The second is the same copy after a repair. We had run the model on the first copy, replayed each of its runs on the real app, and found 17 runs where the two disagreed, mostly requests with malformed input that the real app refuses and the first copy accepted. Claude Code repaired the copy from those runs, and the repaired copy agreed with the real app on all 106 replayed runs.
 
-For each copy, the model practised in two rounds: it attempted every practice task several times and was fine-tuned (with LoRA) on its own successful attempts. Everything about training was identical for the two copies. We then tested the untrained model and both trained models on the real Mealie, three tries per test task, and let the real app's database decide whether each run succeeded.
+For each copy, the model practised in two rounds: it attempted every practice task several times and was fine-tuned (with LoRA) on its own successful attempts. Everything about training was identical for the two copies, and we trained three times on each, with seeds 0, 1 and 2, because a single training run can be lucky or unlucky. We then tested the untrained model and all six trained models on the real Mealie, three tries per test task, and let the real app's database decide whether each run succeeded.<Note n="1">Two of the six training runs stopped at their first step because of an installation error and were run again from the start; the error could not change a score, and the protocol log records it. All real-app tests ran from the same frozen commit.</Note>
 
 ## Practice carried over to the real app
 
 <Bars label="Test runs passed on the real Mealie, out of 291" steps={false} groups={[
-  { name: "", bars: [["No practice","189/291"],["Practised on the first copy","231/291"],["Practised on the repaired copy","235/291"]] },
+  { name: "No practice", bars: [["Untrained","189/291"]] },
+  { name: "Practised on the first copy", bars: [["Seed 0","231/291"],["Seed 1","223/291"],["Seed 2","236/291"]] },
+  { name: "Practised on the repaired copy", bars: [["Seed 0","235/291"],["Seed 1","227/291"],["Seed 2","216/291"]] },
 ]}>
-  Test runs passed on the real Mealie by the untrained model and by the model after practice on each copy: 97 tasks it never practised on, three tries each.
+  Test runs passed on the real Mealie by the untrained model and by each of the six trained models: 97 tasks they never practised on, three tries each.
 </Bars>
 
-Practice on the repaired copy raised the pass rate on the real app from 65% to 81%. Compared task by task with the untrained model, 32 tasks improved, 4 got worse and 61 were unchanged, a gain of 15.8 percentage points.<Note n="1">95% bootstrap interval 8.2 to 22.3 points. Sign test p = 0.000002; paired permutation test p = 0.0001, the smallest value 10,000 permutations can show.</Note> Practice on the first copy gave a gain of 14.4 points.<Note n="2">29 tasks improved and 6 got worse. 95% interval 6.9 to 21.0 points; sign test p = 0.0001.</Note> The trained model also became more direct, using 1.5 requests per task on average instead of 2.2.
+Every one of the six trained models did better than the untrained model, and each gain on its own is unlikely to be chance. On the first copy the three training runs gained 14.4, 11.7 and 16.2 points; on the repaired copy 15.8, 13.1 and 9.3 points.<Note n="2">Sign tests against the untrained model, by seed: first copy p = 0.0001, 0.0003 and 0.000004; repaired copy p = 0.000002, 0.01 and 0.006.</Note>
 
-The copy turned out to be a good guide to the real app. The model trained on the repaired copy passed 242 of the 291 runs when tested on that copy and 235 when tested on the real Mealie.
+To combine the three training runs, we scored each task out of nine (three training runs, three tries each) and compared it with three times the untrained model's score. Practice on the first copy gained 14.1 points, with 35 tasks better and 7 worse; practice on the repaired copy gained 12.7 points, with 34 tasks better and 14 worse.<Note n="3">First copy: 95% bootstrap interval 7.8 to 19.7 points, paired permutation test p = 0.0001, the smallest value 10,000 permutations can show. Repaired copy: 5.7 to 18.7 points, p = 0.0001.</Note> The trained models also became more direct: at seed 0 they used 1.5 requests per task on average instead of 2.2.
+
+The copy was a good guide to the real app. At seed 0, the model trained on the repaired copy passed 242 of the 291 runs when tested on that copy and 235 when tested on the real Mealie.
 
 ## A more faithful copy did not clearly help
 
-The model trained on the repaired copy passed four more test runs than the one trained on the first copy, 235 against 231. Task by task, 10 tasks were better and 5 were worse. That difference of 1.4 points is well within what chance alone would produce.<Note n="3">95% interval −2.7 to 5.2 points; sign test p = 0.30; permutation p = 0.61.</Note>
+Pooled over the three training runs, models trained on the repaired copy passed 678 of 873 test runs and models trained on the first copy 690: the repaired copy was 1.4 points behind, with 15 tasks better and 21 worse, a difference that chance explains easily.<Note n="4">95% bootstrap interval −4.0 to 0.9 points; sign test p = 0.41; permutation p = 0.32.</Note> By training run the picture is mixed. At seeds 0 and 1 the repaired copy was 1.4 points ahead, neither difference significant. At seed 2 it was 6.9 points behind, 216 runs against 236, which on its own would count as significant.<Note n="5">Seed 2, repaired against first: 4 tasks better, 22 worse; sign test p = 0.0005. Pooled with the other two seeds, this is the kind of difference that one training run can produce.</Note> A swing that large between training runs is the reason the protocol asked for three.
 
-The table below breaks the results down by kind of task. The one kind where the two copies clearly differed was creating a unit, which the model got right 17 times out of 18 after practising on the repaired copy and 13 times after practising on the first. That is the kind of difference we would expect the repair to make, but a single kind of task is not enough to establish an effect.
+The table below gives the share of test runs passed for each kind of task, over all three training runs. The two copies trained the model to almost the same level on almost every kind. The largest gap in the repaired copy's favour is creating a unit (76% against 67%), the kind of difference the repair could explain; the largest gap the other way is updating a unit (15% against 26%).
 
-| Kind of task (runs) | No practice | First copy | Repaired copy |
+| Kind of task (runs per model) | No practice | First copy | Repaired copy |
 |---|---:|---:|---:|
-| Create a food (18) | 8 | 17 | 17 |
-| Create a unit (18) | 7 | 13 | 17 |
-| Delete a shopping list item (18) | 11 | 17 | 17 |
-| Delete a shopping list (18) | 13 | 18 | 18 |
-| Delete a unit (18) | 13 | 18 | 18 |
-| Update a food (18) | 0 | 6 | 5 |
-| Update a unit (18) | 0 | 3 | 2 |
-| Update a label (9) | 7 | 9 | 9 |
-| Delete a label (18) | 9 | 9 | 10 |
-| Update a shopping list item (18) | 9 | 9 | 9 |
-| Create a shopping list item (18) | 12 | 12 | 12 |
-| Seven other kinds (102) | 100 | 100 | 101 |
+| Create a food (18) | 44% | 94% | 89% |
+| Create a unit (18) | 39% | 67% | 76% |
+| Delete a shopping list item (18) | 61% | 96% | 96% |
+| Delete a shopping list (18) | 72% | 94% | 98% |
+| Delete a unit (18) | 72% | 93% | 96% |
+| Update a food (18) | 0% | 20% | 22% |
+| Update a unit (18) | 0% | 26% | 15% |
+| Update a label (9) | 78% | 100% | 100% |
+| Delete a label (18) | 50% | 57% | 54% |
+| Update a shopping list item (18) | 50% | 50% | 48% |
+| Create a shopping list item (18) | 67% | 72% | 65% |
+| Create a shopping list (18) | 94% | 100% | 93% |
+| Six other kinds (84) | 99% | 98% | 97% |
 
-We think the reason is in what the repair changed. It mostly changed how the copy answers malformed input, and a model that is trying to complete a task rarely sends malformed input, so the two copies gave it nearly the same practice. On Medusa the gap was of a different sort: the copy ignored an amount that the model sent deliberately, and practising against that taught the model a habit that cost it an entire skill on the real shop. Our working hypothesis is that fidelity matters most where a copy is wrong about things agents actually do. We have not yet tested that hypothesis directly.
+We think the reason is in what the repair changed. It mostly changed how the copy answers malformed input, and a model that is trying to complete a task rarely sends malformed input, so the two copies gave it nearly the same practice. On Medusa the gap was of a different sort: the copy ignored an amount that the model sent deliberately, and practising against that taught the model a habit that cost it an entire skill on the real shop. Our working hypothesis is that fidelity matters most where a copy is wrong about things agents actually do. We are now testing it directly: a copy with three such mistakes planted on purpose, trained on and tested the same way, under a protocol we fixed before any training.
 
 ## Limitations
 
-Each copy was used for a single training run so far. Training involves random choices, so part of any difference between the two trained models is chance, and the statistics above count tasks rather than training runs. Two further training runs per copy are under way, as set out in the protocol, and we will add their results to this post.
+Three training runs per copy show how much a single run can vary, by as much as 7 points on the real app between seeds of the same copy, but three runs are still few. The pooled statistics treat tasks as the unit; they do not model the variation between training runs separately.
 
-The test tasks were never practised, but every kind of task in the test also appeared in practice. Whole new kinds of task are harder, and this experiment does not measure them. Updating a food or a unit remained difficult for every model, with at most 6 successes out of 18, and we have not yet looked into why. Finally, both Mealie and Medusa are small apps, and we have tested only one model, so these results say nothing yet about larger models or larger applications.
+The test tasks were never practised, but every kind of task in the test also appeared in practice. Whole new kinds of task are harder, and this experiment does not measure them. Updating a food or a unit remained difficult for every model, at 26% or less, and we have not yet looked into why. Finally, both Mealie and Medusa are small apps, and we have tested only one model, so these results say nothing yet about larger models or larger applications.
 
 ## Reproducing the results
 
