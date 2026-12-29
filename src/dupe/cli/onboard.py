@@ -10,7 +10,8 @@ import typer
 from dupe.cli.root import app
 
 
-def _login(url: str, path: str, body: str, token_path: str, form: bool = False) -> str:
+def _login(url: str, path: str, body: str, token_path: str, form: bool = False) -> tuple[str, str]:
+    """(the token, where it is in the answer): the given path, or the first field that looks like a token."""
     import httpx
 
     from dupe.symbols import dig
@@ -19,7 +20,31 @@ def _login(url: str, path: str, body: str, token_path: str, form: bool = False) 
     r = httpx.post(url.rstrip("/") + path, **({"data": sent} if form else {"json": sent}), timeout=30)
     if r.status_code >= 400:
         raise typer.BadParameter(f"login at {path} answered {r.status_code}: {r.text[:200]}")
-    return str(dig(r.json(), token_path))
+    answer = r.json()
+    try:
+        return str(dig(answer, token_path)), token_path
+    except (KeyError, IndexError, TypeError, ValueError):
+        found = _find_token(answer)
+        if found:
+            typer.echo(f"  the login's token is at {found[0]}; using that (--token-path {found[0]})")
+            return found[1], found[0]
+        keys = list(answer) if isinstance(answer, dict) else type(answer).__name__
+        raise typer.BadParameter(f"the login answered without {token_path!r}; its keys are {keys}. "
+                                 "Give --token-path as a dotted path, such as data.access_token") from None
+
+
+def _find_token(v: object, path: str = "") -> tuple[str, str] | None:
+    """The first field that looks like a login token, at most two levels in: token, access_token, jwt, accessToken."""
+    if isinstance(v, dict) and path.count(".") < 2:
+        for k, x in v.items():
+            here = f"{path}.{k}" if path else str(k)
+            if isinstance(x, str) and re.fullmatch(r"(access_?)?token|jwt|bearer|auth_?token", str(k), re.I):
+                return here, x
+        for k, x in v.items():
+            found = _find_token(x, f"{path}.{k}" if path else str(k))
+            if found:
+                return found
+    return None
 
 
 @app.command("init", rich_help_panel="Set up an app")
@@ -50,7 +75,13 @@ def init(name: str,
     target = apps_dir() / name / "app.toml"
     if target.exists() and not force:
         raise typer.BadParameter(f"{target} exists; add --force to replace it")
-    s = parse(load(spec))
+    login_headers: dict[str, str] = {}  # some apps describe more to a logged-in user (Directus: your own collections)
+    if login_path:
+        got, token_path = _login(url, login_path, login_body or "{}", token_path, login_form)
+        login_headers = {header: value.replace("{token}", got)}
+    elif token:
+        login_headers = {header: value.replace("{token}", token)}
+    s = parse(load(spec, login_headers or None))
     ops = D.select(s, include, exclude)
     if not ops:
         raise typer.BadParameter("no operation is left after --include and --exclude")
@@ -65,7 +96,7 @@ def init(name: str,
         sent = json.loads(login_body or "{}")
         settings["auth.admin"] = {"request": {"method": "POST", "path": login_path, ("form" if login_form else "body"): sent},
                                   "token": token_path, "header": header, "value": value, "after_reset": True}
-        auth = {header: value.replace("{token}", _login(url, login_path, login_body or "{}", token_path, login_form))}
+        auth = login_headers  # logged in once, above
     elif token_env:
         import os
         if not os.environ.get(token_env):

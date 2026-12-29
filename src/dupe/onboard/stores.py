@@ -310,6 +310,7 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
 
 def watched(found: dict[str, dict[str, Any]], changed: set[str], restless: dict[str, set[str]]) -> dict[str, dict[str, Any]]:
     """The tables to watch: those some operation changed, without columns that change by themselves."""
-    return {t: table_entry(found[t], restless.get(t, set())) for t in sorted(changed)}
+    logs = re.compile(r"audit|logentry|(^|_)activity$|(^|_)revisions?$|(^|_)logs?$", re.I)  # every request writes there
+    return {t: table_entry(found[t], restless.get(t, set())) for t in sorted(changed) if not logs.search(t)}
 
 

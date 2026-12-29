@@ -291,3 +291,25 @@ def test_required_query_parameters_counts_and_dates_that_open_now():
     assert op.placeholders == ["tags"] and op.action({"tags": "a"}).params == {"tags[]": ["a"]}
     assert values_for(Field("maxVisits", "number"))[0] == 1
     assert values_for(Field("validSince", "string"))[0] < values_for(Field("validUntil", "string"))[0]
+
+
+def test_nested_login_tokens_one_or_many_bodies_bare_server_urls_and_bulk_requests():
+    from dupe.cli.onboard import _find_token
+    assert _find_token({"data": {"access_token": "t", "expires": 900}}) == ("data.access_token", "t")
+    assert _find_token({"data": {"user": 1}}) is None
+    item = {"type": "object", "properties": {"id": {"type": "integer"}, "name": {"type": "string"}}, "required": ["name"]}
+    one_or_many = {"oneOf": [{"type": "array", "items": item}, item]}
+    doc = {"openapi": "3.0.0", "servers": [{"url": "127.0.0.1:8500"}], "paths": {
+        "/items/authors": {
+            "post": {"requestBody": {"content": {"application/json": {"schema": one_or_many}}},
+                     "responses": {"200": {"content": {"application/json": {"schema": {
+                         "type": "object", "properties": {"data": one_or_many}}}}}}},
+            "patch": {"requestBody": {"content": {"application/json": {"schema": one_or_many}}}, "responses": {"200": {}}}},
+        "/items/authors/{id}": {"get": {"parameters": [{"name": "id", "in": "path", "schema": {"type": "integer"}}],
+                                        "responses": {"200": {}}}}}}
+    s = parse(doc)
+    assert {op.path for op in s.ops} == {"/items/authors", "/items/authors/{id}"}  # the bare server URL is not a prefix
+    d = draft(s.ops)
+    create = next(o for o in d.operations if o["method"] == "POST")
+    assert create["body"] == {"name": "{name}"} and create["creates"]["path"] == "data.id"
+    assert not any(o["method"] == "PATCH" for o in d.operations)  # a bulk update is left out

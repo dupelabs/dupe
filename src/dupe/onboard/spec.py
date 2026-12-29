@@ -57,12 +57,12 @@ class Spec:
     ops: list[SpecOp] = field(default_factory=list)
 
 
-def load(source: str) -> dict[str, Any]:
-    """A description from a file or a URL."""
+def load(source: str, headers: dict[str, str] | None = None) -> dict[str, Any]:
+    """A description from a file or a URL; `headers` carry the login, for apps that describe more to a logged-in user."""
     if re.match(r"https?://", source):
         import httpx
 
-        text = httpx.get(source, timeout=30, follow_redirects=True).raise_for_status().text
+        text = httpx.get(source, headers=headers, timeout=30, follow_redirects=True).raise_for_status().text
     else:
         text = Path(source).read_text(encoding="utf-8")
     try:
@@ -112,6 +112,9 @@ class _Refs:
         for key in ("oneOf", "anyOf"):
             if key in s and s[key]:  # the first option that is not "null": [{"type": "string"}, {"type": "null"}] is a string
                 options = [o for o in s[key] if not (isinstance(o, dict) and o.get("type") == "null")] or s[key]
+                # one item or a list of them (Directus): the object is what a single create sends and answers
+                options.sort(key=lambda o: 0 if isinstance(o, dict) and (self.schema(o, seen).get("type") == "object"
+                                                                          or "properties" in self.schema(o, seen)) else 1)
                 return {**self.schema(options[0], seen), **{k: v for k, v in s.items() if k not in (key, "type")}}
         return s
 
@@ -208,7 +211,7 @@ def parse(doc: dict[str, Any]) -> Spec:
     v3 = "openapi" in doc
     if v3:
         servers = doc.get("servers") or [{}]
-        base = re.sub(r"^[^/]*://[^/]*", "", servers[0].get("url", "")).rstrip("/")  # also {scheme}://{host}
+        base = re.sub(r"^(?:[^/]*://)?[^/]*", "", servers[0].get("url", "")).rstrip("/")  # also {scheme}://{host} and 127.0.0.1:8500
     else:
         base = (doc.get("basePath") or "").rstrip("/")
     info = doc.get("info", {})

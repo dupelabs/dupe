@@ -273,6 +273,10 @@ def draft(ops: list[SpecOp], strip: str = "") -> Draft:
         if not op.json_body:
             d.skipped.append(f"{op.method} {op.path}: the body is a form or a file, not JSON")
             continue
+        if op.method in ("PATCH", "DELETE") and not op.path.rstrip("/").endswith("}") and any(
+                o.path.startswith(op.path.rstrip("/") + "/{") for o in ops):
+            d.skipped.append(f"{op.method} {op.path}: changes many at once; the requests for one item cover it")
+            continue
         if op.method == "GET" and not op.path.rstrip("/").endswith("}") and any(  # a list, and one of its items can be read
                 o.method == "GET" and o.path.rstrip("/").endswith("}") and
                 o.path.rstrip("/").split("/")[-2] == op.path.rstrip("/").split("/")[-1] for o in ops):
