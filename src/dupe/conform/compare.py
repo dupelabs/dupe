@@ -8,7 +8,7 @@ and later mismatches are mostly knock-on effects. Each divergence gets a signatu
 from __future__ import annotations
 
 from dataclasses import dataclass
-from typing import Any
+from typing import Any, Callable
 
 
 @dataclass(frozen=True)
@@ -66,13 +66,15 @@ def hidden_steps(real_fx: dict[str, Any]) -> list[int]:
             if s.get("action", {}).get("method", "GET") != "GET" and 200 <= s["status"] < 300 and not s["changes"]]
 
 
-def verdict(real_fx: dict[str, Any], replica_fx: dict[str, Any], api_only: bool = False) -> tuple[str, Divergence | None, list[int]]:
+def verdict(real_fx: dict[str, Any], replica_fx: dict[str, Any], api_only: bool = False,
+            covered: Callable[[dict[str, Any]], bool] | None = None) -> tuple[str, Divergence | None, list[int]]:
     """"matched", "differed" or "unverified", the first divergence, and the steps that could not be checked.
 
     With api_only, a sequence with no divergence is "unverified" when one of its writes showed no change in any read: the
-    copy may be wrong there, and nobody can tell. Unverified is never counted as matched (docs/API-ONLY.md)."""
+    copy may be wrong there, and nobody can tell. Unverified is never counted as matched (docs/API-ONLY.md).
+    `covered` (api_observe.covers) clears the writes the reads would have shown a change for: they changed nothing."""
     div = first_divergence(real_fx, replica_fx)
-    hidden = hidden_steps(real_fx) if api_only else []
+    hidden = [i for i in hidden_steps(real_fx) if not (covered and covered(real_fx["steps"][i]["action"]))] if api_only else []
     if div is not None:
         return "differed", div, [i for i in hidden if i < div.step]
     return ("unverified" if hidden else "matched"), None, hidden

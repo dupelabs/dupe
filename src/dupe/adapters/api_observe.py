@@ -103,9 +103,24 @@ def copy_get(replica: Any) -> Get:
     return get
 
 
+def covers(reads: list[dict[str, Any]], fields: dict[str, set[str]], action: dict[str, Any]) -> bool:
+    """Would the reads show what this write could change? Yes when a read covers the kind it writes to (its path, or the
+    path the request is sent to, without the last {id}) and every field it sends is one that read shows. A write that is
+    covered and showed no change changed nothing; one that sends a field no read shows may have changed it unseen."""
+    path = action.get("path", "")
+    body = action.get("body")
+    sent = set().union(*[x.keys() for x in (body if isinstance(body, list) else [body]) if isinstance(x, dict)]) if body else set()
+    for read in reads:
+        base = PLACEHOLDER.sub("", read["path"]).rstrip("/")
+        if (path == base or path.startswith(base + "/")) and sent <= fields.get(read["path"], set()):
+            return True
+    return False
+
+
 class ApiObserver:
     def __init__(self, get: Get, reads: list[dict[str, Any]], ignore: tuple[str, ...] = ()):
         self.get, self.reads, self.ignore = get, reads, ignore
+        self.fields: dict[str, set[str]] = {}  # read path -> every field its answers have shown (see covers)
 
     def observe(self, bindings: dict[str, str]) -> Observation:
         entities: dict[str, list[dict[str, Any]]] = {}
@@ -132,7 +147,9 @@ class ApiObserver:
                 if status >= 400 or answer is None:
                     complete = False
                     continue
-                rows += [_row(item, self.ignore, key) for item in _items(answer, read.get("items", ""))]
+                found = [_row(item, self.ignore, key) for item in _items(answer, read.get("items", ""))]
+                self.fields.setdefault(read["path"], set()).update(k for row in found for k in row)
+                rows += found
             rows.sort(key=lambda row: str(row.get("id", "")))
             entities[table] = rows
         return Observation(entities=entities, complete=complete)

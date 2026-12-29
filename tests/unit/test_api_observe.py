@@ -162,3 +162,18 @@ def test_items_that_differ_only_by_id_are_ordered_by_their_names_once_named():
     copy = [{"id": "<id:5>", "note": "", "checked": True}, {"id": "<id:7>", "note": "", "checked": True}]
     assert _by_name({"items": real}) == _by_name({"items": copy})
     assert _by_name([1, {"a": [3, 2]}]) == [1, {"a": [3, 2]}]     # lists of plain values keep their order
+
+
+def test_a_write_that_changed_nothing_is_checked_only_if_the_reads_show_every_field_it_sends():
+    from dupe.adapters.api_observe import covers
+    reads = [{"kind": "item", "path": "/items/{item}"}, {"kind": "food", "path": "/foods"}]
+    fields = {"/items/{item}": {"id", "note", "checked"}, "/foods": {"id", "name"}}
+    assert covers(reads, fields, {"path": "/items/x1", "body": {"note": "a", "checked": True}})
+    assert covers(reads, fields, {"path": "/items", "body": [{"note": "a"}]})               # a bulk body
+    assert covers(reads, fields, {"path": "/foods/f1", "body": {}})                          # a delete
+    assert not covers(reads, fields, {"path": "/items/x1", "body": {"note": "a", "secret": 1}})  # a field nobody reads
+    assert not covers(reads, fields, {"path": "/units/u1", "body": {"name": "g"}})         # a kind nobody reads
+    real = {"steps": [{"label": "x", "action": {"method": "PUT", "path": "/items/x1", "body": {"note": "a"}}, "status": 200,
+                       "error_type": None, "error_message": None, "changes": []}]}
+    assert verdict(real, real, api_only=True)[0] == "unverified"
+    assert verdict(real, real, api_only=True, covered=lambda a: covers(reads, fields, a))[0] == "matched"
