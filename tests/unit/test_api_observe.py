@@ -154,3 +154,11 @@ actor = "anonymous"
     d.reset("s1")
     assert [f["name"] for f in foods.values()] == ["not ours", "salt"]                  # only Dupe's own were deleted
     assert HttpAppDriver(app).created == [["food", d.bindings["food1"]]]               # the ledger outlives the driver
+
+
+def test_items_that_differ_only_by_id_are_ordered_by_their_names_once_named():
+    from dupe.traces.fixture import _by_name
+    real = [{"id": "<id:7>", "note": "", "checked": True}, {"id": "<id:5>", "note": "", "checked": True}]
+    copy = [{"id": "<id:5>", "note": "", "checked": True}, {"id": "<id:7>", "note": "", "checked": True}]
+    assert _by_name({"items": real}) == _by_name({"items": copy})
+    assert _by_name([1, {"a": [3, 2]}]) == [1, {"a": [3, 2]}]     # lists of plain values keep their order

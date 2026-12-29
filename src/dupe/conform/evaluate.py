@@ -20,7 +20,7 @@ GOLDEN_DIR = Path("tests/golden/medusa")
 def app_fixture(t: Trace) -> dict[str, Any]:
     """A trace's fixture, using the tables and ID format of the app it was recorded on."""
     app = load_app(t.app)
-    return fixture_from_trace(t, app.tables, app.ids, lambda body: app.error_of(body)[1])
+    return fixture_from_trace(t, app.tables, app.ids, lambda body: app.error_of(body)[1], unordered=app.observe.get("mode") == "api")
 
 
 Case = tuple[str, dict[str, Any], list[Action]]  # (sequence id, real fixture, actions)

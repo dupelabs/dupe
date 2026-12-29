@@ -17,8 +17,11 @@ from dupe.traces.canonical import DEFAULT_IDS, Canonicalizer, IdFormat, seed_lab
 
 
 def fixture_from_trace(trace: Trace, scope: dict[str, TableScope], ids: IdFormat = DEFAULT_IDS,
-                       error_text: Callable[[Any], Any] | None = None) -> dict[str, Any]:
-    """`error_text` reads the message out of a failed response; by default its "message" field."""
+                       error_text: Callable[[Any], Any] | None = None, unordered: bool = False) -> dict[str, Any]:
+    """`error_text` reads the message out of a failed response; by default its "message" field.
+    `unordered` (API-only apps): lists of things with IDs inside a value are put in order once their IDs have names, so two
+    items that differ only by ID (random on the real app) come out in the same order on both sides. A database row's lists
+    keep their order: there it can be state."""
     # Seed-state IDs are named by structural role, so fixtures stay valid across fresh boots of the app;
     # IDs created during the trace are numbered by first appearance.
     start = trace.start or (trace.steps[0].before if trace.steps else None)
@@ -46,12 +49,23 @@ def fixture_from_trace(trace: Trace, scope: dict[str, TableScope], ids: IdFormat
             "error_message": c.canon(err),
             "changes": [
                 {"table": ch.table, "kind": ch.kind, "key": c.canon(list(ch.key)),
-                 "fields": {f: c.canon(list(v)) for f, v in ch.fields.items()}}
+                 "fields": {f: _by_name(c.canon(list(v))) if unordered else c.canon(list(v)) for f, v in ch.fields.items()}}
                 for ch in changes
             ],
         })
     return {"app": trace.app, "app_version": trace.app_version, "seed_id": trace.seed_id,
             "sequence_id": trace.sequence_id, "steps": steps}
+
+
+def _by_name(v: Any) -> Any:
+    if isinstance(v, dict):
+        return {k: _by_name(x) for k, x in v.items()}
+    if isinstance(v, list):
+        items = [_by_name(x) for x in v]
+        if items and all(isinstance(x, dict) and "id" in x for x in items):
+            items.sort(key=lambda x: json.dumps(x, sort_keys=True, default=str))
+        return items
+    return v
 
 
 def compare_fixtures(expected: dict[str, Any], actual: dict[str, Any]) -> list[str]:
