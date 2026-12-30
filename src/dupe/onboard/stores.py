@@ -194,6 +194,18 @@ def existing_ids(d: HttpAppDriver, all_tables: list[str], log: Log) -> dict[str,
     d.restore(base_name(app.name))
     make = creators(app)
     comes_with = {x for o in app.operations.values() if o.creates for x in o.creates.get("also", {})}
+    if d.db is None:  # API-only: the IDs the app's own lists show
+        seen = d.observe().entities
+        reads = {r.get("kind"): f"api:{r['path']}" for r in app.observe.get("reads", []) if "{" not in r["path"]}
+        for kind in app.entities:
+            rows = [str(r["id"]) for r in seen.get(reads.get(kind, ""), []) if isinstance(r, dict) and "id" in r][:3]
+            if rows:
+                out[kind] = rows
+            elif kind not in make and kind not in comes_with:
+                log(f"  {kind}: no operation creates one and no read lists them; operations with {{{kind}}} will fail")
+            if kind not in make and rows:
+                log(f"  {kind}: {len(rows)} from the app's list as it is now")
+        return out
     for kind in app.entities:
         table = _table_of(kind, all_tables)
         if not table:
@@ -219,11 +231,16 @@ def all_rows(d: HttpAppDriver, tables: list[str]) -> dict[str, list[str]]:
         v = normalize(v)
         if isinstance(v, str) and (ISO_TS_PATTERN.match(v) or d.app.ids.full.match(v)):
             return "<made by the app>"
+        if d.db is None and isinstance(v, dict):  # API-only: an answer nests other things (the food of an item), whose IDs are new
+            return {k: plain(x) for k, x in v.items()}  # after every reset, as the reset makes them again
+        if d.db is None and isinstance(v, list):
+            return [plain(x) for x in v]
         return v
 
     out = {}
+    seen = d.observe().entities if d.db is None else {}  # API-only: rows as the reads show them
     for t in tables:
-        rows = d.db.query(f'SELECT * FROM "{t}"')
+        rows = seen.get(t, []) if d.db is None else d.db.query(f'SELECT * FROM "{t}"')
         out[t] = sorted(json.dumps({k: plain(v) for k, v in r.items()}, sort_keys=True, default=str) for r in rows)
     return out
 

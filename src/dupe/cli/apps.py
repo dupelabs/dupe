@@ -41,7 +41,7 @@ def app_base(name: str, force: bool = typer.Option(False, help="Replace an exist
     from dupe.adapters.seeding import save_base
     from dupe.app import load_app
 
-    typer.echo(f"saved {save_base(HttpAppDriver(load_app(name)), force)}")
+    typer.echo(f"saved {save_base(HttpAppDriver(load_app(name)), force)}")  # API-only: it says what it did instead
 
 
 @app.command("seed-build", rich_help_panel="Set up an app")

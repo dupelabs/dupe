@@ -144,11 +144,18 @@ def id_style(admin_dsn: str, db: str, tables: dict[str, dict[str, Any]]) -> dict
         for name, t in list(tables.items())[:12]:
             if "id" in t["types"]:
                 samples += [str(r[0]) for r in c.execute(f'SELECT "id" FROM "{name}" LIMIT 5').fetchall()]
+    return style_of_ids(samples, have_tables=bool(types))
+
+
+def style_of_ids(samples: list[str], have_tables: bool = False) -> dict[str, Any]:
+    """The [ids] table from IDs seen in rows or in the app's own answers (an app without a database)."""
     if samples and all(re.fullmatch(UUID, s) for s in samples):
         return {"style": "uuid", "pattern": UUID}
     if samples and all(re.fullmatch(ULID, s) for s in samples):
         return {"style": "ulid", "pattern": ULID}
-    if not types and not samples:  # no table to look at: plain numbers are the most common
+    if samples and all(s.isdigit() for s in samples):
+        return {"style": "serial", "numbers_in_body": True}
+    if not have_tables and not samples:  # nothing to look at: plain numbers are the most common
         return {"style": "serial", "numbers_in_body": True, "# GUESS": "no rows to look at; check the form of this app's IDs"}
     return {"style": "uuid", "pattern": UUID, "# GUESS": "no rows to look at; check the form of this app's IDs"}
 

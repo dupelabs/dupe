@@ -71,6 +71,8 @@ def stores_of(app: AppSpec) -> list[str]:
 
 def check_local(app: AppSpec) -> None:
     """Recording replaces the app's database again and again: only ever do that to a test copy."""
+    if not app.database:  # API-only: recording never wipes anything, it deletes only what Dupe made itself
+        return
     for what in (app.setting("URL", app.http["base_url"]), app.setting("PG", app.database["admin_dsn"])):
         host = urlsplit(what).hostname
         if host not in HERE:

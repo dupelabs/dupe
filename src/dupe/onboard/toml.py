@@ -51,7 +51,8 @@ def set_ignored(text: str, fields: set[str]) -> str:
         lines = [x for x in block.split("\n") if not x.startswith("ignore")]
         lines.insert(1, line)
         return text[:start] + "\n".join(lines) + (text[end:] if end >= 0 else "")
-    at = text.index("[tables]")
+    # before [tables]; an API-only app file has none, so before [entities], or at the end
+    at = next((i for i in (text.find("\n[tables]"), text.find("\n[entities]")) if i >= 0), len(text) - 1) + 1
     return text[:at] + f"[responses]\n{line}\n\n" + text[at:]
 
 

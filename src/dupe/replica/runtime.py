@@ -117,6 +117,9 @@ class Replica:
         self.on_reset(templates)
 
     def observe(self) -> Observation:
+        if self.app.observe.get("mode") == "api":  # API-only: the copy is seen through the same GET requests as the real app
+            from dupe.adapters.api_observe import ApiObserver, copy_get
+            return ApiObserver(copy_get(self), self.app.observe.get("reads", []), self.app.ignore_fields).observe(self.bindings)
         return Observation(entities=copy_plain(self.state))
 
     def settle(self, timeout_s: float = 0.0) -> None:

@@ -78,7 +78,8 @@ def build(name: str, run: Path = typer.Option(None, help="Folder for this build;
         if s.step == "record":
             if loop.to_record() and not wipe_remote:
                 check_local(loop.app)
-            with HttpAppDriver(loop.app).db.alone() if loop.to_record() else nullcontext():
+            db = HttpAppDriver(loop.app).db
+            with db.alone() if loop.to_record() and db is not None else nullcontext():  # API-only: no database to lock
                 loop.record(lambda *a: _record(name, *a))
         while s.step == "write":
             if model:

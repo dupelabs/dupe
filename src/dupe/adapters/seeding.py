@@ -29,6 +29,9 @@ def base_name(app: str) -> str:
 
 
 def save_base(d: HttpAppDriver, force: bool = False) -> str:
+    if d.db is None:  # API-only: the base is the app as it is; a reset deletes what Dupe made, so there is nothing to save
+        d.take_back()
+        return "nothing: without a database the base is the app as it is now, and every reset deletes only what Dupe made"
     name = base_name(d.app.name)
     if d.db.has_snapshot(name) and not force:
         raise FileExistsError(f"{name} exists already")
@@ -41,9 +44,9 @@ def build_seed(d: HttpAppDriver, seed_id: str) -> dict[str, Any]:
     app = d.app
     plan = tomllib.loads((app.seeds_dir / f"{seed_id}.plan.toml").read_text(encoding="utf-8"))
     base = base_name(app.name)
-    if not d.db.has_snapshot(base):
+    if d.db is not None and not d.db.has_snapshot(base):
         raise LookupError(f"run `dupe app-base {app.name}` on a freshly installed app first")
-    d.restore(base)
+    d.restore(base)  # API-only: deletes what Dupe made
     d.wait_ready()
     d.bindings = {k: str(v) for k, v in plan.get("bindings", {}).items()}
     for i, s in enumerate(plan["steps"], 1):
@@ -54,8 +57,10 @@ def build_seed(d: HttpAppDriver, seed_id: str) -> dict[str, Any]:
         if not 200 <= r.status < 300 or missing:
             raise RuntimeError(f"step {i} ({a.method} {a.path}) failed: {r.status} {str(r.body)[:300]}" + (f", no {missing}" if missing else ""))
     d.settle(5.0)
-    template = f"dupe_seed_{app.name}_{seed_id}"
-    d.db.snapshot(template)
+    template = None  # API-only: no saved state; a reset plays the plan again
+    if d.db is not None:
+        template = f"dupe_seed_{app.name}_{seed_id}"
+        d.db.snapshot(template)
     d.wait_ready()
     seed = {"seed_id": seed_id, "template": template, "app": app.name, "app_version": app.version,
             "description": plan.get("description", ""), "bindings": d.bindings, "groups": plan["groups"],

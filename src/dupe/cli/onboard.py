@@ -53,7 +53,7 @@ def init(name: str,
          url: str = typer.Option(..., help="Where the running app answers, as seen from where Dupe runs."),
          dsn: str = typer.Option("", help="Postgres DSN to the maintenance database (postgres), with rights to create databases."),
          db: str = typer.Option("", help="The app's database name."),
-         no_database: bool = typer.Option(False, "--no-database", help="An app whose database Dupe cannot read: observe it through its own GET requests (docs/API-ONLY.md). Stores and recordings still need a database for now."),
+         no_database: bool = typer.Option(False, "--no-database", help="An app whose database Dupe cannot read: observe it through its own GET requests. Resets delete only what Dupe made, so the app is never wiped."),
          include: list[str] = typer.Option([], help="Keep only paths that start with this (after the common prefix, such as /api/v1); end it with $ for that one path only; repeatable."),
          exclude: list[str] = typer.Option([], help="Leave out paths that contain this; repeatable."),
          header: str = typer.Option("Authorization", help="The header that carries the login."),
@@ -117,6 +117,19 @@ def init(name: str,
         settings["observe"] = {"mode": "api", "reads": D.api_reads(d, ops)}
         notes.append(f"API-only: observed through {len(settings['observe']['reads'])} reads, no database. Writes no read shows are "
                      "reported as unverified, never as matched.")
+        from dupe.adapters.api_observe import _items
+        samples: list[str] = []
+        for read in settings["observe"]["reads"]:  # the form of IDs, from the lists the app answers
+            if "{" not in read["path"]:
+                try:
+                    r = httpx.get(url.rstrip("/") + read["path"], headers=auth, timeout=30)
+                    samples += [str(i["id"]) for i in _items(r.json(), "") if isinstance(i, dict) and "id" in i][:5]
+                except (httpx.HTTPError, ValueError):
+                    continue
+        ids = P.style_of_ids(samples)
+        if ids.pop("# GUESS", None):
+            notes.append("GUESS [ids]: the app's lists were empty, so the form of IDs could not be seen.")
+        settings["ids"] = ids
     elif dsn and db:
         settings["database"] = {"admin_dsn": dsn, "name": db}
         found = P.db_tables(dsn, db)
@@ -179,9 +192,11 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
         typer.echo(line)
         if re.search(r"skipped, the store has no|cannot be created|refused every way|no \w+ in this group|refused on the store|changed no table", line):
             problems.append(line.strip())
-    if not d.db.has_snapshot(base_name(name)):
+    if d.db is not None and not d.db.has_snapshot(base_name(name)):
         raise typer.BadParameter(f"run `dupe app-base {name}` on the freshly installed app first")
-    found = P.db_tables(spec.setting("PG", spec.database["admin_dsn"]), spec.database["name"])
+    # API-only: the "tables" are the app's own reads
+    found = P.db_tables(spec.setting("PG", spec.database["admin_dsn"]), spec.database["name"]) if d.db is not None else \
+        {t: {} for t in d.observe().entities}
     typer.echo("looking for kinds that no operation creates...")
     existing = S.existing_ids(d, list(found), say)
     spec.seeds_dir.mkdir(parents=True, exist_ok=True)
@@ -202,9 +217,12 @@ def app_stores(name: str, stores: int = typer.Option(4, help="How many stores; t
         typer.echo(f"s{k}: {plan['description']}")
     typer.echo(f"trying every operation twice on {watch_store}:")
     changed, restless, noisy = S.watch(d, watch_store, list(found), say)
-    tables = S.watched(found, changed, restless)
+    tables = S.watched(found, changed, restless) if d.db is not None else {t: {} for t in sorted(changed)}
     path = spec.root / "app.toml"
-    path.write_text(T.set_ignored(T.rewrite_tables(path.read_text(encoding="utf-8"), tables), noisy), encoding="utf-8")
+    text = path.read_text(encoding="utf-8")
+    if d.db is not None:  # API-only apps have no [tables]: what they watch is their reads
+        text = T.rewrite_tables(text, tables)
+    path.write_text(T.set_ignored(text, noisy), encoding="utf-8")
     if noisy:
         typer.echo(f"answer fields left out of comparisons, because they differ between two identical requests: {', '.join(sorted(noisy))}")
     from dupe.app import reload_app

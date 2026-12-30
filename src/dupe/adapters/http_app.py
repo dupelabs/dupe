@@ -155,16 +155,31 @@ class HttpAppDriver:
         for op in self.app.operations.values():
             if op.method == "POST" and op.creates and op.path in deletes:
                 by_kind[op.creates["entity"]] = deletes[op.path]
-        left = []
-        for kind, new_id in reversed(self.created):
-            op = by_kind.get(kind)
-            if op is None:
-                left.append([kind, new_id])
-                continue
-            path = re.sub(r"\{\w+\}$", lambda _: new_id, op.path)
-            r = self.http.request("DELETE", path, headers=self._headers(op.actor))
-            if r.status_code >= 400 and r.status_code != 404:  # 404: gone already (deleted by a run, or with its parent)
-                left.append([kind, new_id])
+        todo, left = list(reversed(self.created)), []
+        while todo:  # something still in use by another thing is refused; it goes once that thing has gone, in a later pass
+            left = []
+            for kind, new_id in todo:
+                op = by_kind.get(kind)
+                if op is None:
+                    left.append([kind, new_id])
+                    continue
+                path = re.sub(r"\{\w+\}$", lambda _: new_id, op.path)
+                try:
+                    r = self.http.request("DELETE", path, headers=self._headers(op.actor))
+                except httpx.TransportError:  # the app dropped the connection (after a request that crashed it): try again next pass
+                    left.append([kind, new_id])
+                    continue
+                if r.status_code >= 400 and r.status_code != 404:  # 404: gone already (deleted by a run, or with its parent)
+                    # some apps refuse to delete what is gone with another code (Mealie: 400 for a tag); a GET of it tells
+                    try:
+                        gone = self.http.request("GET", path, headers=self._headers(op.actor)).status_code == 404
+                    except httpx.TransportError:
+                        gone = False
+                    if not gone:
+                        left.append([kind, new_id])
+            if len(left) == len(todo):
+                break
+            todo = left
         self.created = left[::-1]
         self.ledger.write_text(json.dumps(self.created))
         if left:
@@ -177,6 +192,7 @@ class HttpAppDriver:
         """The seed made again, by the requests `dupe app-stores` found for it (seeds/<id>.plan.toml)."""
         import tomllib
         plan = tomllib.loads((self.app.seeds_dir / f"{seed_id}.plan.toml").read_text())
+        self.bindings = {k: str(v) for k, v in plan.get("bindings", {}).items()}  # what the app had before Dupe came
         for step in plan.get("steps", []):
             action = Action(method=step["method"], path=step["path"], params=step.get("params", {}), body=step.get("body"),
                             actor=step.get("actor", "admin"), bind=step.get("bind", {}), label="seed")
@@ -251,11 +267,11 @@ def save_seed_facts(driver: HttpAppDriver, seed_id: str) -> Path:
             r = driver.call(action)
             if r.status < 400:
                 reads[substitute(action.path, driver.bindings)] = r.body
-    rows = driver.db.full_rows()
+    rows = driver.db.full_rows() if driver.db is not None else driver.observe().entities  # API-only: rows as the reads show them
     facts = {name: ask_fact(driver, rule, rows) for name, rule in app.facts.items()}
     path = app.seeds_dir / f"{seed_id}.facts.json"
     from dupe.onboard.probe import scrub
     kept = {"reads": {p: scrub(b) for p, b in reads.items()}, "rows": {t: scrub(r) for t, r in rows.items()}, "facts": scrub(facts)}
-    path.write_text(json.dumps({**kept, **({"last_numbers": driver.db.last_numbers()} if app.ids.style == "serial" else {})},
+    path.write_text(json.dumps({**kept, **({"last_numbers": driver.db.last_numbers()} if app.ids.style == "serial" and driver.db is not None else {})},
                                indent=1, default=str) + "\n")  # default=str: an IP address or any other Postgres type
     return path

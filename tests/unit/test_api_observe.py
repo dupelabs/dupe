@@ -177,3 +177,94 @@ def test_a_write_that_changed_nothing_is_checked_only_if_the_reads_show_every_fi
                        "error_type": None, "error_message": None, "changes": []}]}
     assert verdict(real, real, api_only=True)[0] == "unverified"
     assert verdict(real, real, api_only=True, covered=lambda a: covers(reads, fields, a))[0] == "matched"
+
+
+def test_a_reset_with_nothing_to_delete_works_and_a_thing_still_in_use_goes_in_a_later_pass(tmp_path):
+    import json
+
+    from dupe.adapters.http_app import HttpAppDriver
+    from dupe.app import parse_app
+    app = parse_app("""name = "shop"
+version = "1"
+[http]
+base_url = "http://app"
+ready = { path = "/api/units" }
+[observe]
+mode = "api"
+reads = [{ kind = "unit", path = "/api/units" }]
+[entities]
+unit = []
+food = []
+[[operations]]
+name = "create_unit"
+method = "POST"
+path = "/api/units"
+actor = "anonymous"
+creates = { entity = "unit", symbol = "unit_new", path = "id" }
+[[operations]]
+name = "delete_unit"
+method = "DELETE"
+path = "/api/units/{unit}"
+actor = "anonymous"
+[[operations]]
+name = "create_food"
+method = "POST"
+path = "/api/foods"
+actor = "anonymous"
+creates = { entity = "food", symbol = "food_new", path = "id" }
+[[operations]]
+name = "delete_food"
+method = "DELETE"
+path = "/api/foods/{food}"
+actor = "anonymous"
+""", tmp_path)
+    alive = {"u1", "f1"}
+
+    def handle(req: httpx.Request) -> httpx.Response:
+        gone = req.url.path.rsplit("/", 1)[1]
+        if gone == "u1" and "f1" in alive:
+            return httpx.Response(409, json={"message": "unit in use by a food"})
+        alive.discard(gone)
+        return httpx.Response(200, json={})
+
+    d = HttpAppDriver(app)
+    d.http = httpx.Client(base_url="http://app", transport=httpx.MockTransport(handle))
+    d.take_back()                                                     # nothing recorded yet
+    d.created = [["food", "f1"], ["unit", "u1"]]                      # the unit was made last, so it is deleted first
+    d.take_back()
+    assert not alive and d.created == [] and json.loads((tmp_path / ".created.json").read_text()) == []
+
+
+def test_a_copy_of_an_api_only_app_is_seen_through_its_own_get_requests(tmp_path, monkeypatch):
+    import json
+
+    from dupe.app import parse_app
+    from dupe.replica import runtime
+    app = parse_app("""name = "shop"
+version = "1"
+[http]
+base_url = "http://app"
+ready = { path = "/api/foods" }
+[observe]
+mode = "api"
+reads = [{ kind = "food", path = "/api/foods" }]
+[entities]
+food = []
+""", tmp_path)
+    monkeypatch.setattr(runtime, "load_app", lambda name: app)
+    (tmp_path / "seeds").mkdir()
+    (tmp_path / "seeds" / "s1.state.json").write_text(json.dumps({"api:/api/foods": [{"id": 1, "name": "salt"}]}))
+    (tmp_path / "seeds" / "s1.json").write_text(json.dumps({"bindings": {"food1": "1"}}))
+
+    class Copy(runtime.Replica):
+        app_name = "shop"
+
+        def routes(self):
+            return [("GET", "/api/foods", self.foods)]
+
+        def foods(self, body):
+            return {"items": [{**f, "name": f["name"].upper()} for f in self.state["api:/api/foods"]]}  # what its API says
+
+    c = Copy()
+    c.reset("s1")
+    assert c.observe().entities == {"api:/api/foods": [{"id": 1, "name": "SALT"}]}   # its answers, not its internal state
