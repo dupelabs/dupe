@@ -117,6 +117,7 @@ img, video { display: block; max-width: 100%; height: auto; }
 .page-head { padding-block: clamp(40px, 6vw, 88px) clamp(36px, 4vw, 60px); }
 .page-head p.eyebrow { margin: 0; font-size: 12px; line-height: 1.4; }
 .page-head p { margin-top: 20px; max-width: 58ch; font-size: 20px; line-height: 1.5; }
+.centred > .page-head, .centred > .prose { max-width: var(--read); margin-inline: auto; }   /* a guide read like an article: one column in the middle */
 
 /* Figures, and the small plain table (big ones: Results.astro) */
 figure { margin: 0; }
