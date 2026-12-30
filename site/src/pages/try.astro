@@ -18,8 +18,17 @@ $DUPE app-check myapp    # does the running app agree with the file?
 $DUPE app-base myapp     # save the fresh install
 $DUPE app-stores myapp   # four stores; ends READY or NOT READY`;
 const build = `bash scripts/build_with_agent.sh claude myapp   # or: codex myapp`;
+const apiSteps = `$DUPE init myapp --no-database \\
+  --spec https://myapp.test/openapi.json \\
+  --url https://myapp.test \\
+  --include /orders --include /customers \\
+  --token-env DUPE_APP_TOKEN
+
+$DUPE app-check myapp
+$DUPE app-base myapp     # saves nothing; it says so
+$DUPE app-stores myapp`;
 ---
-<Base title="Try Dupe on your own app | Dupe Labs" description="How to set up your own app for Dupe: what you need, the four commands, what leaves your machine, and what does not work yet.">
+<Base title="Try Dupe on your own app | Dupe Labs" description="How to set up your own app for Dupe, with or without access to its database: what you need, the four commands, what leaves your machine, and what does not work yet.">
   <div class="wrap centred">
     <header class="page-head">
       <h1>Try Dupe on your own app</h1>
@@ -27,7 +36,8 @@ const build = `bash scripts/build_with_agent.sh claude myapp   # or: codex myapp
     </header>
     <div class="prose">
       <h2>What you need</h2>
-      <p>Your app needs a JSON API with an OpenAPI 3 or Swagger 2.0 description, and it needs to keep its data in Postgres. You run a test copy of it yourself, in Docker on your own machine, that you are willing to wipe: Dupe restores its database many times while it records. You also need Docker and git. Setting up an app usually takes about an hour, most of it waiting while Dupe tries every request.</p>
+      <p>Your app needs a JSON API with an OpenAPI 3 or Swagger 2.0 description. You also need Docker and git. Setting up an app usually takes about an hour, most of it waiting while Dupe tries every request.</p>
+      <p>Dupe works in one of two ways. If your app keeps its data in Postgres and you can reach that database, Dupe reads every change there, which is the most thorough way. You then run a test copy of the app yourself, in Docker on your own machine, that you are willing to wipe: Dupe restores its database many times while it records. If you cannot reach the database, because the app is hosted elsewhere or uses another database, Dupe can watch your app through its own API instead; that way is described <a href="#no-database">further down</a>.</p>
       <p>If your app keeps part of its state outside the database, such as uploaded files or Git repositories, or holds its database connections open, Dupe can clear that state or restart the app's container after every restore. The <a href={`${REPO}#state-outside-the-database`}>README</a> explains how.</p>
 
       <h2>Setting it up</h2>
@@ -39,6 +49,13 @@ const build = `bash scripts/build_with_agent.sh claude myapp   # or: codex myapp
       <p>Once it says READY, one command records your app, has an AI write the copy, tests it, has it repaired, and examines it on data the AI never saw:</p>
       <pre><code set:text={build} /></pre>
 
+      <h2 id="no-database">Without access to the database</h2>
+      <p>Pass <code>--no-database</code> and leave out <code>--dsn</code> and <code>--db</code>. Dupe then sees your app only through its own GET requests: it reads the lists your app offers before and after every request, and compares what they show. The commands are the same:</p>
+      <pre><code set:text={apiSteps} /></pre>
+      <p>Two things work differently. Dupe never restores or wipes anything. It writes down everything it creates, and to start again it deletes exactly those things through your app's own API, so a test account may hold other data. And it can check only what your app's API shows. A request that changed nothing the lists show is reported as unverified, never as correct, unless the lists show every field the request sent.</p>
+      <p>Without a database, Dupe cannot look up real values for your setup file, so you may need to fill some in yourself, such as the ID of your account's group or user when your app's requests need one. NOT READY tells you which.</p>
+      <p>We have tried this way on Mealie, a recipe app, as if we could not see its database. Setting it up, making the stores and recording all worked, and on recordings of the same app, checking through the API agreed with checking through the database on all 147 sequences we compared. We have not yet had an AI write a whole copy of an app set up this way, so that last step is the least tested.</p>
+
       <h2>What leaves your machine</h2>
       <p>The setup commands talk only to your app and its database. Building the copy sends recordings of your test copy to the AI provider you choose, so fill the test copy with made-up data. Dupe leaves password hashes, salts and tokens out of the files that describe your stores, and the code the AI writes is tested in a container without network access or keys.</p>
 
@@ -46,7 +63,7 @@ const build = `bash scripts/build_with_agent.sh claude myapp   # or: codex myapp
       <p>We set up Mealie, Vikunja, listmonk and Medusa ourselves. To find out where a newcomer gets stuck, we also gave an agent nothing but the README and asked it to set up apps we had never touched: Gitea (a Git service, written in Go), Paperless-ngx (a document manager, Django) and Shlink (a URL shortener, PHP). Each one reached READY, and every place the agent got stuck became a change to Dupe. Our <a href="/news/dupe-init-round-two/">release note</a> describes the first of these tests.</p>
 
       <h2>What does not work yet</h2>
-      <p>Dupe needs Postgres; MySQL, SQLite and other databases are not supported. It needs a JSON API with a description, so GraphQL and apps without an OpenAPI or Swagger description are out of reach for now. It does not record file uploads, and requests that depend on background jobs or webhooks are recorded only as far as the database shows their effect.</p>
+      <p>To read your database, Dupe needs Postgres; with MySQL, SQLite or any other database, use the way without database access. Dupe needs a JSON API with a description, so GraphQL and apps without an OpenAPI or Swagger description are out of reach for now. It does not record file uploads, and requests that depend on background jobs or webhooks are recorded only as far as the database shows their effect.</p>
 
       <h2 id="stuck">If you get stuck</h2>
       <p>We would like to hear about it, whatever the reason. Please <a href={ISSUE}>open an issue</a> with the name of your app, the command you ran and what it printed. Leave out tokens and passwords. Every report like this has so far led to a change that makes the next app easier.</p>
