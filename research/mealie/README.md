@@ -21,5 +21,5 @@ rules. `real/` has the test that counts, each model on the real Mealie (v3.33.0)
 
     node research/mealie/real/paired.js <(gunzip -c research/mealie/real/test_real_first_s0.jsonl.gz) <(gunzip -c research/mealie/real/test_real_base.jsonl.gz)
 
-`fidelity/` has the reference solutions of every practice and test task played on the planted copy. The trained LoRA
+`fidelity/` has the reference solutions of every practice and test task played on the planted copy, and `score.js`, which recomputes the planted-mistakes result from `real/` (run it from the repository root after unzipping the runs). The trained LoRA
 adapters are not here (about 120 MB each); ask us if you want them.
