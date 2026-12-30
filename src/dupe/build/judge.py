@@ -17,7 +17,7 @@ from typing import Any, Callable
 
 from dupe.app import load_app
 from dupe.conform.bodies import IdMap, differences
-from dupe.conform.compare import first_divergence
+from dupe.conform.compare import first_divergence, hidden_steps
 from dupe.conform.evaluate import app_fixture
 from dupe.contracts import Step, Trace
 from dupe.traces.cases import did_something, split_all
@@ -67,10 +67,14 @@ class Verdict:
     passed: set[str] = field(default_factory=set)
     mistakes: list[Mistake] = field(default_factory=list)
     bad_cuts: int = 0  # tests that failed only because of how they were cut; not counted
+    # API-only apps: no mistake found, but a write showed no change in any read, so nobody can tell (docs/API-ONLY.md).
+    # Never counted as passed.
+    unverified: set[str] = field(default_factory=set)
 
     def counts(self) -> dict[str, int]:
         c = Counter(m.level for m in self.mistakes)
-        return {"tests": self.total, "passed": len(self.passed), **{k: c[k] for k in LEVELS}}
+        return {"tests": self.total, "passed": len(self.passed), **{k: c[k] for k in LEVELS},
+                **({"unverified": len(self.unverified)} if self.unverified else {})}
 
     @property
     def rate(self) -> float:
@@ -202,8 +206,11 @@ def judge(make: Callable[[], Any], tests: list[Test], workers: int | None = None
     if len({t.name for t in tests}) != len(tests):
         raise ValueError("two tests have the same name")
     v = Verdict(total=len(tests))
+    api_only = {a: load_app(a).observe.get("mode") == "api" for a in {t.trace.app for t in tests}}
     for t, m in zip(tests, found):
-        if m is None:
+        if m is None and api_only[t.trace.app] and hidden_steps(t.fixture):
+            v.unverified.add(t.name)
+        elif m is None:
             v.passed.add(t.name)
         elif m == "bad cut":
             v.total -= 1

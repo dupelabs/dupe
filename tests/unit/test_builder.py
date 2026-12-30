@@ -276,3 +276,21 @@ def test_the_published_dupes_give_every_answer_of_their_exam(name):
 
     b = score_files(load_replica_class(Path(f"apps/{name}/dupe.py"))(), [Path(f"apps/{name}/exam.jsonl.gz")])
     assert b.diverged == 0 and sum(b.matching.values()) == sum(b.responses.values()) >= 400
+
+
+def test_an_api_only_app_gets_unverified_tests_never_counted_as_passed(shop, monkeypatch):
+    import dataclasses
+
+    from dupe.build import judge as judge_module
+    from dupe.conform.evaluate import load_replica_class
+    b = hand_in(shop, GOOD)
+    tests = b.tests("train")
+    (shop / "good.py").write_text(GOOD)
+    good = load_replica_class(shop / "good.py")
+    assert len(judge(good, tests, workers=1).passed) == len(tests)               # with a database: no change is a fact
+    real_load = judge_module.load_app
+    monkeypatch.setattr(judge_module, "load_app", lambda name: dataclasses.replace(real_load(name), observe={"mode": "api"}))
+    monkeypatch.setattr(judge_module, "hidden_steps", lambda fx: [0] if fx["steps"][0]["action"]["method"] != "GET" else [])
+    v = judge(good, tests, workers=1)
+    assert v.unverified and not (v.unverified & v.passed)
+    assert len(v.passed) + len(v.unverified) == len(tests) and v.counts()["unverified"] == len(v.unverified)
