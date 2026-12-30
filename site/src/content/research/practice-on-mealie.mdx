@@ -12,7 +12,7 @@ tone: stone
 import Bars from '../../components/Bars.astro';
 import Note from '../../components/Note.astro';
 
-*Updated 29 December 2026 with all three training runs per copy, as the protocol set out. The first version of this post reported one training run per copy.*
+*Updated 29 December 2026 with all three training runs per copy, as the protocol set out. The first version of this post reported one training run per copy. Updated 30 December 2026 with the result of the planted-mistakes experiment, below.*
 
 Three days ago we reported that a small model trained on an AI-built copy of the [Medusa shop](/research/practice-on-a-copy/) got better at the real shop. A single result on a single app does not tell us much, so we ran the experiment again on a second app, Mealie, an open-source recipe manager. This time we also asked a second question: whether a more faithful copy makes for better practice.
 
@@ -68,7 +68,15 @@ The table below gives the share of test runs passed for each kind of task, over 
 | Create a shopping list (18) | 94% | 100% | 93% |
 | Six other kinds (84) | 99% | 98% | 97% |
 
-We think the reason is in what the repair changed. It mostly changed how the copy answers malformed input, and a model that is trying to complete a task rarely sends malformed input, so the two copies gave it nearly the same practice. On Medusa the gap was of a different sort: the copy ignored an amount that the model sent deliberately, and practising against that taught the model a habit that cost it an entire skill on the real shop. Our working hypothesis is that fidelity matters most where a copy is wrong about things agents actually do. We are now testing it directly: a copy with three such mistakes planted on purpose, trained on and tested the same way, under a protocol we fixed before any training.
+We think the reason is in what the repair changed. It mostly changed how the copy answers malformed input, and a model that is trying to complete a task rarely sends malformed input, so the two copies gave it nearly the same practice. On Medusa the gap was of a different sort: the copy ignored an amount that the model sent deliberately, and practising against that taught the model a habit that cost it an entire skill on the real shop. Our working hypothesis was that fidelity matters most where a copy is wrong about things agents actually do, so we tested that directly.
+
+## A copy with mistakes planted on purpose
+
+We took the repaired copy and planted three mistakes in requests the model sends often: updating a food or a unit kept the fields the request left out, where the real app resets them; a label could be updated without its group, which the real app refuses; and a new shopping item never merged into an equal one already on the list. We wrote the protocol down before training, trained three times on the planted copy, and compared each model with the model trained on the unchanged copy with the same seed, on the tasks those three mistakes touch.
+
+After two training runs the planted copy looked clearly worse, about 10 points behind on those tasks. The third run went the other way, and pooled over all three it was 96 of 243 against 108, 4.9 points behind, with a 95% interval from 11.1 points behind to 1.2 ahead. That is not a difference we can tell from chance. On the tasks the mistakes do not touch the two were level, 566 of 630 against 570. One skill stands out: models trained on the planted copy updated a food correctly once in 54 tries, against 12 for the unchanged copy. But one of the three models trained on the unchanged copy also never managed it, so the spread between training runs is as large as the gap, and we report it only as something to look at.
+
+So on Mealie we have not found that the fidelity of the copy changes what practice teaches, either by repairing it or by breaking it on purpose. What held in every comparison is that practice on a copy helped. Two things would be needed to settle the question: a fidelity mistake large enough to matter more than the differences between training runs, or many more training runs per copy. A new experiment would start from its own protocol, written before training, not from adjustments to this one.
 
 ## Limitations
 
@@ -78,7 +86,7 @@ The test tasks were never practised, but every kind of task in the test also app
 
 ## Reproducing the results
 
-The copies and both sets of tasks are in the [repository](https://github.com/dupelabs/dupe). The reference solutions pass every test task on the real Mealie and on both copies, which can be checked without a GPU:
+The copies and both sets of tasks are in the [repository](https://github.com/dupelabs/dupe), and so are both protocols, the training notebook and every practice and test run, in [research/mealie](https://github.com/dupelabs/dupe/tree/main/research/mealie). The reference solutions pass every test task on the real Mealie and on both copies, which can be checked without a GPU:
 
 ```bash
 docker compose -f docker-compose.dev.yml run --rm dev uv run --extra dev dupe practice mealie --part test
