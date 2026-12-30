@@ -21,10 +21,9 @@ const more = [
   <section class="wrap" aria-labelledby="lead">
     <article class="feature">
       <figure class="reel">
-        <video src="/launch.mp4" poster="/launch-poster.jpg" muted loop playsinline preload="metadata" width="1920" height="1080" aria-label="Dupe Labs in seven seconds: the original and its copy, the proof, the exam, practice on a copy"></video>
+        <video src="/hero.mp4" poster="/hero-poster.jpg" muted loop playsinline preload="metadata" width="1920" height="1080" aria-label="Dupe Labs in 35 seconds: we record a real app, an AI writes a copy, a small model practises on the copy, and on the real app it does 189 to 235 of 291 test runs"></video>
         <div class="ctl">
           <button type="button" data-play aria-label="Pause the film"><svg viewBox="0 0 16 16" aria-hidden="true"><path class="i-pause" d="M4 3h3v10H4zM9 3h3v10H9z"/><path class="i-play" d="M4 2.5v11l9.5-5.5z"/></svg></button>
-          <button type="button" data-sound aria-label="Turn the sound on"><svg viewBox="0 0 16 16" aria-hidden="true"><path d="M2 6h3l4-3v10l-4-3H2z"/><path class="i-on" d="M11 5.5c1 .8 1 4.2 0 5M12.8 4c2 1.6 2 6.4 0 8" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/><path class="i-off" d="M11.5 6l3 4m0-4l-3 4" fill="none" stroke="currentColor" stroke-width="1.3" stroke-linecap="round"/></svg></button>
         </div>
       </figure>
       <div class="story">
@@ -76,14 +75,12 @@ const more = [
 </div>
 </Base>
 <script>
-  // The film in the hero plays by itself, silent and looping, unless the visitor prefers less motion. It can be paused and heard.
+  // The film in the hero plays by itself, silent and looping, unless the visitor prefers less motion. It can be paused.
   const reel = document.querySelector<HTMLElement>('.reel')!, film = reel.querySelector('video')!;
-  const play = reel.querySelector<HTMLButtonElement>('[data-play]')!, sound = reel.querySelector<HTMLButtonElement>('[data-sound]')!;
-  const show = () => { reel.toggleAttribute('data-paused', film.paused); play.setAttribute('aria-label', film.paused ? 'Play the film' : 'Pause the film');
-    reel.toggleAttribute('data-loud', !film.muted); sound.setAttribute('aria-label', film.muted ? 'Turn the sound on' : 'Turn the sound off'); };
-  film.addEventListener('play', show); film.addEventListener('pause', show); film.addEventListener('volumechange', show);
+  const play = reel.querySelector<HTMLButtonElement>('[data-play]')!;
+  const show = () => { reel.toggleAttribute('data-paused', film.paused); play.setAttribute('aria-label', film.paused ? 'Play the film' : 'Pause the film'); };
+  film.addEventListener('play', show); film.addEventListener('pause', show);
   play.onclick = () => (film.paused ? film.play() : film.pause());
-  sound.onclick = () => { film.muted = !film.muted; if (!film.muted && film.paused) film.play(); };
   if (!matchMedia('(prefers-reduced-motion: reduce)').matches) film.play().catch(() => {});
   show();
 </script>
@@ -100,7 +97,7 @@ const more = [
   .ctl button { width: 40px; min-height: 40px; height: 40px; padding: 0; border-radius: 99px; background: color-mix(in srgb, var(--paper) 82%, transparent); backdrop-filter: blur(8px); color: var(--ink); }
   .ctl button:hover { background: var(--paper); }
   .ctl svg { width: 16px; height: 16px; fill: currentColor; }
-  .reel:not([data-paused]) .i-play, .reel[data-paused] .i-pause, .reel:not([data-loud]) .i-on, .reel[data-loud] .i-off { display: none; }
+  .reel:not([data-paused]) .i-play, .reel[data-paused] .i-pause { display: none; }
   .story { display: grid; grid-template-columns: minmax(0, 7fr) minmax(0, 5fr); gap: 20px clamp(28px, 4vw, 64px); padding-top: 28px; }
   .story h2 { margin-top: 12px; max-width: 20ch; font-size: clamp(30px, 3vw, 44px); line-height: 1.08; letter-spacing: -0.02em; }
   .story h2 a { text-decoration: none; }
