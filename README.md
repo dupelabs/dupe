@@ -209,7 +209,9 @@ If it stops, run the last line again and it goes on where it was. The result is 
 A short guide is also on the website: [Try Dupe on your own app](https://dupelabs.dev/try/). If you get stuck, please
 [open an issue](https://github.com/dupelabs/dupe/issues/new?template=onboarding.yml); every report so far has led to a fix.
 
-Your app needs a JSON API with an OpenAPI (3.x) or Swagger (2.0) description, a Postgres database, and a test copy you run yourself.
+Your app needs a JSON API with an OpenAPI (3.x) or Swagger (2.0) description. Dupe then works in one of two ways: with a
+Postgres database it can reach and a test copy you run yourself (the most thorough), or, when it cannot reach the
+database, through the app's own API alone (see *Without access to the database* below).
 `dupe init` writes the app file from the description, the database and the app's own answers; `dupe app-stores` makes
 the starting stores through your app's API and finds which tables change.
 
@@ -251,6 +253,31 @@ bash scripts/build_with_agent.sh claude myapp
   and run it again. Values are made unique per store (`"Example name 2.3"`); a refused name is tried again without spaces
   (`"example-name-2.3"`). Fields that must stay as written, such as a branch name, go in `[stores] exact = ["default_branch"]`.
 - **Docker inside the command:** `$DUPE` also starts the judge container that later tests run in; that is expected.
+
+#### Without access to the database
+
+For an app that is hosted elsewhere or keeps its data in another database, pass `--no-database` and leave out `--dsn` and
+`--db`. Dupe then sees the app only through its own GET requests: it reads the lists the app offers before and after every
+request and compares what they show.
+
+```bash
+$DUPE init myapp --no-database --spec https://myapp.test/openapi.json --url https://myapp.test \
+  --include /orders --include /customers --token-env DUPE_APP_TOKEN
+$DUPE app-check myapp
+$DUPE app-base myapp                       # saves nothing; it says so
+$DUPE app-stores myapp
+```
+
+- **Nothing is wiped.** Dupe writes down everything it creates (in `apps/myapp/.created.json`, git-ignored) and, to start
+  again, deletes exactly those things through the app's own DELETE requests, newest first. A test account may hold other
+  data. Each kind the app file creates needs a DELETE operation (a path ending in `/{id}`).
+- **It checks only what the API shows.** A request that changed nothing the lists show is reported as unverified, never as
+  matched, unless the lists show every field the request sent. On Mealie, checking through the API agreed with checking
+  through the database on all 147 recorded sequences we compared.
+- **Fill in real values where NOT READY asks for them.** Without a database, `dupe init` cannot look up the ID of your
+  account's group or user; put one in `[values]` when the app's requests need it.
+- **Least tested:** we have set up, made stores for and recorded Mealie this way, but no AI has yet written a whole copy of
+  an app set up without its database.
 
 #### The app file
 
@@ -539,9 +566,12 @@ site/         the Dupe Labs website (Astro, static)
   "not enough stock" rule. The AI-built Medusa dupe does not have this gap.
 - `GET` query options (`fields`, filters, paging) and other routes are not modelled, so an agent that explores beyond the
   covered workflows can tell a dupe from the real app.
-- `dupe init` needs an OpenAPI description and a Postgres database, and you still choose which paths to include.
-- Training on a dupe improving an agent on the real app is shown for one app and one model so far (Medusa, Qwen3.5-4B:
-  126 to 161 of 237 test runs; [write-up](https://dupelabs.dev/research/practice-on-a-copy/)).
+- `dupe init` needs an OpenAPI description, and you still choose which paths to include. Without a Postgres database it
+  reaches, Dupe checks only what the app's API shows, and a whole build of such an app has not been tried yet.
+- Training on a dupe improving an agent on the real app is shown for two apps and one small model so far (Qwen3.5-4B;
+  Medusa: 126 to 161 of 237 test runs, [write-up](https://dupelabs.dev/research/practice-on-a-copy/); Mealie: 189 to
+  216-236 of 291 over six training runs, [write-up](https://dupelabs.dev/research/practice-on-mealie/)). On Mealie, a more
+  faithful copy did not measurably train better.
 
 ## Roadmap
 
@@ -561,7 +591,8 @@ site/         the Dupe Labs website (Astro, static)
 - [x] DupeBench: the same recordings and private exams for every model (first results)
 - [ ] A harder DupeBench round, with exams others can run
 - [x] Evidence that training on a dupe transfers to the real app (Medusa, one model)
-- [ ] The same on a second app
+- [x] The same on a second app (Mealie, six training runs)
+- [x] Apps whose database Dupe cannot reach (`--no-database`)
 
 ## Contributing
 
