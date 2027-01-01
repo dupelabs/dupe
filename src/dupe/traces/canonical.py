@@ -89,8 +89,25 @@ def _plain(value: Any) -> Any:
 _labels_cache: dict[tuple[str, str], dict[str, str]] = {}
 
 
+def _steady(entities: dict[str, list[dict[str, Any]]], id_pattern: re.Pattern[str]) -> dict[str, list[dict[str, Any]]]:
+    """An API-only app's reads ("api:" tables) nest copies of other things whose IDs and times are new after every reset,
+    since a reset makes them again. Named from those, the same row would get another name every time, so nested values
+    keep only what stays: their IDs and times become placeholders. Database tables are left exactly as they are."""
+    def steady(v: Any) -> Any:
+        if isinstance(v, dict):
+            return {k: steady(x) for k, x in v.items()}
+        if isinstance(v, list):
+            return [steady(x) for x in v]
+        if isinstance(v, str) and (id_pattern.match(v) or ISO_TS_PATTERN.match(v)):
+            return "#"
+        return v
+    return {t: [{c: steady(v) if isinstance(v, (dict, list)) else v for c, v in r.items()} if isinstance(r, dict) else r
+                for r in rows] if t.startswith("api:") else rows for t, rows in entities.items()}
+
+
 def seed_labels(entities: dict[str, list[dict[str, Any]]], id_pattern: re.Pattern[str] = DEFAULT_ID_PATTERN) -> dict[str, str]:
     """role_labels, remembered: thousands of tests start from the same few seed states."""
+    entities = _steady(entities, id_pattern)
     key = (id_pattern.pattern, json.dumps(entities, sort_keys=True, default=str))
     if key not in _labels_cache:
         if len(_labels_cache) > 64:

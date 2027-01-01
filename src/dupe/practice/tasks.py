@@ -58,9 +58,27 @@ def changes(app: AppSpec, before: dict[str, list[dict]], after: dict[str, list[d
         if isinstance(v, list):
             return [hide(x) for x in v]
         return v
+    def hide_api(v: Any, field: str = "") -> Any:
+        # API-only reads are made again on every reset: nested copies of other things carry their IDs, and the app stamps
+        # its own times. Neither says anything about what a request did, so both are named the same way on every run.
+        if API_TIMES.search(field) and isinstance(v, str) and v[:1].isdigit():
+            return "<time>"
+        if isinstance(v, dict):
+            return {k: hide_api(x, k) for k, x in v.items()}
+        if isinstance(v, list):
+            return [hide_api(x) for x in v]
+        return hide(v)
+
     lines = []
     for ch in diff(before, after, app.tables):
-        fields = {f: [hide(x) for x in v] for f, v in sorted(ch.fields.items())}
+        if ch.table.startswith("api:"):
+            fields = {f: [hide_api(x, f) for x in v] for f, v in sorted(ch.fields.items())}
+            if ch.kind == "changed":
+                fields = {f: v for f, v in fields.items() if v[0] != v[1]}  # only its own time moved: not a change
+                if not fields:
+                    continue
+        else:
+            fields = {f: [hide(x) for x in v] for f, v in sorted(ch.fields.items())}
         lines.append(f"{ch.kind} {ch.table} {json.dumps(hide(list(ch.key)), default=str)} {json.dumps(fields, default=str, sort_keys=True)}")
     return sorted(lines)
 
@@ -76,6 +94,8 @@ def verdict(task: Task, got: list[str]) -> tuple[bool, list[str]]:
 # -- the goal, in words -----------------------------------------------------------------------------------------------
 
 def _thing(table: str) -> str:
+    if table.startswith("api:"):  # API-only: named by its read, /api/households/shopping/items -> item
+        table = next((p for p in reversed(table[4:].split("/")) if p and "{" not in p), table).replace("-", "_")
     words = [w for w in table.split("_") if w not in ("multi", "purpose")] or table.split("_")
     words[-1] = words[-1][:-3] + "y" if words[-1].endswith("ies") else words[-1][:-1] if words[-1].endswith("s") and not words[-1].endswith("ss") else words[-1]
     return " ".join(words)
@@ -102,14 +122,33 @@ def _value(app: AppSpec, v: Any, rows: dict[str, tuple[str, dict]]) -> str:
     return json.dumps(v) if isinstance(v, str) else str(v)
 
 
+# API-only apps: their answers carry what a database setup leaves out of [tables], in camelCase: times the app sets
+# itself, IDs that are context, and nested copies of other things. A goal does not ask for them; the check still covers them.
+API_TIMES = re.compile(r"^(created|updated|modified|deleted|update|date_?(created|updated|modified))(_?at|_?on)?$", re.I)
+API_QUIET = re.compile(API_TIMES.pattern + r"|^(group|user|household|tenant|workspace|owner|createdBy|updatedBy)(Id|_id)$", re.I)
+
+
+def _said(table: str, field: str, v: Any) -> bool:
+    """Whether a goal mentions this field."""
+    if table.startswith("api:") and (API_QUIET.search(field) or isinstance(v, dict) or
+                                     (isinstance(v, list) and any(isinstance(x, (dict, list)) for x in v))):
+        return False
+    return True
+
+
 def _shown(field: str, v: Any) -> bool:
     return field != "id" and not QUIET.search(field) and not field.endswith("_normalized") and v not in (None, "", [], {})
+
+
+def _key(app: AppSpec, table: str) -> tuple[str, ...]:
+    """A table's key; a read of an API-only app has no [tables] entry, and its rows are named by "id"."""
+    return app.tables[table].key if table in app.tables else ("id",)
 
 
 def _side_effect(app: AppSpec, ch: Any) -> bool:
     """Changes the app makes by itself: rows of a table that only links two others (a key of several columns), and rows
     whose only change is their place in a list. They are checked, but the goal does not ask for them."""
-    return len(app.tables[ch.table].key) > 1 or (ch.kind == "changed" and set(ch.fields) <= {"position"})
+    return len(_key(app, ch.table)) > 1 or (ch.kind == "changed" and set(ch.fields) <= {"position"})
 
 
 def _a(word: str) -> str:
@@ -123,15 +162,15 @@ def describe(app: AppSpec, before: dict[str, list[dict]], after: dict[str, list[
             continue
         if ch.kind == "added":
             new = {f: v[1] for f, v in ch.fields.items()}
-            said = [f"{f.replace('_id', '').replace('_', ' ')} {_value(app, v, rows)}" for f, v in new.items() if _shown(f, v)]
+            said = [f"{f.replace('_id', '').replace('_', ' ')} {_value(app, v, rows)}" for f, v in new.items() if _shown(f, v) and _said(ch.table, f, v)]
             parts.append(f"add {_a(_thing(ch.table))}" + (" with " + ", ".join(said) if said else ""))
         elif ch.kind == "removed":
-            old = next((r for r in before.get(ch.table, []) if [r.get(k) for k in app.tables[ch.table].key] == list(ch.key)), {})
+            old = next((r for r in before.get(ch.table, []) if [r.get(k) for k in _key(app, ch.table)] == list(ch.key)), {})
             parts.append(f"delete {_called(ch.table, old)}")
         else:
-            old = next((r for r in before.get(ch.table, []) if [r.get(k) for k in app.tables[ch.table].key] == list(ch.key)), {})
+            old = next((r for r in before.get(ch.table, []) if [r.get(k) for k in _key(app, ch.table)] == list(ch.key)), {})
             said = [f"{f.replace('_id', '').replace('_', ' ')} to {_value(app, v[1], rows)}" for f, v in ch.fields.items()
-                    if f != "id" and not f.endswith("_normalized")]
+                    if f != "id" and not f.endswith("_normalized") and _said(ch.table, f, v[1])]
             if said:
                 parts.append(f"change {_called(ch.table, old)}: set " + ", ".join(said))
     text = "; ".join(parts)

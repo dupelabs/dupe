@@ -77,8 +77,8 @@ def _row(item: Any, ignore: tuple[str, ...], key: str) -> dict[str, Any]:
     if not isinstance(item, dict):
         return {"id": item, "value": item}
     row = _unordered(item, ignore)
-    if key != "id" and key in item:
-        row["id"] = item[key]
+    if key in item:  # the key is never ignored, even when it differs between two identical creates: without it the
+        row["id"] = item[key]  # diff cannot tell rows apart, and edits to all but one of them disappear
     return row
 
 
@@ -129,10 +129,17 @@ class ApiObserver:
             table = f"api:{read['path']}"
             key = read.get("key", "id")
             names = PLACEHOLDER.findall(read["path"])
-            if names:  # one item per known ID of that kind
-                kind = read.get("kind") or names[-1]
-                ids = sorted({v for s, v in bindings.items() if kind_of_symbol(s) == kind})
-                paths = [read["path"].replace("{%s}" % names[-1], i) for i in ids]
+            if names:  # every known ID for each placeholder: one item (/foods/{food}), or a list under each parent
+                from itertools import islice, product  # (/repos/{owner}/{repo}/labels: every owner and repo known)
+                ends_in_item = read["path"].rstrip("/").endswith("}")
+                kinds = [(read.get("kind") or n) if ends_in_item and n == names[-1] else n for n in names]
+                ids = [sorted({v for s, v in bindings.items() if kind_of_symbol(s) == k}) for k in kinds]
+                paths = []
+                for combo in islice(product(*ids), 200):  # more than 200 parents would make every step slow
+                    p = read["path"]
+                    for n, v in zip(names, combo):
+                        p = p.replace("{%s}" % n, v, 1)
+                    paths.append(p)
             else:
                 paths = [read["path"]]
             rows: list[dict[str, Any]] = []

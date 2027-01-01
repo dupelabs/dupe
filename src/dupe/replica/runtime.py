@@ -170,7 +170,7 @@ class Replica:
         return [r for r in self.state[table] if all(r.get(k) == v for k, v in match.items())]
 
     def _insert(self, table: str, row: dict[str, Any]) -> None:
-        key = self.app.tables[table].key
+        key = self.app.tables[table].key if table in self.app.tables else ("id",)  # API-only: a read has no [tables] entry
         self.state[table].append(row)
         self.state[table].sort(key=lambda r: tuple((0, r.get(k), "") if isinstance(r.get(k), int) else (1, 0, str(r.get(k)))
                                                    for k in key))

@@ -321,7 +321,9 @@ def watch(d: HttpAppDriver, seed_id: str, tables: list[str], log: Log) -> tuple[
             log(f"  {name}: refused on the store ({status}: {str(text if text is not None else answer)[:200]}); "
                 "if it needs something the store does not have (a parent with no children left), leave it out")
         elif not diff - everywhere:
-            log(f"  {name}: answered {status} but changed no table: its body or path is probably wrong")
+            set_aside = f" (it changed {', '.join(sorted(diff))}, but every request changes that, so it says nothing)" if diff else ""
+            log(f"  {name}: answered {status} but changed no table{set_aside}: its body or path is probably wrong"
+                + ("; or the read that shows it is missing from [observe] reads" if d.db is None and not diff else ""))
     return changed, restless, noisy
 
 

@@ -268,3 +268,75 @@ food = []
     c = Copy()
     c.reset("s1")
     assert c.observe().entities == {"api:/api/foods": [{"id": 1, "name": "SALT"}]}   # its answers, not its internal state
+
+
+def test_an_edit_is_seen_even_when_the_id_is_on_the_ignore_list_and_rows_share_no_key():
+    # John6666's Gitea case: "id" was ignored (it differs between two identical creates), so no row had a key,
+    # every row fell into one slot, and edits to all but the last row disappeared
+    labels = [{"id": i, "name": n, "color": "#000000"} for i, n in ((1, "Alpha"), (2, "Beta"), (3, "Gamma"))]
+
+    def seen(rows):
+        return ApiObserver(http_get(httpx.Client(base_url="http://app", transport=httpx.MockTransport(
+            lambda r: httpx.Response(200, json=rows))), dict), [{"kind": "label", "path": "/labels"}], ignore=("id",)).observe({}).entities
+
+    for edited in (0, 2):  # the first row, then the last
+        after = [dict(r) for r in labels]
+        after[edited]["color"] = "#ff0000"
+        changes = diff(seen(labels), seen(after), {})
+        assert [(c.kind, c.fields) for c in changes] == [("changed", {"color": ("#000000", "#ff0000")})]
+    # rows that really have no key are still told apart, by their place, and never merged
+    bare = [{"name": "Alpha"}, {"name": "Beta"}]
+    assert len(diff({"t": bare}, {"t": [{"name": "Alpha!"}, {"name": "Beta"}]}, {})) == 1
+
+
+def test_rows_that_cannot_be_told_apart_are_reported():
+    from dupe.conform.diff import key_problems
+    assert key_problems({"api:/labels": [{"name": "a"}, {"name": "b"}], "api:/tags": [{"id": 1}, {"id": 1}, {"id": 2}],
+                         "api:/ok": [{"id": 1}, {"id": 2}]}) == {"api:/labels": "2 of 2 rows have no id", "api:/tags": "1 rows share one"}
+
+
+def test_a_list_under_a_parent_is_read_for_every_known_parent():
+    asked = []
+
+    def handle(req):
+        asked.append(req.url.path)
+        return httpx.Response(200, json=[{"id": req.url.path.count("/"), "repo": req.url.path.split("/")[3]}])
+    reads = [{"kind": "label", "path": "/repos/{owner}/{repo}/labels"}]
+    ApiObserver(http_get(httpx.Client(base_url="http://app", transport=httpx.MockTransport(handle)), dict), reads).observe(
+        {"owner1": "ann", "repo1": "one", "repo2": "two"})
+    assert sorted(asked) == ["/repos/ann/one/labels", "/repos/ann/two/labels"]
+
+
+def test_tasks_can_be_made_from_recordings_of_an_api_only_app(tmp_path):
+    from dupe.app import parse_app
+    from dupe.practice.tasks import describe
+    app = parse_app("""name = "shop"
+version = "1"
+[http]
+base_url = "http://app"
+ready = { path = "/api/foods" }
+[observe]
+mode = "api"
+reads = [{ kind = "food", path = "/api/foods" }]
+[entities]
+food = []
+""", tmp_path)
+    before = {"api:/api/foods": [{"id": 1, "name": "salt"}]}
+    after = {"api:/api/foods": [{"id": 1, "name": "salt"}, {"id": 2, "name": "pepper"}]}
+    assert describe(app, before, after) == 'Add a food with name "pepper".'
+
+
+def test_rows_of_an_api_only_app_keep_their_names_when_nested_ids_and_times_are_new():
+    import re
+
+    from dupe.traces.canonical import seed_labels
+    uuid = re.compile(r"[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}")
+    g, t1, t2 = "11111111-1111-4111-8111-111111111111", "22222222-2222-4222-8222-222222222222", "33333333-3333-4333-8333-333333333333"
+
+    def state(nested_id, when):  # after a reset, a food's nested label is made again: new ID, new time
+        return {"api:/tags": [{"id": t1, "groupId": g, "name": "a"}, {"id": t2, "groupId": g, "name": "b"}],
+                "api:/foods": [{"id": "44444444-4444-4444-8444-444444444444", "groupId": g,
+                                "label": {"id": nested_id, "createdAt": when}}]}
+    one = seed_labels(state("55555555-5555-4555-8555-555555555555", "2026-12-30T10:00:00Z"), uuid)
+    two = seed_labels(state("66666666-6666-4666-8666-666666666666", "2026-12-31T11:00:00Z"), uuid)
+    assert one[t1] == two[t1] and one[t2] == two[t2] and one[g] == two[g]

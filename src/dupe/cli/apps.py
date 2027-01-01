@@ -25,8 +25,15 @@ def app_check(name: str, seed_id: str = typer.Option("", help="Also reset to thi
     for actor in spec.auth:
         d._headers(actor)
         typer.echo(f"  login as {actor}: ok")
-    for table, rows in d.observe().entities.items():
+    from dupe.conform.diff import key_problems
+    seen = d.observe().entities
+    for table, rows in seen.items():
         typer.echo(f"  table {table}: {len(rows)} rows")
+    for table, problem in key_problems(seen, spec.tables).items():  # rows that cannot be told apart hide each other's changes
+        fix = ("give its [[observe.reads]] entry a key that names one item, such as key = \"name\""
+               if table.startswith("api:") else "give its [tables] entry a key that names one row")
+        typer.echo(f"  WARNING {table}: {problem}. Changes to such rows are matched by their place in the list, which breaks "
+                   f"when the order changes; {fix}")
     if spec.reset:
         from dupe.adapters.outside import reachable
         reachable(spec.reset)  # the container is there and Docker answers; the command itself runs on resets
@@ -80,8 +87,10 @@ def record(name: str, seed_id: str = "s1", budget: int = typer.Option(500, help=
         raise typer.BadParameter(f"{out} exists already")
     spec = load_app(name)
     rec = Recorder(spec, load_seed_file(spec, seed_id), seed_id, lambda: HttpAppDriver(spec), rng_seed=rng, settle_s=1.0)
+    from contextlib import nullcontext
+    db = HttpAppDriver(spec).db
     try:
-        with HttpAppDriver(spec).db.alone():
+        with db.alone() if db is not None else nullcontext():  # API-only: no database to lock, as in `dupe build`
             st = rec.run(budget, lambda t: append_jsonl(out, t), log=typer.echo)
     except InUse as e:
         typer.echo(f"stopped: {e}", err=True)
