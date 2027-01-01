@@ -139,6 +139,6 @@ class TaskEnv:
                     answer = f"HTTP {r.status}\n{body[: self.obs_chars]}" + (" ..." if len(body) > self.obs_chars else "")
             if self.steps < self.max_steps:
                 return answer, False
-        self.passed, self.problems = verdict(self.task, changes(self.app, self.start, self.driver.observe().entities))
+        self.passed, self.problems = verdict(self.task, changes(self.app, self.start, self.driver.observe().entities, self.task.naming))
         return ("Passed." if self.passed else "Not passed."), True
 

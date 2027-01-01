@@ -340,3 +340,34 @@ def test_rows_of_an_api_only_app_keep_their_names_when_nested_ids_and_times_are_
     one = seed_labels(state("55555555-5555-4555-8555-555555555555", "2026-12-30T10:00:00Z"), uuid)
     two = seed_labels(state("66666666-6666-4666-8666-666666666666", "2026-12-31T11:00:00Z"), uuid)
     assert one[t1] == two[t1] and one[t2] == two[t2] and one[g] == two[g]
+
+
+def test_swapping_which_new_list_gets_which_item_fails_the_check(tmp_path):
+    # John6666: every ID made during a task was written "#", so putting A in the second new list and B in the first read
+    # exactly like the right answer
+    from dupe.app import parse_app
+    from dupe.practice.tasks import changes
+    app = parse_app("""name = "shop"
+version = "1"
+[http]
+base_url = "http://app"
+ready = { path = "/lists" }
+[ids]
+style = "uuid"
+pattern = "[0-9a-f]{8}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{4}-[0-9a-f]{12}"
+[observe]
+mode = "api"
+reads = [{ kind = "list", path = "/lists" }, { kind = "item", path = "/items" }]
+[entities]
+list = []
+item = []
+""", tmp_path)
+    u = lambda n: f"{n:08d}-0000-4000-8000-000000000000"  # noqa: E731
+    before = {"api:/lists": [], "api:/items": [{"id": u(1), "note": "A", "list": None}, {"id": u(2), "note": "B", "list": None}]}
+
+    def after(a_in, b_in):  # two new lists, "Weekly" and "Party"
+        lists = [{"id": u(10), "name": "Weekly"}, {"id": u(11), "name": "Party"}]
+        by = {"Weekly": u(10), "Party": u(11)}
+        return {"api:/lists": lists, "api:/items": [{"id": u(1), "note": "A", "list": by[a_in]}, {"id": u(2), "note": "B", "list": by[b_in]}]}
+    right, swapped = changes(app, before, after("Weekly", "Party")), changes(app, before, after("Party", "Weekly"))
+    assert right != swapped

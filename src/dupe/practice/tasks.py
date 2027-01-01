@@ -41,6 +41,7 @@ class Task:
     known: dict[str, str]  # symbols the agent may use -> what they name, e.g. {"list1x2": 'shopping list "Weekly"'}
     reference: dict[str, Any]  # the request the real app was sent: a way to solve it, never shown to the agent
     source: str = ""  # recording file and sequence
+    naming: int = 1  # 2: things made during the task are named by their role too (see changes); 1: they all read "#"
 
     def actions(self) -> list[Action]:
         return [Action.model_validate(a) for a in self.setup]
@@ -48,10 +49,19 @@ class Task:
 
 # -- the check ------------------------------------------------------------------------------------------------------------
 
-def changes(app: AppSpec, before: dict[str, list[dict]], after: dict[str, list[dict]]) -> list[str]:
+NAMING = 2  # how tasks made now name things; tasks made earlier keep theirs, so their expected changes still read the same
+
+
+def changes(app: AppSpec, before: dict[str, list[dict]], after: dict[str, list[dict]], naming: int = NAMING) -> list[str]:
     """The change from one state to another, one sorted line per row. IDs that were there at the start are named by their
-    role in that state, so the same change reads the same on the real app and on a copy; new IDs read "#"."""
-    c = Canonicalizer(app.ids, premap=seed_labels(before, app.ids.full))
+    role in that state, so the same change reads the same on the real app and on a copy. IDs made during the change are
+    named by their role in the state after it (naming 2): two new lists that hold different items get different names, so
+    putting each item in the other list is a different change. Naming 1, of tasks made before, calls every new ID "#"."""
+    known = seed_labels(before, app.ids.full)
+    names = dict(known)
+    if naming >= 2:
+        names.update({i: n.replace("<r:", "<new:") for i, n in seed_labels(after, app.ids.full).items() if i not in known})
+    c = Canonicalizer(app.ids, premap=names)
     def hide(v: Any) -> Any:
         if isinstance(v, str) and app.ids.full.match(v):  # twins (rows alike in every way) share one name: either one will do
             return TWIN.sub(">", c.mapping.get(v, "#"))
@@ -196,13 +206,14 @@ def tasks_from_trace(t: Trace, source: str, seed_bindings: dict[str, str]) -> li
     for i, s in enumerate(t.steps):
         if s.response.status < 400 and s.action.method != "GET":
             before, after = s.before.entities, s.after.entities
-            expect = changes(app, before, after)
+            expect = changes(app, before, after, NAMING)
             goal = describe(app, before, after)
             if expect and goal and not _odd(app, before, after):
                 out.append(Task(
                     id=f"{t.app}-{t.seed_id}-{t.sequence_id}-{i}", app=t.app, seed_id=t.seed_id, goal=goal,
                     setup=[x.action.model_dump(exclude_defaults=True) for x in t.steps[:i]], expect=expect,
-                    known=_known(app, bindings, before), reference=s.action.model_dump(exclude_defaults=True), source=source))
+                    known=_known(app, bindings, before), reference=s.action.model_dump(exclude_defaults=True), source=source,
+                    naming=NAMING))
         if s.response.status < 400:  # what the request named, for the tasks after it
             bind_symbols(bindings, s.action.bind, s.response.body)
     return out

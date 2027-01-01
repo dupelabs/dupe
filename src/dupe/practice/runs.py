@@ -93,7 +93,7 @@ def replay(task: Task, run: Run, copy: Path) -> tuple[Replay, Trace]:
     def passed(t: Trace) -> bool:
         start = t.steps[n].before.entities if len(t.steps) > n else (t.steps[-1].after.entities if t.steps else {})
         end = t.steps[-1].after.entities if t.steps else {}
-        return verdict(task, changes(app, start, end))[0]
+        return verdict(task, changes(app, start, end, task.naming))[0]
 
     out = Replay(task.id, passed(mine), passed(real))
     div = first_divergence(app_fixture(real), app_fixture(mine))
